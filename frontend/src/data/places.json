@@ -1,0 +1,68 @@
+[
+  {
+    "slug": "ho-guom",
+    "name": "Hồ Hoàn Kiếm",
+    "city": "Hà Nội",
+    "category": "Văn hóa",
+    "description": "Không gian đi bộ và cảnh quan hồ giữa trung tâm Hà Nội.",
+    "image": "/illustrations/lake.svg",
+    "sourceUrl": "https://vietnam.travel/places-to-go/northern-vietnam/ha-noi",
+    "mapUrl": "https://www.google.com/maps/search/?api=1&query=H%E1%BB%93+Ho%C3%A0n+Ki%E1%BA%BFm+H%C3%A0+N%E1%BB%99i",
+    "visitNote": "Phù hợp đi dạo; kiểm tra quy định tại khu vực trước chuyến đi."
+  },
+  {
+    "slug": "ha-giang",
+    "name": "Cao nguyên đá Đồng Văn",
+    "city": "Hà Giang",
+    "category": "Thiên nhiên",
+    "description": "Phong cảnh núi đá, thung lũng và văn hóa vùng cao.",
+    "image": "/illustrations/mountain.svg",
+    "sourceUrl": "https://vietnam.travel/places-to-go/northern-vietnam/ha-giang",
+    "mapUrl": "https://www.google.com/maps/search/?api=1&query=Cao+nguy%C3%AAn+%C4%91%C3%A1+%C4%90%E1%BB%93ng+V%C4%83n",
+    "visitNote": "Chuẩn bị kỹ phương tiện và kiểm tra thời tiết."
+  },
+  {
+    "slug": "my-khe",
+    "name": "Bãi biển Mỹ Khê",
+    "city": "Đà Nẵng",
+    "category": "Biển",
+    "description": "Bãi biển ven thành phố, thích hợp nghỉ ngơi và ngắm cảnh.",
+    "image": "/illustrations/beach.svg",
+    "sourceUrl": "https://vietnam.travel/places-to-go/central-vietnam/da-nang",
+    "mapUrl": "https://www.google.com/maps/search/?api=1&query=B%C3%A3i+bi%E1%BB%83n+M%E1%BB%B9+Kh%C3%AA+%C4%90%C3%A0+N%E1%BA%B5ng",
+    "visitNote": "Kiểm tra điều kiện biển và khu vực được phép tắm."
+  },
+  {
+    "slug": "hoi-an",
+    "name": "Phố cổ Hội An",
+    "city": "Đà Nẵng / Hội An",
+    "category": "Văn hóa",
+    "description": "Khu phố cổ với kiến trúc lịch sử, đèn lồng và ẩm thực địa phương.",
+    "image": "/illustrations/town.svg",
+    "sourceUrl": "https://vietnam.travel/places-to-go/central-vietnam/hoi-an",
+    "mapUrl": "https://www.google.com/maps/search/?api=1&query=Ph%E1%BB%91+c%E1%BB%95+H%E1%BB%99i+An",
+    "visitNote": "Một số điểm tham quan cần vé; xác minh tại nguồn chính thức."
+  },
+  {
+    "slug": "xuan-huong",
+    "name": "Hồ Xuân Hương",
+    "city": "Đà Lạt",
+    "category": "Thiên nhiên",
+    "description": "Hồ nước giữa đô thị cao nguyên, thích hợp đi bộ và nghỉ ngơi.",
+    "image": "/illustrations/lake.svg",
+    "sourceUrl": "https://vietnam.travel/places-to-go/central-vietnam/da-lat",
+    "mapUrl": "https://www.google.com/maps/search/?api=1&query=H%E1%BB%93+Xu%C3%A2n+H%C6%B0%C6%A1ng+%C4%90%C3%A0+L%E1%BA%A1t",
+    "visitNote": "Mang áo khoác phù hợp thời tiết."
+  },
+  {
+    "slug": "datanla",
+    "name": "Thác Datanla",
+    "city": "Đà Lạt",
+    "category": "Thiên nhiên",
+    "description": "Khu tham quan thác nước giữa cảnh quan rừng.",
+    "image": "/illustrations/forest.svg",
+    "sourceUrl": "https://vietnam.travel/places-to-go/central-vietnam/da-lat",
+    "mapUrl": "https://www.google.com/maps/search/?api=1&query=Th%C3%A1c+Datanla+%C4%90%C3%A0+L%E1%BA%A1t",
+    "visitNote": "Giá vé và giờ hoạt động chưa được xác minh trong bản khung."
+  }
+]
