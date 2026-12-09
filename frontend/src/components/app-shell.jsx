@@ -215,10 +215,10 @@ export function AdaptiveShell({ children }) {
   }
 
   return (
-    <>
+    <div className="public-page-shell">
       <PublicNav />
       <main className="container section">{children}</main>
       <Footer />
-    </>
+    </div>
   );
 }

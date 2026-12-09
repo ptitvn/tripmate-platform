@@ -7,7 +7,7 @@ import places from '@/data/places.json';
 
 export default function Home() {
   return (
-    <>
+    <div className="public-page-shell">
       <PublicNav />
       <main className="container">
         <section className="hero">
@@ -94,6 +94,6 @@ export default function Home() {
         </section>
       </main>
       <Footer />
-    </>
+    </div>
   );
 }

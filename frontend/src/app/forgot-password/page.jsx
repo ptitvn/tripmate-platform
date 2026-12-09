@@ -1,9 +1,9 @@
 import Link from 'next/link';
-import { PublicNav } from '@/components/public-nav';
+import { PublicNav, Footer } from '@/components/public-nav';
 
 export default function Page() {
   return (
-    <>
+    <div className="public-page-shell">
       <PublicNav />
       <main className="container section">
         <div className="panel narrow">
@@ -13,6 +13,7 @@ export default function Page() {
           <Link className="button secondary" href="/login">Quay lại đăng nhập</Link>
         </div>
       </main>
-    </>
+      <Footer />
+    </div>
   );
 }
