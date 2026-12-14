@@ -12,6 +12,7 @@ export default function NotificationsPage() {
   const [notice, setNotice] = useState('');
 
   async function loadAll() {
+    setError('');
     try {
       const [listRes, prefRes] = await Promise.all([
         utilitiesService.listNotifications(),
@@ -19,8 +20,11 @@ export default function NotificationsPage() {
       ]);
       setItems(listRes?.data || []);
       setPrefs(prefRes?.data || null);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('tripmate:notifications-changed'));
+      }
     } catch (err) {
-      setError(err?.message || 'Vui lòng đăng nhập để xem thông báo.');
+      setError(err?.message || 'Không thể tải danh sách thông báo.');
     } finally {
       setLoading(false);
     }
@@ -114,13 +118,31 @@ export default function NotificationsPage() {
           )}
         </div>
 
-        {error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+        {error && (
+          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex items-center justify-between gap-3">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                loadAll();
+              }}
+              className="rounded-md border border-red-300 bg-white px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-50 shrink-0"
+            >
+              Thử lại
+            </button>
+          </div>
+        )}
         {notice && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 rounded-2xl border border-border bg-surface divide-y divide-border">
             {loading ? (
               <p className="p-6 text-xs text-on-surface-muted">Đang tải thông báo...</p>
+            ) : error ? (
+              <p className="p-8 text-center text-xs text-red-600">
+                Không thể hiển thị danh sách thông báo do lỗi tải dữ liệu. Vui lòng nhấn &ldquo;Thử lại&rdquo; ở phía trên.
+              </p>
             ) : items.length === 0 ? (
               <p className="p-8 text-center text-xs text-on-surface-muted">
                 Chưa có thông báo nào. Thông báo sẽ tự động xuất hiện khi bạn có công việc được giao, chuyến đi sắp khởi hành hoặc giao dịch nhóm.

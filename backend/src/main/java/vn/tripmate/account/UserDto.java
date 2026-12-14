@@ -9,6 +9,11 @@ public record UserDto(
     String email,
     String role,
     String status,
+    String city,
+    String bio,
+    String language,
+    String currency,
+    boolean profilePublic,
     Instant createdAt
 ) {
     public static UserDto from(UserAccount u) {
@@ -19,6 +24,11 @@ public record UserDto(
             u.getEmail(),
             u.getRole(),
             u.getStatus(),
+            u.getCity(),
+            u.getBio(),
+            u.getLanguage(),
+            u.getCurrency(),
+            u.isProfilePublic(),
             u.getCreatedAt()
         );
     }

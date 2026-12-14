@@ -1,0 +1,395 @@
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/context/AuthContext';
+import { errorText } from '@/lib/api';
+import { changeMyPassword, getMyProfile, updateMyProfile } from '@/services/user.service';
+import { utilitiesService } from '@/services/utilities.service';
+
+export default function SettingsContent() {
+  const router = useRouter();
+  const { user, refreshUser, logoutUser } = useAuth();
+  const [tab, setTab] = useState('account'); // 'account' | 'security' | 'notifications'
+  const [profile, setProfile] = useState({
+    name: '',
+    email: '',
+    city: '',
+    bio: '',
+    language: 'vi',
+    currency: 'VND',
+    profilePublic: false,
+  });
+  const [prefs, setPrefs] = useState({
+    tripInvitationsEnabled: true,
+    taskRemindersEnabled: true,
+    departureRemindersEnabled: true,
+    checklistRemindersEnabled: true,
+    financeAlertsEnabled: true,
+    aiAlertsEnabled: true,
+    timezone: 'Asia/Ho_Chi_Minh',
+  });
+  const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      getMyProfile().catch(() => null),
+      utilitiesService.getNotificationPreferences().catch(() => null),
+    ])
+      .then(([p, np]) => {
+        if (!active) return;
+        if (p) {
+          setProfile({
+            name: p.name || p.fullName || '',
+            email: p.email || '',
+            city: p.city || '',
+            bio: p.bio || '',
+            language: p.language || 'vi',
+            currency: p.currency || 'VND',
+            profilePublic: Boolean(p.profilePublic),
+          });
+        }
+        if (np?.data) {
+          setPrefs(prev => ({ ...prev, ...np.data }));
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
+  async function handleSaveAccount(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const updated = await updateMyProfile({
+        name: profile.name,
+        city: profile.city,
+        bio: profile.bio,
+        language: profile.language,
+        currency: profile.currency,
+        profilePublic: profile.profilePublic,
+      });
+      setProfile(prev => ({ ...prev, ...updated }));
+      await refreshUser();
+      setNotice('Đã lưu cài đặt tài khoản thành công.');
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleChangePassword(e) {
+    e.preventDefault();
+    setError('');
+    setNotice('');
+    if (pwForm.newPassword !== pwForm.confirmPassword) {
+      setError('Mật khẩu xác nhận không khớp với mật khẩu mới.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await changeMyPassword({
+        currentPassword: pwForm.currentPassword,
+        newPassword: pwForm.newPassword,
+      });
+      setPwForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      setNotice('Đã đổi mật khẩu thành công. Lần đăng nhập tiếp theo hãy sử dụng mật khẩu mới.');
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSaveNotifAndPrivacy(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await Promise.all([
+        utilitiesService.updateNotificationPreferences(prefs),
+        updateMyProfile({ profilePublic: profile.profilePublic }),
+      ]);
+      await refreshUser();
+      setNotice('Đã lưu cài đặt thông báo và quyền riêng tư.');
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleLogout() {
+    await logoutUser();
+    router.push('/login');
+  }
+
+  return (
+    <main className="flex-1 w-full max-w-[960px] mx-auto px-gutter-md lg:px-gutter-lg py-gutter-lg flex flex-col gap-6 tm-fade-in">
+      <section className="rounded-xl border border-border bg-surface p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="font-headline text-headline-sm text-on-surface">Cài đặt tài khoản</h1>
+          <p className="text-xs text-on-surface-muted mt-0.5">
+            Đang đăng nhập: <strong className="text-on-surface">{profile.name || user?.name}</strong> ({profile.email || user?.email})
+          </p>
+        </div>
+        <div className="inline-flex rounded-lg border border-border bg-background p-1 text-xs">
+          {[
+            ['account', 'Tài khoản'],
+            ['security', 'Bảo mật'],
+            ['notifications', 'Thông báo & Riêng tư'],
+          ].map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                setTab(id);
+                setError('');
+                setNotice('');
+              }}
+              className={`px-3 py-1.5 rounded-md font-label transition-colors ${
+                tab === id ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-muted hover:text-on-surface'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {error && (
+        <div role="alert" className="rounded-xl border border-error bg-error-container p-4 text-xs text-on-error-container">
+          {error}
+        </div>
+      )}
+      {notice && (
+        <div role="status" className="rounded-xl border border-primary/40 bg-secondary/70 p-4 text-xs text-on-surface">
+          {notice}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="h-56 rounded-xl border border-border bg-surface animate-pulse" />
+      ) : (
+        <>
+          {tab === 'account' && (
+            <div className="flex flex-col gap-5">
+              <form onSubmit={handleSaveAccount} className="rounded-xl border border-border bg-surface p-6 shadow-sm flex flex-col gap-4 text-xs">
+                <h2 className="font-headline text-base font-bold text-on-surface">Thông tin tài khoản &amp; Khu vực</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-label font-semibold text-on-surface">Họ và tên *</span>
+                    <input
+                      type="text"
+                      required
+                      minLength={2}
+                      maxLength={80}
+                      value={profile.name}
+                      onChange={e => setProfile(p => ({ ...p, name: e.target.value }))}
+                      className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-on-surface"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-label font-semibold text-on-surface">Email đăng nhập</span>
+                    <input
+                      type="email"
+                      disabled
+                      value={profile.email}
+                      className="rounded-lg border border-border bg-background/60 px-3 py-2 text-sm text-on-surface-muted cursor-not-allowed"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-label font-semibold text-on-surface">Thành phố hiện tại</span>
+                    <input
+                      type="text"
+                      value={profile.city}
+                      onChange={e => setProfile(p => ({ ...p, city: e.target.value }))}
+                      className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-on-surface"
+                    />
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="flex flex-col gap-1.5">
+                      <span className="font-label font-semibold text-on-surface">Ngôn ngữ</span>
+                      <select
+                        value={profile.language}
+                        onChange={e => setProfile(p => ({ ...p, language: e.target.value }))}
+                        className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-on-surface"
+                      >
+                        <option value="vi">Tiếng Việt</option>
+                        <option value="en">English</option>
+                      </select>
+                    </label>
+                    <label className="flex flex-col gap-1.5">
+                      <span className="font-label font-semibold text-on-surface">Tiền tệ</span>
+                      <select
+                        value={profile.currency}
+                        onChange={e => setProfile(p => ({ ...p, currency: e.target.value }))}
+                        className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-on-surface"
+                      >
+                        <option value="VND">VND</option>
+                        <option value="USD">USD</option>
+                      </select>
+                    </label>
+                  </div>
+                </div>
+                <div className="flex justify-end pt-2 border-t border-border">
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="px-5 py-2.5 rounded-lg bg-primary text-on-primary font-label font-semibold hover:bg-primary-hover disabled:opacity-50"
+                  >
+                    {busy ? 'Đang lưu…' : 'Lưu cài đặt tài khoản'}
+                  </button>
+                </div>
+              </form>
+
+              <section className="rounded-xl border border-border bg-surface p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div>
+                  <strong className="text-sm text-on-surface">Xóa tài khoản</strong>
+                  <p className="text-on-surface-muted mt-0.5">
+                    Chức năng tự xóa tài khoản hiện chưa khả dụng để tránh làm mất dữ liệu công nợ &amp; chia tiền nhóm của các thành viên khác.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled
+                  className="px-4 py-2 rounded-lg border border-border bg-background text-on-surface-muted cursor-not-allowed shrink-0"
+                >
+                  Chưa khả dụng
+                </button>
+              </section>
+            </div>
+          )}
+
+          {tab === 'security' && (
+            <div className="flex flex-col gap-5">
+              <form onSubmit={handleChangePassword} className="rounded-xl border border-border bg-surface p-6 shadow-sm flex flex-col gap-4 text-xs">
+                <h2 className="font-headline text-base font-bold text-on-surface">Đổi mật khẩu</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-label font-semibold text-on-surface">Mật khẩu hiện tại *</span>
+                    <input
+                      type="password"
+                      required
+                      value={pwForm.currentPassword}
+                      onChange={e => setPwForm(f => ({ ...f, currentPassword: e.target.value }))}
+                      className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-on-surface"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-label font-semibold text-on-surface">Mật khẩu mới (≥ 8 ký tự) *</span>
+                    <input
+                      type="password"
+                      required
+                      minLength={8}
+                      value={pwForm.newPassword}
+                      onChange={e => setPwForm(f => ({ ...f, newPassword: e.target.value }))}
+                      className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-on-surface"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-label font-semibold text-on-surface">Xác nhận mật khẩu mới *</span>
+                    <input
+                      type="password"
+                      required
+                      minLength={8}
+                      value={pwForm.confirmPassword}
+                      onChange={e => setPwForm(f => ({ ...f, confirmPassword: e.target.value }))}
+                      className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-on-surface"
+                    />
+                  </label>
+                </div>
+                <div className="flex items-center justify-between pt-2 border-t border-border">
+                  <span className="text-[11px] text-on-surface-muted">
+                    Quên mật khẩu qua email: <strong>BLOCKED</strong> (chưa cấu hình Email Provider gửi mail thật).
+                  </span>
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="px-5 py-2.5 rounded-lg bg-primary text-on-primary font-label font-semibold hover:bg-primary-hover disabled:opacity-50"
+                  >
+                    {busy ? 'Đang cập nhật…' : 'Cập nhật mật khẩu'}
+                  </button>
+                </div>
+              </form>
+
+              <section className="rounded-xl border border-border bg-surface p-6 shadow-sm flex items-center justify-between gap-3 text-xs">
+                <div>
+                  <strong className="text-sm text-error">Đăng xuất phiên hiện tại</strong>
+                  <p className="text-on-surface-muted mt-0.5">Hủy phiên làm việc (`JSESSIONID`) trên trình duyệt này.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="px-4 py-2 rounded-lg border border-error text-error font-label font-semibold hover:bg-error-container/40"
+                >
+                  Đăng xuất
+                </button>
+              </section>
+            </div>
+          )}
+
+          {tab === 'notifications' && (
+            <form onSubmit={handleSaveNotifAndPrivacy} className="rounded-xl border border-border bg-surface p-6 shadow-sm flex flex-col gap-4 text-xs">
+              <h2 className="font-headline text-base font-bold text-on-surface">Cài đặt Thông báo &amp; Quyền riêng tư</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {[
+                  ['tripInvitationsEnabled', 'Lời mời & thành viên chuyến đi'],
+                  ['taskRemindersEnabled', 'Phân công & nhắc công việc sắp đến hạn'],
+                  ['departureRemindersEnabled', 'Nhắc lịch khởi hành chuyến đi'],
+                  ['checklistRemindersEnabled', 'Nhắc hoàn thành checklist hành lý'],
+                  ['financeAlertsEnabled', 'Khoản chi mới & xác nhận công nợ nhóm'],
+                  ['aiAlertsEnabled', 'Kết quả AI & cảnh báo AI Credits'],
+                ].map(([key, label]) => (
+                  <label key={key} className="flex items-center gap-2.5 rounded-lg border border-border bg-background p-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(prefs[key])}
+                      onChange={e => setPrefs(p => ({ ...p, [key]: e.target.checked }))}
+                    />
+                    <span className="text-on-surface">{label}</span>
+                  </label>
+                ))}
+              </div>
+
+              <label className="flex items-center gap-2.5 rounded-lg border border-border bg-background p-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={profile.profilePublic}
+                  onChange={e => setProfile(p => ({ ...p, profilePublic: e.target.checked }))}
+                />
+                <span className="text-on-surface">Quyền riêng tư: Cho phép hiển thị tên và thành phố trên cộng đồng du lịch</span>
+              </label>
+
+              <div className="flex items-center justify-between pt-2 border-t border-border">
+                <Link href="/app/notifications" className="text-primary font-label hover:underline">
+                  Mở Trung tâm thông báo →
+                </Link>
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="px-5 py-2.5 rounded-lg bg-primary text-on-primary font-label font-semibold hover:bg-primary-hover disabled:opacity-50"
+                >
+                  {busy ? 'Đang lưu…' : 'Lưu thông báo & quyền riêng tư'}
+                </button>
+              </div>
+            </form>
+          )}
+        </>
+      )}
+    </main>
+  );
+}

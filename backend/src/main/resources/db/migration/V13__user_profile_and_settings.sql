@@ -1,0 +1,7 @@
+-- Phase 11 (T138-T139): User Profile & Account Settings columns on app_users (non-destructive)
+
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS city VARCHAR(100);
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS bio VARCHAR(300);
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS language VARCHAR(10) NOT NULL DEFAULT 'vi';
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS currency VARCHAR(10) NOT NULL DEFAULT 'VND';
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS profile_public BOOLEAN NOT NULL DEFAULT FALSE;

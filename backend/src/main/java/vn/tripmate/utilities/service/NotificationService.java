@@ -1,5 +1,6 @@
 package vn.tripmate.utilities.service;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -54,7 +55,12 @@ public class NotificationService {
         if (dedupeKey != null && notifRepo.existsByUserIdAndDedupeKey(userId, dedupeKey)) {
             return null;
         }
-        return notifRepo.save(new UserNotification(userId, type, title, message, refType, refId, dedupeKey));
+        try {
+            return notifRepo.saveAndFlush(new UserNotification(userId, type, title, message, refType, refId, dedupeKey));
+        } catch (DataIntegrityViolationException ex) {
+            // Concurrent duplicate on (user_id, dedupe_key) -> idempotent no-op
+            return null;
+        }
     }
 
     @Transactional(readOnly = true)
@@ -94,11 +100,16 @@ public class NotificationService {
         notifRepo.delete(n);
     }
 
-    @Transactional
+    /**
+     * GET request không tự ý INSERT bản ghi vào DB (tránh race condition uk_notif_pref_user khi concurrent GET).
+     */
+    @Transactional(readOnly = true)
     public NotificationPreferenceDto getPreferences(Long userId) {
-        NotificationPreference p = prefRepo.findByUserId(userId)
-            .orElseGet(() -> prefRepo.save(new NotificationPreference(userId)));
-        return toPrefDto(p);
+        return prefRepo.findByUserId(userId)
+            .map(this::toPrefDto)
+            .orElseGet(() -> new NotificationPreferenceDto(
+                true, true, true, true, true, true, "Asia/Ho_Chi_Minh", null
+            ));
     }
 
     @Transactional

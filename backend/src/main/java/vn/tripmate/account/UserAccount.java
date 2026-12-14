@@ -25,6 +25,21 @@ public class UserAccount {
     @Column(nullable = false, length = 20)
     private String status = "ACTIVE";
 
+    @Column(length = 100)
+    private String city;
+
+    @Column(length = 300)
+    private String bio;
+
+    @Column(nullable = false, length = 10)
+    private String language = "vi";
+
+    @Column(nullable = false, length = 10)
+    private String currency = "VND";
+
+    @Column(name = "profile_public", nullable = false)
+    private boolean profilePublic = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -46,6 +61,33 @@ public class UserAccount {
         u.role = "ADMIN";
         u.status = "ACTIVE";
         return u;
+    }
+
+    public void updateProfile(String name, String city, String bio, String language, String currency, Boolean profilePublic) {
+        if (name != null && !name.isBlank()) {
+            this.name = name.strip();
+        }
+        if (city != null) {
+            this.city = city.strip().isEmpty() ? null : city.strip();
+        }
+        if (bio != null) {
+            this.bio = bio.strip().isEmpty() ? null : bio.strip();
+        }
+        if (language != null && !language.isBlank()) {
+            this.language = language.strip();
+        }
+        if (currency != null && !currency.isBlank()) {
+            this.currency = currency.strip().toUpperCase(java.util.Locale.ROOT);
+        }
+        if (profilePublic != null) {
+            this.profilePublic = profilePublic;
+        }
+        this.updatedAt = Instant.now();
+    }
+
+    public void changePasswordHash(String newPasswordHash) {
+        this.passwordHash = newPasswordHash;
+        this.updatedAt = Instant.now();
     }
 
     public void changeStatus(String newStatus) {
@@ -83,6 +125,11 @@ public class UserAccount {
     public String getPasswordHash() { return passwordHash; }
     public String getRole() { return role; }
     public String getStatus() { return status; }
+    public String getCity() { return city; }
+    public String getBio() { return bio; }
+    public String getLanguage() { return language; }
+    public String getCurrency() { return currency; }
+    public boolean isProfilePublic() { return profilePublic; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

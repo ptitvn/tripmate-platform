@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { getWorkspaceBreadcrumb } from '@/config/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { utilitiesService } from '@/services/utilities.service';
 import Breadcrumb from './Breadcrumb';
 import MobileNavigation from './MobileNavigation';
 
@@ -21,8 +22,28 @@ export default function WorkspaceTopbar({ title }) {
   const { user, logoutUser } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [query, setQuery] = useState('');
   const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (!user) return undefined;
+    let active = true;
+    const fetchUnread = () => {
+      utilitiesService
+        .getUnreadCount()
+        .then(res => {
+          if (active) setUnreadCount(Number(res?.data?.unreadCount || 0));
+        })
+        .catch(() => {});
+    };
+    fetchUnread();
+    window.addEventListener('tripmate:notifications-changed', fetchUnread);
+    return () => {
+      active = false;
+      window.removeEventListener('tripmate:notifications-changed', fetchUnread);
+    };
+  }, [user, pathname]);
 
   async function handleLogout() {
     setAccountOpen(false);
@@ -102,12 +123,17 @@ export default function WorkspaceTopbar({ title }) {
 
           <Link
             href="/app/notifications"
-            aria-label="Trung tâm thông báo"
-            className="w-9 h-9 rounded-md border border-border bg-surface text-on-surface-muted hover:text-primary hover:border-primary inline-flex items-center justify-center transition-colors duration-state-change"
+            aria-label={`Trung tâm thông báo${unreadCount > 0 ? ` (${unreadCount} chưa đọc)` : ''}`}
+            className="relative w-9 h-9 rounded-md border border-border bg-surface text-on-surface-muted hover:text-primary hover:border-primary inline-flex items-center justify-center transition-colors duration-state-change"
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               notifications
             </span>
+            {unreadCount > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-error text-white text-[10px] font-mono font-bold flex items-center justify-center">
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </span>
+            )}
           </Link>
 
           <div ref={menuRef} className="relative">
