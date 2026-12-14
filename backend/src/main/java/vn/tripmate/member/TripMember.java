@@ -15,11 +15,20 @@ public class TripMember {
     @Column(nullable = false, length = 60)
     private String name;
 
+    @Column(name = "user_id")
+    private Long userId;
+
     protected TripMember() {}
 
     public TripMember(Long tripId, String name) {
         this.tripId = tripId;
         this.name = name.strip();
+    }
+
+    public TripMember(Long tripId, String name, Long userId) {
+        this.tripId = tripId;
+        this.name = name.strip();
+        this.userId = userId;
     }
 
     public void rename(String name) {
@@ -29,4 +38,6 @@ public class TripMember {
     public Long getId() { return id; }
     public Long getTripId() { return tripId; }
     public String getName() { return name; }
+    public Long getUserId() { return userId; }
+    public void setUserId(Long userId) { this.userId = userId; }
 }

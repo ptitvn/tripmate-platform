@@ -1,5 +1,14 @@
 @echo off
-setlocal
+setlocal EnableDelayedExpansion
+cd /d "%~dp0"
+if exist ".env" (
+  for /f "usebackq tokens=1,* delims==" %%A in (".env") do (
+    set "LINE=%%A"
+    if not "!LINE!"=="" if not "!LINE:~0,1!"=="#" (
+      set "%%A=%%B"
+    )
+  )
+)
 cd /d "%~dp0backend"
 for /d %%D in ("C:\Program Files\Java\jdk-2*") do set "JAVA_HOME=%%D"
 set "MVN_CMD=mvn"

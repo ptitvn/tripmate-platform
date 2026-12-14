@@ -1,91 +1,193 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
-import { notFound } from 'next/navigation';
-import { ArrowLeft, ArrowUpRight, Clock, MapPin, Ticket, Info } from 'lucide-react';
-import places from '@/data/places.json';
-import { AdaptiveShell } from '@/components/app-shell';
-import { FavoriteButton } from '@/components/favorite-button';
-import { GoogleMap } from '@/components/google-map';
+import PublicLayout from '@/components/layouts/PublicLayout';
+import AiItineraryMap from '@/components/ai/AiItineraryMap';
+import { useAuth } from '@/context/AuthContext';
+import { errorText, mapSearchUrl, money } from '@/lib/api';
+import {
+  addFavorite,
+  getDestinationDetail,
+  listFavoriteSlugs,
+  removeFavorite,
+} from '@/services/explore.service';
 
-export function generateStaticParams() {
-  return places.map(p => ({ slug: p.slug }));
-}
+export default function DestinationDetailPage() {
+  const params = useParams();
+  const { user } = useAuth();
+  const [detail, setDetail] = useState(null);
+  const [isFav, setIsFav] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-export async function generateMetadata({ params }) {
-  const { slug } = await params;
-  const p = places.find(x => x.slug === slug);
-  return { title: p?.name || 'Địa điểm', description: p?.description };
-}
+  useEffect(() => {
+    let active = true;
+    getDestinationDetail(params.slug)
+      .then(data => {
+        if (active) setDetail(data);
+      })
+      .catch(e => {
+        if (active) setError(errorText(e));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [params.slug]);
 
-export default async function PlacePage({ params }) {
-  const { slug } = await params;
-  const p = places.find(x => x.slug === slug);
-  if (!p) notFound();
+  useEffect(() => {
+    if (!user || !detail?.destination?.slug) return;
+    let active = true;
+    listFavoriteSlugs()
+      .then(slugs => {
+        if (active) setIsFav(slugs.includes(detail.destination.slug));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user, detail]);
+
+  async function handleToggleFav() {
+    if (!user) {
+      setError('Vui lòng đăng nhập để lưu địa điểm yêu thích.');
+      return;
+    }
+    const slug = detail.destination.slug;
+    const next = !isFav;
+    setIsFav(next);
+    try {
+      if (next) await addFavorite(slug);
+      else await removeFavorite(slug);
+    } catch (e) {
+      setIsFav(!next);
+      setError(errorText(e));
+    }
+  }
+
   return (
-    <AdaptiveShell>
-      <Link href="/explore" className="text-link">
-        <ArrowLeft size={18} /> Tất cả địa điểm
-      </Link>
-      <div className="detail-cover">
-        <Image src={p.image} alt={`Minh họa ${p.name}`} fill sizes="100vw" priority />
-        <span className="image-label">Ảnh minh họa, không phải ảnh thực tế</span>
-      </div>
-      <div className="detail-grid">
-        <article>
-          <p className="eyebrow">
-            <MapPin size={16} />
-            {p.city} · {p.category}
-          </p>
-          <h1>{p.name}</h1>
-          <p className="lead">{p.description}</p>
-          <section className="panel">
-            <h2>Trước khi khởi hành</h2>
-            <div className="info-line">
-              <Clock />
-              <div>
-                <strong>Giờ mở cửa</strong>
-                <p>Chưa xác minh</p>
+    <PublicLayout>
+      <main className="w-full max-w-[1140px] mx-auto px-gutter-md lg:px-gutter-lg py-gutter-xl flex flex-col gap-6">
+        <Link href="/explore" className="text-xs font-label text-primary hover:underline">← Quay lại Khám phá</Link>
+
+        {loading ? (
+          <div className="h-64 rounded-xl border border-border bg-surface animate-pulse" />
+        ) : !detail?.destination ? (
+          <div className="rounded-xl border border-error bg-error-container p-6 text-sm text-on-error-container">
+            {error || 'Không tìm thấy địa điểm yêu cầu.'}
+          </div>
+        ) : (
+          <>
+            {error && <div role="alert" className="rounded-lg border border-error bg-error-container p-3 text-xs text-on-error-container">{error}</div>}
+            <section className="rounded-xl border border-border bg-surface p-gutter-lg shadow-sm flex flex-col gap-4">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="px-2.5 py-0.5 rounded-full bg-secondary text-on-secondary font-label">{detail.destination.province}</span>
+                <span className="px-2.5 py-0.5 rounded-full bg-background border border-border">{detail.destination.region}</span>
+                <span className="px-2.5 py-0.5 rounded-full bg-primary-container text-primary font-label">{detail.destination.category}</span>
+                <span className="px-2.5 py-0.5 rounded-full bg-background border border-border text-[11px] text-on-surface-muted">
+                  {detail.destination.verificationStatus === 'DATABASE_VERIFIED' ? 'Đã xác minh' : 'Dữ liệu tham khảo • Cần kiểm tra giờ mở cửa'}
+                </span>
               </div>
-            </div>
-            <div className="info-line">
-              <Ticket />
-              <div>
-                <strong>Giá vé</strong>
-                <p>Chưa xác minh</p>
+
+              <h1 className="font-headline text-headline-md text-on-surface">{detail.destination.name}</h1>
+              <p className="text-sm text-on-surface leading-relaxed">{detail.destination.description}</p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-background border border-border rounded-lg p-4">
+                <div>
+                  <span className="text-on-surface-muted block">Khu vực / Địa chỉ</span>
+                  <strong className="text-on-surface">{detail.destination.address || detail.destination.province}</strong>
+                </div>
+                <div>
+                  <span className="text-on-surface-muted block">Chi phí tham khảo</span>
+                  <strong className="font-mono text-primary">
+                    {detail.destination.estimatedMaxCostVnd != null
+                      ? `${money(detail.destination.estimatedMinCostVnd)} – ${money(detail.destination.estimatedMaxCostVnd)}`
+                      : 'Chưa có thông tin'}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-on-surface-muted block">Thời lượng tham quan gợi ý</span>
+                  <strong className="text-on-surface">~{detail.destination.suggestedDurationMinutes} phút</strong>
+                </div>
               </div>
-            </div>
-            <div className="info-line">
-              <Info />
-              <div>
-                <strong>Lưu ý</strong>
-                <p>{p.visitNote}</p>
+
+              {detail.destination.tags?.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 text-xs">
+                  {detail.destination.tags.map(t => (
+                    <span key={t} className="px-2.5 py-1 rounded-full bg-background border border-border text-on-surface-muted">#{t}</span>
+                  ))}
+                </div>
+              )}
+
+              <p className="text-xs text-on-surface-muted">{detail.dataNotice}</p>
+
+              <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
+                <button
+                  type="button"
+                  onClick={handleToggleFav}
+                  className={`px-4 py-2 rounded-lg border text-xs font-label font-semibold ${
+                    isFav ? 'border-error bg-error-container text-error' : 'border-border bg-surface text-on-surface'
+                  }`}
+                >
+                  {isFav ? '♥ Đã lưu yêu thích' : '♡ Lưu yêu thích'}
+                </button>
+                <Link
+                  href={`/ai-planner?destination=${encodeURIComponent(detail.destination.province)}`}
+                  className="px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-label font-semibold"
+                >
+                  Lập lịch trình AI từ địa điểm này →
+                </Link>
+                <a
+                  href={mapSearchUrl(`${detail.destination.name}, ${detail.destination.province}`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2 rounded-lg border border-border bg-surface text-xs font-label hover:border-primary"
+                >
+                  Xem trên Google Maps ↗
+                </a>
+                <Link
+                  href={`/stays?destination=${encodeURIComponent(detail.destination.province)}`}
+                  className="px-4 py-2 rounded-lg border border-border bg-surface text-xs font-label hover:border-primary"
+                >
+                  Tìm chỗ ở khu vực này
+                </Link>
               </div>
-            </div>
-            <a href={p.sourceUrl} className="text-link" target="_blank" rel="noreferrer">
-              Tham khảo cổng thông tin du lịch <ArrowUpRight size={16} />
-            </a>
-          </section>
-          <section className="panel place-map-panel">
-            <h2>Vị trí trên bản đồ</h2>
-            <GoogleMap destination={`${p.name}, ${p.city}`} />
-          </section>
-        </article>
-        <aside className="panel sticky-panel">
-          <h3>Lên kế hoạch ghé thăm</h3>
-          <p className="muted">Lưu địa điểm hoặc tạo chuyến đi từ điểm đến này.</p>
-          <FavoriteButton slug={p.slug} />
-          <Link className="button secondary full" href={`/trips/new?destination=${encodeURIComponent(`${p.name}, ${p.city}`)}`}>
-            <MapPin size={18} /> Tạo chuyến đi đến đây
-          </Link>
-          <Link className="button secondary full" href={`/stays?destination=${encodeURIComponent(p.city)}`}>
-            Tìm chỗ ở gần điểm đến
-          </Link>
-          <Link className="button ghost full" href="/trips">
-            Chuyến đi của tôi
-          </Link>
-          <p className="micro">Sau khi tạo chuyến đi, bạn có thể thêm hoạt động chi tiết từng ngày và đặt phòng qua nền tảng bên ngoài.</p>
-        </aside>
-      </div>
-    </AdaptiveShell>
+            </section>
+
+            {/* Map Embed / Fallback */}
+            <AiItineraryMap
+              activity={{
+                title: detail.destination.name,
+                placeName: detail.destination.name,
+                address: detail.destination.address,
+                latitude: detail.destination.latitude,
+                longitude: detail.destination.longitude,
+                verificationStatus: detail.destination.verificationStatus,
+              }}
+              destination={detail.destination.province}
+            />
+
+            {/* Related Destinations */}
+            {detail.relatedDestinations?.length > 0 && (
+              <section className="flex flex-col gap-3">
+                <h2 className="font-headline text-title-lg text-on-surface">Địa điểm liên quan tại {detail.destination.province}</h2>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {detail.relatedDestinations.map(rel => (
+                    <Link key={rel.id} href={`/explore/${rel.slug}`} className="rounded-xl border border-border bg-surface p-4 hover:border-primary transition-colors">
+                      <span className="text-[11px] font-label text-primary">{rel.category}</span>
+                      <h3 className="font-title text-base text-on-surface mt-0.5">{rel.name}</h3>
+                      <p className="text-xs text-on-surface-muted mt-1 line-clamp-2">{rel.shortDescription}</p>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
+          </>
+        )}
+      </main>
+    </PublicLayout>
   );
 }

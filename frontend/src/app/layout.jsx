@@ -1,14 +1,29 @@
-import "./globals.css";
+import './globals.css';
+import { AuthProvider } from '@/context/AuthContext';
 
 export const metadata = {
-  title: { default: "TripMate – Đi cùng nhau", template: "%s | TripMate" },
-  description: "Khám phá Việt Nam, lên kế hoạch và quản lý chi phí chuyến đi tự túc.",
+  title: { default: 'TripMate AI', template: '%s | TripMate AI' },
+  description: 'Lên kế hoạch thông minh – Tận hưởng mọi hành trình.',
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="vi" suppressHydrationWarning>
-      <body suppressHydrationWarning>{children}</body>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Red+Hat+Mono:wght@500;600&display=swap"
+        />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap"
+        />
+      </head>
+      <body suppressHydrationWarning>
+        <AuthProvider>{children}</AuthProvider>
+      </body>
     </html>
   );
 }

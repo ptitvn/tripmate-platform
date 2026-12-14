@@ -5,8 +5,17 @@ frontend/.env*.local
 backend/target/
 backend/data/
 backend/.env
+data/
+backups/
+*.mv.db
+*.trace.db
 .env
+.env.local
+.env.prod
+.env.*.local
 *.log
+*.pem
+*.key
 .idea/
 *.iml
 .DS_Store

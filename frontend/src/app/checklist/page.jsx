@@ -1,0 +1,715 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import WorkspaceLayout from '@/components/layouts/WorkspaceLayout';
+import { apiClient } from '@/lib/api-client';
+import { CHECKLIST_CATEGORIES, utilitiesService } from '@/services/utilities.service';
+import { formatVnd } from '@/services/finance.service';
+
+export default function ChecklistAndUtilitiesPage() {
+  const [trips, setTrips] = useState([]);
+  const [selectedTripId, setSelectedTripId] = useState('');
+  const [tab, setTab] = useState('checklist');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  // Checklist state
+  const [board, setBoard] = useState(null);
+  const [itemTitle, setItemTitle] = useState('');
+  const [itemCategory, setItemCategory] = useState(CHECKLIST_CATEGORIES[0]);
+  const [itemQty, setItemQty] = useState('1');
+  const [itemPriority, setItemPriority] = useState('RECOMMENDED');
+  const [itemVisibility, setItemVisibility] = useState('SHARED');
+  const [aiSuggestions, setAiSuggestions] = useState(null);
+  const [selectedAiTitles, setSelectedAiTitles] = useState([]);
+  const [aiLoading, setAiLoading] = useState(false);
+
+  // Tasks state
+  const [tasks, setTasks] = useState([]);
+  const [taskTitle, setTaskTitle] = useState('');
+  const [taskPriority, setTaskPriority] = useState('MEDIUM');
+  const [taskDue, setTaskDue] = useState('');
+
+  // Notes state
+  const [notes, setNotes] = useState([]);
+  const [noteTitle, setNoteTitle] = useState('');
+  const [noteContent, setNoteContent] = useState('');
+  const [noteVisibility, setNoteVisibility] = useState('SHARED');
+
+  // Export Preview state
+  const [exportPreview, setExportPreview] = useState(null);
+  const [includeSharedNotes, setIncludeSharedNotes] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    async function init() {
+      try {
+        const res = await apiClient.get('/api/trips/workspace?filter=ALL');
+        const list = res?.data || [];
+        if (!active) return;
+        setTrips(list);
+        if (list.length > 0) {
+          setSelectedTripId(String(list[0].id));
+        } else {
+          setLoading(false);
+        }
+      } catch (err) {
+        if (!active) return;
+        setError(err?.message || 'Vui lòng đăng nhập để quản lý checklist và tiện ích chuyến đi.');
+        setLoading(false);
+      }
+    }
+    init();
+    return () => { active = false; };
+  }, []);
+
+  async function refreshAll(tripId, includeNotes = includeSharedNotes) {
+    if (!tripId) return;
+    try {
+      const [chkRes, taskRes, noteRes, expRes] = await Promise.all([
+        utilitiesService.getChecklist(tripId),
+        utilitiesService.listTasks(tripId),
+        utilitiesService.listNotes(tripId),
+        utilitiesService.getExportPreview(tripId, includeNotes),
+      ]);
+      setBoard(chkRes?.data || null);
+      setTasks(taskRes?.data || []);
+      setNotes(noteRes?.data || []);
+      setExportPreview(expRes?.data || null);
+    } catch (err) {
+      setError(err?.message || 'Không thể tải dữ liệu tiện ích chuyến đi.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!selectedTripId) return;
+    let active = true;
+    async function load() {
+      try {
+        const [chkRes, taskRes, noteRes, expRes] = await Promise.all([
+          utilitiesService.getChecklist(selectedTripId),
+          utilitiesService.listTasks(selectedTripId),
+          utilitiesService.listNotes(selectedTripId),
+          utilitiesService.getExportPreview(selectedTripId, includeSharedNotes),
+        ]);
+        if (!active) return;
+        setBoard(chkRes?.data || null);
+        setTasks(taskRes?.data || []);
+        setNotes(noteRes?.data || []);
+        setExportPreview(expRes?.data || null);
+      } catch (err) {
+        if (!active) return;
+        setError(err?.message || 'Không thể tải dữ liệu tiện ích chuyến đi.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    load();
+    return () => { active = false; };
+  }, [selectedTripId, includeSharedNotes]);
+
+  async function handleAddItem(e) {
+    e.preventDefault();
+    if (!selectedTripId || !itemTitle.trim()) return;
+    setError('');
+    setNotice('');
+    try {
+      await utilitiesService.addChecklistItem(selectedTripId, {
+        title: itemTitle.trim(),
+        category: itemCategory,
+        quantity: Math.max(1, Number(itemQty || 1)),
+        priority: itemPriority,
+        visibility: itemVisibility,
+      });
+      setItemTitle('');
+      setNotice('Đã thêm vật dụng vào checklist (0 AI Credit).');
+      await refreshAll(selectedTripId);
+    } catch (err) {
+      setError(err?.message || 'Không thể thêm vật dụng.');
+    }
+  }
+
+  async function handleToggleItem(id) {
+    setError('');
+    try {
+      await utilitiesService.toggleChecklistItem(selectedTripId, id);
+      await refreshAll(selectedTripId);
+    } catch (err) {
+      setError(err?.message || 'Không thể cập nhật trạng thái.');
+    }
+  }
+
+  async function handleDeleteItem(id) {
+    setError('');
+    try {
+      await utilitiesService.deleteChecklistItem(selectedTripId, id);
+      await refreshAll(selectedTripId);
+    } catch (err) {
+      setError(err?.message || 'Không thể xóa vật dụng.');
+    }
+  }
+
+  async function handleGenerateAiChecklist() {
+    if (!selectedTripId) return;
+    setAiLoading(true);
+    setError('');
+    setNotice('');
+    try {
+      const res = await utilitiesService.generateAiChecklist(selectedTripId, {});
+      const data = res?.data || null;
+      setAiSuggestions(data);
+      const selectable = (data?.suggestions || [])
+        .filter((s) => !s.alreadyInChecklist)
+        .map((s) => s.title);
+      setSelectedAiTitles(selectable);
+      setNotice(`AI đã đề xuất ${data?.suggestions?.length || 0} vật dụng (${data?.creditCost || 1} Credit).`);
+    } catch (err) {
+      setError(err?.message || 'Không thể tạo gợi ý AI Checklist lúc này.');
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
+  async function handleApplyAiSuggestions() {
+    if (!aiSuggestions || selectedAiTitles.length === 0) return;
+    setError('');
+    try {
+      const chosen = aiSuggestions.suggestions
+        .filter((s) => selectedAiTitles.includes(s.title))
+        .map((s) => ({
+          title: s.title,
+          description: s.reason || null,
+          category: s.category,
+          quantity: s.quantity || 1,
+          priority: s.priority || 'RECOMMENDED',
+          visibility: 'SHARED',
+        }));
+      const res = await utilitiesService.applyAiChecklist(selectedTripId, {
+        items: chosen,
+        visibility: 'SHARED',
+      });
+      setAiSuggestions(null);
+      setSelectedAiTitles([]);
+      setNotice(
+        `Đã thêm ${res?.data?.addedCount || 0} vật dụng (bỏ qua ${res?.data?.skippedDuplicateCount || 0} mục trùng, 0 Credit).`
+      );
+      await refreshAll(selectedTripId);
+    } catch (err) {
+      setError(err?.message || 'Không thể áp dụng danh sách gợi ý.');
+    }
+  }
+
+  async function handleAddTask(e) {
+    e.preventDefault();
+    if (!selectedTripId || !taskTitle.trim()) return;
+    setError('');
+    try {
+      await utilitiesService.createTask(selectedTripId, {
+        title: taskTitle.trim(),
+        priority: taskPriority,
+        status: 'TODO',
+        dueDate: taskDue || null,
+      });
+      setTaskTitle('');
+      setTaskDue('');
+      setNotice('Đã tạo công việc chuẩn bị chuyến đi.');
+      await refreshAll(selectedTripId);
+    } catch (err) {
+      setError(err?.message || 'Không thể tạo công việc.');
+    }
+  }
+
+  async function handleCycleTaskStatus(t) {
+    const next = t.status === 'TODO' ? 'IN_PROGRESS' : t.status === 'IN_PROGRESS' ? 'DONE' : 'TODO';
+    try {
+      await utilitiesService.updateTask(selectedTripId, t.id, {
+        title: t.title,
+        description: t.description,
+        assignedMemberId: t.assignedMemberId,
+        priority: t.priority,
+        status: next,
+        dueDate: t.dueDate,
+      });
+      await refreshAll(selectedTripId);
+    } catch (err) {
+      setError(err?.message || 'Không thể đổi trạng thái công việc.');
+    }
+  }
+
+  async function handleDeleteTask(taskId) {
+    try {
+      await utilitiesService.deleteTask(selectedTripId, taskId);
+      await refreshAll(selectedTripId);
+    } catch (err) {
+      setError(err?.message || 'Không thể xóa công việc.');
+    }
+  }
+
+  async function handleAddNote(e) {
+    e.preventDefault();
+    if (!selectedTripId || !noteTitle.trim() || !noteContent.trim()) return;
+    setError('');
+    try {
+      await utilitiesService.createNote(selectedTripId, {
+        title: noteTitle.trim(),
+        content: noteContent.trim(),
+        visibility: noteVisibility,
+        pinned: false,
+      });
+      setNoteTitle('');
+      setNoteContent('');
+      setNotice('Đã lưu ghi chú chuyến đi.');
+      await refreshAll(selectedTripId);
+    } catch (err) {
+      setError(err?.message || 'Không thể lưu ghi chú.');
+    }
+  }
+
+  async function handleDeleteNote(noteId) {
+    try {
+      await utilitiesService.deleteNote(selectedTripId, noteId);
+      await refreshAll(selectedTripId);
+    } catch (err) {
+      setError(err?.message || 'Không thể xóa ghi chú.');
+    }
+  }
+
+  return (
+    <WorkspaceLayout>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-border pb-4 print:hidden">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+              Tiện ích chuyến đi &amp; Cộng tác
+            </p>
+            <h1 className="text-2xl font-bold text-on-surface mt-1">
+              Checklist, Công việc, Ghi chú &amp; Xuất lịch trình
+            </h1>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {trips.length > 0 && (
+              <select
+                value={selectedTripId}
+                onChange={(e) => {
+                  setAiSuggestions(null);
+                  setSelectedTripId(e.target.value);
+                }}
+                className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-on-surface"
+                aria-label="Chọn chuyến đi"
+              >
+                {trips.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.title} ({t.destination})
+                  </option>
+                ))}
+              </select>
+            )}
+            <Link href="/notifications" className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-on-surface">
+              Thông báo
+            </Link>
+          </div>
+        </div>
+
+        {error && (
+          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 print:hidden">
+            {error}
+          </div>
+        )}
+        {notice && (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 print:hidden">
+            {notice}
+          </div>
+        )}
+
+        {!loading && trips.length === 0 && (
+          <div className="rounded-2xl border border-border bg-surface p-8 text-center space-y-3">
+            <h2 className="text-lg font-semibold text-on-surface">Chưa có chuyến đi nào</h2>
+            <Link href="/trips" className="inline-block rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary">
+              Đi tới Chuyến đi của tôi
+            </Link>
+          </div>
+        )}
+
+        {!loading && selectedTripId && (
+          <>
+            {/* Tabs */}
+            <div className="flex flex-wrap gap-2 print:hidden">
+              {[
+                { id: 'checklist', label: `Checklist (${board?.progress?.completedItems || 0}/${board?.progress?.totalItems || 0})` },
+                { id: 'tasks', label: `Công việc (${tasks.length})` },
+                { id: 'notes', label: `Ghi chú (${notes.length})` },
+                { id: 'export', label: 'Xuất / In lịch trình' },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTab(t.id)}
+                  className={`rounded-lg px-4 py-2 text-xs font-semibold border ${
+                    tab === t.id
+                      ? 'border-primary bg-primary text-on-primary'
+                      : 'border-border bg-surface text-on-surface-muted'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            {/* TAB 1: CHECKLIST */}
+            {tab === 'checklist' && (
+              <div className="space-y-5">
+                {board?.progress && (
+                  <div className="rounded-2xl border border-border bg-surface p-4 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-on-surface">
+                        Tiến độ chuẩn bị: {board.progress.completionPercent}% ({board.progress.completedItems}/{board.progress.totalItems} mục)
+                      </span>
+                      <span className="text-amber-700 font-medium">
+                        Còn {board.progress.essentialRemainingItems} vật dụng thiết yếu chưa chuẩn bị
+                      </span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-surface-muted overflow-hidden">
+                      <div className="h-full bg-primary transition-all" style={{ width: `${board.progress.completionPercent}%` }} />
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+                  <div>
+                    <p className="text-sm font-semibold text-emerald-950">AI Smart Packing Checklist</p>
+                    <p className="text-xs text-emerald-800">
+                      Đề xuất hành lý cá nhân hóa theo điểm đến và hoạt động thực tế của chuyến đi (1 Credit · Áp dụng 0 Credit).
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={aiLoading}
+                    onClick={handleGenerateAiChecklist}
+                    className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-on-primary disabled:opacity-50"
+                  >
+                    {aiLoading ? 'AI đang đề xuất...' : 'Gợi ý hành lý bằng AI (1 Credit)'}
+                  </button>
+                </div>
+
+                {aiSuggestions && (
+                  <div className="rounded-2xl border border-primary/40 bg-surface p-5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-bold text-on-surface">Xem trước gợi ý AI (chọn mục cần thêm)</h3>
+                      <button
+                        type="button"
+                        onClick={handleApplyAiSuggestions}
+                        disabled={selectedAiTitles.length === 0}
+                        className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary disabled:opacity-50"
+                      >
+                        Áp dụng {selectedAiTitles.length} mục (0 Credit)
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-amber-800 bg-amber-50 rounded-lg px-3 py-2">
+                      {aiSuggestions.weatherDisclaimer}
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {aiSuggestions.suggestions.map((s) => {
+                        const checked = selectedAiTitles.includes(s.title);
+                        return (
+                          <label key={s.title} className="flex items-start gap-2 rounded-lg border border-border p-2.5 text-xs">
+                            <input
+                              type="checkbox"
+                              disabled={s.alreadyInChecklist}
+                              checked={checked}
+                              onChange={() =>
+                                setSelectedAiTitles((prev) =>
+                                  prev.includes(s.title) ? prev.filter((x) => x !== s.title) : [...prev, s.title]
+                                )
+                              }
+                            />
+                            <div>
+                              <p className="font-semibold text-on-surface">
+                                {s.title} (x{s.quantity}) {s.alreadyInChecklist && <span className="text-emerald-700">[Đã có]</span>}
+                              </p>
+                              <p className="text-on-surface-muted">{s.category} · {s.priority}</p>
+                              {s.reason && <p className="text-[11px] text-on-surface-muted mt-0.5">{s.reason}</p>}
+                            </div>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Add Item Form */}
+                <form onSubmit={handleAddItem} className="rounded-2xl border border-border bg-surface p-4 grid grid-cols-1 sm:grid-cols-6 gap-2.5">
+                  <input
+                    required
+                    type="text"
+                    placeholder="Tên vật dụng (VD: CCCD, áo khoác gió)..."
+                    value={itemTitle}
+                    onChange={(e) => setItemTitle(e.target.value)}
+                    className="sm:col-span-2 rounded-lg border border-border px-3 py-2 text-xs"
+                  />
+                  <select
+                    value={itemCategory}
+                    onChange={(e) => setItemCategory(e.target.value)}
+                    className="rounded-lg border border-border px-2.5 py-2 text-xs"
+                  >
+                    {CHECKLIST_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                  <select
+                    value={itemPriority}
+                    onChange={(e) => setItemPriority(e.target.value)}
+                    className="rounded-lg border border-border px-2.5 py-2 text-xs"
+                  >
+                    <option value="ESSENTIAL">Thiết yếu</option>
+                    <option value="RECOMMENDED">Nên mang</option>
+                    <option value="OPTIONAL">Tùy chọn</option>
+                  </select>
+                  <select
+                    value={itemVisibility}
+                    onChange={(e) => setItemVisibility(e.target.value)}
+                    className="rounded-lg border border-border px-2.5 py-2 text-xs"
+                  >
+                    <option value="SHARED">Dùng chung</option>
+                    <option value="PERSONAL">Cá nhân</option>
+                  </select>
+                  <button type="submit" className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-on-primary">
+                    + Thêm (x{itemQty})
+                  </button>
+                </form>
+
+                {/* Items List */}
+                <div className="rounded-2xl border border-border bg-surface divide-y divide-border">
+                  {!board?.items?.length ? (
+                    <p className="p-6 text-center text-xs text-on-surface-muted">
+                      Chưa có vật dụng nào. Hãy thêm thủ công hoặc dùng AI Smart Checklist.
+                    </p>
+                  ) : (
+                    board.items.map((item) => (
+                      <div key={item.id} className="flex items-center justify-between gap-3 px-4 py-3 text-xs">
+                        <label className="flex items-center gap-3 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={item.completed}
+                            onChange={() => handleToggleItem(item.id)}
+                          />
+                          <div>
+                            <p className={`font-semibold ${item.completed ? 'line-through text-on-surface-muted' : 'text-on-surface'}`}>
+                              {item.title} <span className="font-normal text-on-surface-muted">×{item.quantity}</span>
+                            </p>
+                            <p className="text-[11px] text-on-surface-muted">
+                              {item.category} · {item.priority} · {item.visibility === 'PERSONAL' ? 'Cá nhân' : 'Dùng chung'}
+                            </p>
+                          </div>
+                        </label>
+                        <button type="button" onClick={() => handleDeleteItem(item.id)} className="text-red-600 hover:underline">
+                          Xóa
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 2: TASKS */}
+            {tab === 'tasks' && (
+              <div className="space-y-4">
+                <form onSubmit={handleAddTask} className="rounded-2xl border border-border bg-surface p-4 grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+                  <input
+                    required
+                    type="text"
+                    placeholder="Tên công việc chuẩn bị (VD: Đặt vé tàu)..."
+                    value={taskTitle}
+                    onChange={(e) => setTaskTitle(e.target.value)}
+                    className="sm:col-span-2 rounded-lg border border-border px-3 py-2 text-xs"
+                  />
+                  <select
+                    value={taskPriority}
+                    onChange={(e) => setTaskPriority(e.target.value)}
+                    className="rounded-lg border border-border px-2.5 py-2 text-xs"
+                  >
+                    <option value="HIGH">Ưu tiên cao</option>
+                    <option value="MEDIUM">Trung bình</option>
+                    <option value="LOW">Thấp</option>
+                  </select>
+                  <input
+                    type="date"
+                    value={taskDue}
+                    onChange={(e) => setTaskDue(e.target.value)}
+                    className="rounded-lg border border-border px-2.5 py-2 text-xs"
+                  />
+                  <button type="submit" className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-on-primary">
+                    + Tạo công việc
+                  </button>
+                </form>
+
+                <div className="rounded-2xl border border-border bg-surface divide-y divide-border">
+                  {tasks.length === 0 ? (
+                    <p className="p-6 text-center text-xs text-on-surface-muted">Chưa có công việc nào.</p>
+                  ) : (
+                    tasks.map((t) => (
+                      <div key={t.id} className="flex items-center justify-between gap-3 px-4 py-3 text-xs">
+                        <div>
+                          <p className={`font-semibold ${t.status === 'DONE' ? 'line-through text-on-surface-muted' : 'text-on-surface'}`}>
+                            {t.title}
+                          </p>
+                          <p className="text-[11px] text-on-surface-muted">
+                            Ưu tiên: {t.priority} {t.dueDate ? `· Hạn: ${t.dueDate}` : ''}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleCycleTaskStatus(t)}
+                            className="rounded-full border border-border px-2.5 py-1 text-[11px] font-semibold"
+                          >
+                            {t.status}
+                          </button>
+                          <button type="button" onClick={() => handleDeleteTask(t.id)} className="text-red-600 hover:underline">
+                            Xóa
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 3: NOTES */}
+            {tab === 'notes' && (
+              <div className="space-y-4">
+                <form onSubmit={handleAddNote} className="rounded-2xl border border-border bg-surface p-4 space-y-3">
+                  <p className="text-[11px] text-amber-800">
+                    Lưu ý bảo mật: Không lưu mật khẩu, mã OTP hay thông tin thẻ ngân hàng trong ghi chú.
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <input
+                      required
+                      type="text"
+                      placeholder="Tiêu đề ghi chú..."
+                      value={noteTitle}
+                      onChange={(e) => setNoteTitle(e.target.value)}
+                      className="sm:col-span-2 rounded-lg border border-border px-3 py-2 text-xs"
+                    />
+                    <select
+                      value={noteVisibility}
+                      onChange={(e) => setNoteVisibility(e.target.value)}
+                      className="rounded-lg border border-border px-2.5 py-2 text-xs"
+                    >
+                      <option value="SHARED">Dùng chung cả nhóm</option>
+                      <option value="PERSONAL">Riêng tư (chỉ mình tôi)</option>
+                    </select>
+                  </div>
+                  <textarea
+                    required
+                    rows={3}
+                    placeholder="Nội dung ghi chú (plain text)..."
+                    value={noteContent}
+                    onChange={(e) => setNoteContent(e.target.value)}
+                    className="w-full rounded-lg border border-border px-3 py-2 text-xs"
+                  />
+                  <button type="submit" className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-on-primary">
+                    Lưu ghi chú
+                  </button>
+                </form>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {notes.map((n) => (
+                    <div key={n.id} className="rounded-2xl border border-border bg-surface p-4 space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-semibold text-on-surface">{n.title}</p>
+                          <span className="text-[11px] text-primary font-medium">
+                            {n.visibility === 'PERSONAL' ? 'Riêng tư' : 'Dùng chung'}
+                          </span>
+                        </div>
+                        <button type="button" onClick={() => handleDeleteNote(n.id)} className="text-xs text-red-600 hover:underline">
+                          Xóa
+                        </button>
+                      </div>
+                      <p className="text-xs text-on-surface-muted whitespace-pre-wrap">{n.content}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 4: EXPORT / PRINT PREVIEW */}
+            {tab === 'export' && exportPreview && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 print:hidden">
+                  <label className="flex items-center gap-2 text-xs font-medium text-on-surface">
+                    <input
+                      type="checkbox"
+                      checked={includeSharedNotes}
+                      onChange={(e) => setIncludeSharedNotes(e.target.checked)}
+                    />
+                    Bao gồm ghi chú dùng chung (ghi chú riêng tư luôn bị ẩn)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-on-primary"
+                  >
+                    In / Lưu PDF (0 Credit)
+                  </button>
+                </div>
+
+                <div className="rounded-2xl border border-border bg-white p-6 space-y-4 text-slate-900">
+                  <div className="border-b pb-3">
+                    <p className="text-xs font-bold uppercase tracking-wider text-teal-700">TripMate AI — Lịch trình chuyến đi</p>
+                    <h2 className="text-xl font-bold mt-1">{exportPreview.title}</h2>
+                    <p className="text-xs text-slate-600 mt-1">
+                      Điểm đến: {exportPreview.destination} · {exportPreview.startDate} → {exportPreview.endDate} · {exportPreview.travelerCount} người
+                    </p>
+                    <p className="text-xs text-slate-700 mt-1">
+                      Ngân sách kế hoạch: <strong>{formatVnd(exportPreview.plannedBudgetVnd)}</strong> · Chi phí lịch trình dự kiến:{' '}
+                      <strong>{formatVnd(exportPreview.estimatedItineraryCostVnd)}</strong>
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <h3 className="text-sm font-bold">Lịch trình hoạt động</h3>
+                    {exportPreview.activities.length === 0 ? (
+                      <p className="text-xs text-slate-500">Chưa có hoạt động nào.</p>
+                    ) : (
+                      exportPreview.activities.map((a, i) => (
+                        <div key={i} className="flex justify-between gap-3 border-b border-slate-100 py-1.5 text-xs">
+                          <div>
+                            <span className="font-semibold">{a.date} {a.startTime}</span> — {a.title}
+                            {a.place ? ` (${a.place})` : ''}
+                          </div>
+                          <span className="whitespace-nowrap font-medium">{formatVnd(a.estimatedCostVnd)}</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  {exportPreview.accommodations.length > 0 && (
+                    <div className="space-y-1">
+                      <h3 className="text-sm font-bold">Lưu trú (đã ẩn mã đặt phòng)</h3>
+                      {exportPreview.accommodations.map((s, i) => (
+                        <p key={i} className="text-xs text-slate-700">
+                          • {s.name} ({s.checkIn} → {s.checkOut})
+                        </p>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="rounded-lg bg-slate-50 p-3 text-[11px] text-slate-600 space-y-1">
+                    <p>• {exportPreview.costDisclaimer}</p>
+                    <p>• {exportPreview.unverifiedDataWarning}</p>
+                    <p>• {exportPreview.privacyNote}</p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </WorkspaceLayout>
+  );
+}

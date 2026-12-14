@@ -1,36 +1,115 @@
-# Kiến trúc TripMate (React / Next.js + Spring Boot)
+# Kiến trúc Hệ thống — TripMate AI
 
-- **Frontend (`frontend/`):** Next.js App Router (React 19 + TypeScript + Tailwind CSS 4 + Lucide Icons).
-  - Public routes: `/`, `/explore`, `/explore/[slug]`, `/login`, `/register`, `/forgot-password`, `/community`, `/pricing`.
-  - Workspace routes (`(workspace)`): `/dashboard`, `/trips`, `/trips/new`, `/trips/[id]` (5 tab: Lịch trình, Chi phí & chia tiền, Thành viên, Checklist, AI gợi ý), `/favorites`, `/budget`, `/split`, `/ai-planner`, `/map`, `/settings`, `/admin`.
-  - Proxy `/api/*` sang Spring Boot qua `next.config.ts` rewrites. Tự động lấy và đính kèm CSRF header cho các request ghi (`POST`, `PUT`, `PATCH`, `DELETE`).
-- **Backend (`backend/`):** Spring Boot modular monolith (`vn.tripmate.*`).
-  - Các module đã triển khai đầy đủ: `account`, `config`, `common`, `trip`, `member`, `itinerary`, `expense`, `settlement`, `checklist`, `ai`, `favorite`.
-  - Các module khung cho giai đoạn mở rộng tiếp theo: `place`, `community`, `billing`, `admin`.
-  - Cơ sở dữ liệu: Hibernate/JPA trên H2 file (`./data/tripmate`) mặc định, hỗ trợ profile `postgres` qua `compose.yml`.
+Tài liệu mô tả kiến trúc tổng thể Fullstack của nền tảng **TripMate AI** (cập nhật theo chuẩn triển khai **Tuần 1** trong lộ trình 15 tuần).
 
-## Danh sách REST API
+---
 
-| Method | Endpoint | Quyền | Mô tả |
-|---|---|---|---|
-| GET | `/api/health` | Public | Kiểm tra trạng thái server |
-| GET | `/api/auth/csrf` | Public | Lấy CSRF header & token |
-| POST | `/api/auth/register` | Public + CSRF | Đăng ký tài khoản (`BCrypt`) |
-| POST | `/api/auth/login` | Public + CSRF | Đăng nhập phiên `HttpOnly` |
-| GET | `/api/auth/me` | Session | Thông tin người dùng hiện tại |
-| POST | `/api/auth/logout` | Session + CSRF | Đăng xuất & hủy session |
-| GET / POST | `/api/trips` | Session (+ CSRF) | Danh sách chuyến đi / Tạo chuyến mới |
-| POST | `/api/trips/sample` | Session + CSRF | Tạo chuyến đi mẫu Đà Nẵng |
-| POST | `/api/trips/import` | Session + CSRF | Nhập chuyến đi từ JSON (tương thích v1/v2) |
-| GET | `/api/trips/{id}/export` | Owner | Xuất chuyến đi ra JSON sao lưu |
-| GET / PUT / DELETE | `/api/trips/{id}` | Owner (+ CSRF) | Chi tiết đầy đủ / Cập nhật / Xóa chuyến |
-| POST / PUT / DELETE | `/api/trips/{id}/members[/{memberId}]` | Owner + CSRF | Thêm / Đổi tên / Xóa thành viên |
-| POST / PUT / DELETE | `/api/trips/{id}/activities[/{activityId}]` | Owner + CSRF | Thêm / Sửa / Xóa hoạt động lịch trình |
-| POST | `/api/trips/{id}/activities/batch` | Owner + CSRF | Thêm hàng loạt hoạt động từ bản nháp AI/mẫu |
-| POST / PUT / DELETE | `/api/trips/{id}/expenses[/{expenseId}]` | Owner + CSRF | Thêm / Sửa / Xóa khoản chi VND nguyên |
-| GET | `/api/trips/{id}/settlements` | Owner | Số dư từng thành viên & gợi ý thanh toán |
-| POST / PATCH / DELETE | `/api/trips/{id}/checklist[/{itemId}]` | Owner + CSRF | Thêm / Đánh dấu hoàn thành / Xóa checklist |
-| POST | `/api/ai/suggest` | Session + CSRF | Tạo gợi ý lịch trình nháp (AI hoặc mẫu offline) |
-| GET / PUT / DELETE | `/api/favorites[/{slug}]` | Session (+ CSRF) | Danh sách / Lưu / Bỏ lưu địa điểm yêu thích |
-| GET / POST | `/api/trips/{tripId}/stays` | Owner (+ CSRF) | Danh sách / Lưu ghi chú chỗ ở của chuyến đi |
-| PUT / DELETE | `/api/trips/{tripId}/stays/{id}` | Owner + CSRF | Cập nhật / Xóa ghi chú chỗ ở |
+## 1. Sơ đồ Kiến trúc Tổng thể
+
+```mermaid
+flowchart LR
+    subgraph Client["Trình duyệt (Desktop / Tablet / Mobile)"]
+        UI["Next.js 16 App Router\nReact 19 • JavaScript & JSX\nTailwind CSS v3.4 Design Tokens\n216 Màn hình Giao diện + /design-index"]
+        APIClient["Centralized API Client\n(src/lib/api-client.js)\nTimeout • Error Handling • Auth Hook"]
+        UI --> APIClient
+    end
+
+    subgraph Server["Backend Spring Boot 4.1 (Java 21)"]
+        CORS["Security & CORS Filter\n(SecurityConfig + CorsConfig)"]
+        Ctrl["Controller Layer\n(HealthV1Controller, ...)"]
+        Svc["Service Layer\n(SystemHealthService, ...)"]
+        Mapper["Mapper & DTO Layer\n(HealthMapper, ApiResponse)"]
+        Repo["Repository / JPA Layer\n(DatabaseHealthRepository, ...)"]
+        ExH["GlobalExceptionHandler\n(@RestControllerAdvice)"]
+        Flyway["Flyway Migration\n(db/migration/V1__*.sql)"]
+
+        CORS --> Ctrl
+        Ctrl --> Svc
+        Svc --> Mapper
+        Svc --> Repo
+        Ctrl -.-> ExH
+    end
+
+    subgraph Data["Lưu trữ Dữ liệu"]
+        PG[("PostgreSQL 17\n(Dev / Prod)")]
+        H2[("H2 PostgreSQL-Mode\n(Automated Test / Fallback)")]
+    end
+
+    APIClient -- "REST JSON (NEXT_PUBLIC_API_URL)\nGET /api/v1/health" --> CORS
+    Repo --> PG
+    Repo -.-> H2
+    Flyway --> PG
+```
+
+---
+
+## 2. Cấu trúc Thư mục Dự án (`TripMate/`)
+
+```text
+TripMate/
+├── frontend/                       # Next.js 16 App Router (100% JavaScript & JSX)
+│   ├── docs/                       # Tài liệu Design System, Route Map & Audit 216 màn hình
+│   ├── public/                     # Hình minh họa SVG & static assets
+│   ├── scripts/
+│   │   └── check-routes.mjs        # Script kiểm chứng toàn vẹn 216 màn hình & liên kết nội bộ
+│   ├── src/
+│   │   ├── app/
+│   │   │   ├── [[...slug]]/page.jsx # Dynamic router phân phối 216 màn hình & /design-index
+│   │   │   ├── globals.css         # Tailwind directives, responsive rules, overflow guard
+│   │   │   ├── layout.jsx          # Root layout (Plus Jakarta Sans, Red Hat Mono, Material Symbols)
+│   │   │   └── not-found.jsx       # Trang 404 sử dụng màn hình Stitch sys-01
+│   │   ├── components/
+│   │   │   ├── ui/index.jsx        # 16 Design System UI Primitives chuẩn hóa
+│   │   │   ├── layout/index.jsx    # PublicLayout, ApplicationLayout, AdminLayout, MobileDrawer
+│   │   │   ├── ScreenShell.jsx     # Interactive shell, responsive drawer, image fallback, API health pill
+│   │   │   ├── ScreenIndex.jsx     # Trang /design-index tra cứu 216 màn hình + kiểm tra API live
+│   │   │   └── shared-shells.jsx   # Các khung shell dùng chung của bộ màn hình gốc
+│   │   ├── lib/
+│   │   │   ├── api-client.js       # HTTP Client tập trung (Base URL, Timeout, Error, Auth Hook)
+│   │   │   ├── screens.js          # Registry & lazy loaders cho 216 màn hình JSX
+│   │   │   └── responsive.js       # Ánh xạ responsive Desktop ↔ Tablet (4) ↔ Mobile (31)
+│   │   ├── services/
+│   │   │   └── health.service.js   # Service kết nối GET /api/v1/health
+│   │   └── screens/                # 216 màn hình JSX nguyên bản chia theo 19 phân hệ
+│   ├── .env.example
+│   ├── jsconfig.json               # Alias @/* -> ./src/*
+│   ├── next.config.mjs
+│   ├── tailwind.config.cjs         # Bộ Design Tokens chuẩn (#087F73, typography, spacing, motion)
+│   └── package.json
+├── backend/                        # Spring Boot 4.1.2 RESTful API (Java 21, Maven)
+│   ├── src/main/java/vn/tripmate/
+│   │   ├── common/                 # ApiResponse<T> chuẩn hóa
+│   │   ├── config/                 # CorsConfig, SecurityConfig
+│   │   ├── controller/             # HealthV1Controller (GET /api/v1/health)
+│   │   ├── service/                # SystemHealthService
+│   │   ├── repository/             # DatabaseHealthRepository & JPA Repositories
+│   │   ├── entity/                 # BaseEntity & Domain Entities
+│   │   ├── dto/                    # HealthStatusDto & Request/Response Records
+│   │   ├── mapper/                 # HealthMapper
+│   │   ├── exception/              # GlobalExceptionHandler, BusinessException, ResourceNotFoundException
+│   │   └── TripMateApplication.java
+│   ├── src/main/resources/
+│   │   ├── db/migration/           # Flyway SQL Migrations (V1__init_week01_foundation_schema.sql)
+│   │   ├── application.yml         # Cấu hình gốc + Actuator + Logging
+│   │   ├── application-dev.yml     # Môi trường Development
+│   │   ├── application-postgres.yml# Kết nối PostgreSQL 17 + HikariCP + Flyway validate
+│   │   ├── application-test.yml    # Môi trường Test tự động (H2 in-memory MODE=PostgreSQL)
+│   │   └── application-prod.yml    # Môi trường Production
+│   ├── src/test/java/vn/tripmate/  # Unit Tests & Integration Tests
+│   └── pom.xml
+├── database/                       # Tài liệu & bản sao tham chiếu SQL Schema
+├── docs/                           # ARCHITECTURE.md, DATABASE_ERD.md, API_CONVENTIONS.md, WEEK_01_REPORT.md
+├── compose.yml                     # Docker Compose (PostgreSQL 17, Backend, Frontend)
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+---
+
+## 3. Quyết định Kiến trúc Cốt lõi (ADR – Tuần 1)
+
+1. **Bảo toàn 100% Giao diện JSX Nguyên bản:** Giữ nguyên toàn bộ 216 màn hình React JSX (`src/screens/**`), hệ thống Design Tokens (`#087F73` Deep Teal, `#E5F5EF` Mint Green, `#F59E0B` Warm Orange) và cơ chế phân phối route động + `/design-index`. Không chuyển sang TypeScript/TSX.
+2. **Kiến trúc Backend Modular & Layered:** Áp dụng phân tầng rõ ràng (`Controller → Service → Repository → Database`, kèm `DTO`, `Mapper`, `ApiResponse`, `GlobalExceptionHandler`) theo nguyên lý SOLID và Dependency Injection qua Constructor.
+3. **Quản lý Schema An toàn với Flyway:** Sử dụng Flyway Migration (`baseline-on-migrate: true`) kết hợp `hibernate.ddl-auto: validate` trên PostgreSQL để kiểm soát chặt chẽ schema giữa code Java và Database mà không bao giờ làm mất dữ liệu hiện có.
+4. **Cấu hình Tách biệt qua Biến Môi trường:** Không hardcode bất kỳ mật khẩu DB, secret hay API key nào trong mã nguồn.

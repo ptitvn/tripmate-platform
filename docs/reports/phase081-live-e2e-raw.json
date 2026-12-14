@@ -1,0 +1,70 @@
+﻿{
+  "steps": [
+    {
+      "step": "Register on PostgreSQL 17",
+      "status": 201,
+      "pass": true
+    },
+    {
+      "step": "Login on PostgreSQL 17",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "step": "LIVE Gemini Request #1 (3 Options)",
+      "status": 201,
+      "ms": 12336,
+      "pass": true
+    },
+    {
+      "step": "Select Option #1 (0 Credit)",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "step": "LIVE Gemini Request #2 (Detailed Itinerary)",
+      "status": 201,
+      "ms": 7411,
+      "pass": true
+    },
+    {
+      "step": "Read-Back Saved Itinerary (0 Credit)",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "step": "Convert AI Itinerary -> Active Trip (0 Credit)",
+      "status": 201,
+      "pass": true
+    },
+    {
+      "step": "Finance Split + Settlement Confirm + NetBalance==0",
+      "status": 200,
+      "pass": true
+    }
+  ],
+  "creditsInitial": 10,
+  "liveAiOptions": {
+    "httpStatus": 201,
+    "latencyMs": 12336,
+    "generationId": "0d18c869-8776-4941-8b19-093deb1fadbb",
+    "optionCount": 3,
+    "optionTitles": [
+      "Sương sớm Hồ Tuyền Lâm & Bình yên ngoại ô",
+      "Hương vị Đà Lạt & Nhịp sống cà phê chậm",
+      "Đồi chè Cầu Đất & Săn mây bình yên"
+    ],
+    "creditsRemaining": 9
+  },
+  "liveAiItinerary": {
+    "httpStatus": 201,
+    "latencyMs": 7411,
+    "itineraryId": "c1f6fdf0-8972-456b-817f-cedbc6719bdd",
+    "durationDays": 2,
+    "dayCount": 2,
+    "estimatedTotalCost": 3870000,
+    "creditsRemaining": 7
+  },
+  "creditsAfter": 7,
+  "tripId": 1
+}

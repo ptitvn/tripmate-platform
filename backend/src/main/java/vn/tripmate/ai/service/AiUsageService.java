@@ -1,0 +1,273 @@
+package vn.tripmate.ai.service;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import vn.tripmate.ai.config.AiProperties;
+import vn.tripmate.ai.dto.AiQuotaStatusDto;
+import vn.tripmate.ai.dto.Phase05AiDtos.*;
+import vn.tripmate.ai.entity.AiCreditTransaction;
+import vn.tripmate.ai.entity.AiUsageLog;
+import vn.tripmate.ai.entity.AiUserQuota;
+import vn.tripmate.ai.repository.AiCreditTransactionRepository;
+import vn.tripmate.ai.repository.AiItineraryProposalRepository;
+import vn.tripmate.ai.repository.AiItineraryRepository;
+import vn.tripmate.ai.repository.AiOptionGenerationRepository;
+import vn.tripmate.ai.repository.AiUsageLogRepository;
+import vn.tripmate.ai.repository.AiUserQuotaRepository;
+import vn.tripmate.exception.BusinessException;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+public class AiUsageService {
+    public static final int GENERATION_CREDIT_COST = 1;
+    public static final int DETAILED_ITINERARY_CREDIT_COST = 2;
+    public static final int CUSTOMIZATION_AI_CREDIT_COST = 1;
+    private static final List<String> COUNTED_STATUSES = List.of("PENDING", "SUCCEEDED", "APPLIED");
+
+    private final AiUserQuotaRepository quotaRepo;
+    private final AiOptionGenerationRepository generationRepo;
+    private final AiItineraryRepository itineraryRepo;
+    private final AiItineraryProposalRepository proposalRepo;
+    private final AiCreditTransactionRepository txRepo;
+    private final AiUsageLogRepository usageLogRepo;
+    private final AiProperties props;
+
+    public AiUsageService(
+        AiUserQuotaRepository quotaRepo,
+        AiOptionGenerationRepository generationRepo,
+        AiItineraryRepository itineraryRepo,
+        AiItineraryProposalRepository proposalRepo,
+        AiCreditTransactionRepository txRepo,
+        AiUsageLogRepository usageLogRepo,
+        AiProperties props
+    ) {
+        this.quotaRepo = quotaRepo;
+        this.generationRepo = generationRepo;
+        this.itineraryRepo = itineraryRepo;
+        this.proposalRepo = proposalRepo;
+        this.txRepo = txRepo;
+        this.usageLogRepo = usageLogRepo;
+        this.props = props;
+    }
+
+    @Transactional
+    public AiQuotaStatusDto getQuotaStatus(Long userId) {
+        AiUserQuota quota = getOrCreateQuota(userId);
+        Instant since = Instant.now().minus(24, ChronoUnit.HOURS);
+        int dailyUsed = (int) (
+            generationRepo.countByUserIdAndCreatedAtAfterAndStatusIn(userId, since, COUNTED_STATUSES)
+            + itineraryRepo.countByUserIdAndCreatedAtAfterAndStatusIn(userId, since, COUNTED_STATUSES)
+            + proposalRepo.countByUserIdAndCreatedAtAfterAndStatusIn(userId, since, COUNTED_STATUSES)
+        );
+        return new AiQuotaStatusDto(
+            quota.getCreditsRemaining(),
+            quota.getTotalCreditsUsed(),
+            dailyUsed,
+            props.getDailyRequestLimit(),
+            GENERATION_CREDIT_COST
+        );
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public int reserveCreditOrThrow(Long userId) {
+        return reserveCreditOrThrow(userId, GENERATION_CREDIT_COST);
+    }
+
+    /**
+     * Kiểm tra hạn mức ngày (toàn hệ thống + cá nhân) và trừ creditCost trong transaction có PESSIMISTIC_WRITE lock
+     * để an toàn trước các request đồng thời (concurrent requests).
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public int reserveCreditOrThrow(Long userId, int creditCost) {
+        if (!props.isEnabled()) {
+            throw new BusinessException(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "AI_EMERGENCY_DISABLED",
+                "Tính năng AI đang tạm dừng bảo trì bởi quản trị viên. Bạn vẫn có thể xem và chỉnh sửa các lịch trình đã lưu (0 Credit bị trừ)."
+            );
+        }
+        int cost = Math.max(1, creditCost);
+        Instant since = Instant.now().minus(24, ChronoUnit.HOURS);
+
+        long globalToday = generationRepo.countByCreatedAtAfterAndStatusIn(since, COUNTED_STATUSES)
+            + itineraryRepo.countByCreatedAtAfterAndStatusIn(since, COUNTED_STATUSES)
+            + proposalRepo.countByCreatedAtAfterAndStatusIn(since, COUNTED_STATUSES);
+        if (globalToday >= props.getGlobalDailyLimit()) {
+            throw new BusinessException(
+                HttpStatus.TOO_MANY_REQUESTS,
+                "AI_GLOBAL_LIMIT_EXCEEDED",
+                "Hệ thống tạm đạt giới hạn lượt gọi AI trong ngày. Vui lòng quay lại vào ngày mai."
+            );
+        }
+
+        long userToday = generationRepo.countByUserIdAndCreatedAtAfterAndStatusIn(userId, since, COUNTED_STATUSES)
+            + itineraryRepo.countByUserIdAndCreatedAtAfterAndStatusIn(userId, since, COUNTED_STATUSES)
+            + proposalRepo.countByUserIdAndCreatedAtAfterAndStatusIn(userId, since, COUNTED_STATUSES);
+        if (userToday >= props.getDailyRequestLimit()) {
+            throw new BusinessException(
+                HttpStatus.TOO_MANY_REQUESTS,
+                "AI_DAILY_LIMIT_EXCEEDED",
+                "Bạn đã đạt giới hạn " + props.getDailyRequestLimit() + " lượt gọi AI trong 24 giờ qua."
+            );
+        }
+
+        AiUserQuota quota = quotaRepo.findByUserIdForUpdate(userId)
+            .orElseGet(() -> createWalletWithGrant(userId));
+
+        if (quota.getCreditsRemaining() < cost) {
+            throw new BusinessException(
+                HttpStatus.PAYMENT_REQUIRED,
+                "AI_INSUFFICIENT_CREDITS",
+                "Không đủ AI Credits (cần " + cost + " Credit, hiện còn " + quota.getCreditsRemaining() + " Credit). Hãy xem lại các lịch trình đã lưu."
+            );
+        }
+
+        int before = quota.getCreditsRemaining();
+        quota.charge(cost);
+        quotaRepo.saveAndFlush(quota);
+        txRepo.save(new AiCreditTransaction(
+            UUID.randomUUID().toString(), userId, null, "CONSUME", -cost,
+            before, quota.getCreditsRemaining(),
+            "Sử dụng " + cost + " AI Credit cho tác vụ AI", null
+        ));
+        return quota.getCreditsRemaining();
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void refundCredit(Long userId) {
+        refundCredit(userId, GENERATION_CREDIT_COST);
+    }
+
+    /**
+     * Hoàn lại credit khi nhà cung cấp AI thất bại hoặc trả về JSON lỗi không thể sử dụng.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void refundCredit(Long userId, int creditCost) {
+        int cost = Math.max(1, creditCost);
+        quotaRepo.findByUserIdForUpdate(userId).ifPresent(quota -> {
+            int before = quota.getCreditsRemaining();
+            quota.refund(cost);
+            quotaRepo.saveAndFlush(quota);
+            txRepo.save(new AiCreditTransaction(
+                UUID.randomUUID().toString(), userId, null, "REFUND", cost,
+                before, quota.getCreditsRemaining(),
+                "Hoàn lại " + cost + " AI Credit do nhà cung cấp AI lỗi", null
+            ));
+        });
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void recordUsageLog(
+        Long userId,
+        String requestId,
+        String operationType,
+        String provider,
+        String model,
+        String promptVersion,
+        Integer inputTokens,
+        Integer outputTokens,
+        Long durationMs,
+        String status,
+        String errorCategory,
+        int creditConsumed
+    ) {
+        BigDecimal estCost = estimateModelCostUsd(model, inputTokens, outputTokens);
+        usageLogRepo.save(new AiUsageLog(
+            UUID.randomUUID().toString(), userId, requestId, operationType,
+            provider != null ? provider : props.getProvider(),
+            model != null ? model : props.getModel(),
+            promptVersion, inputTokens, outputTokens, null, estCost,
+            durationMs, status, errorCategory, creditConsumed
+        ));
+    }
+
+    @Transactional
+    public CreditWalletDto getWallet(Long userId) {
+        AiUserQuota quota = getOrCreateQuota(userId);
+        Instant since = Instant.now().minus(24, ChronoUnit.HOURS);
+        int dailyUsed = (int) (
+            generationRepo.countByUserIdAndCreatedAtAfterAndStatusIn(userId, since, COUNTED_STATUSES)
+            + itineraryRepo.countByUserIdAndCreatedAtAfterAndStatusIn(userId, since, COUNTED_STATUSES)
+            + proposalRepo.countByUserIdAndCreatedAtAfterAndStatusIn(userId, since, COUNTED_STATUSES)
+        );
+        return new CreditWalletDto(
+            userId, quota.getPlanCode(), quota.getCreditsRemaining(), quota.getReservedCredits(),
+            quota.getTotalCreditsUsed(), dailyUsed, props.getDailyRequestLimit(),
+            quota.getVersionNumber(), quota.getUpdatedAt()
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public List<CreditTransactionDto> listTransactions(Long userId) {
+        return txRepo.findTop50ByUserIdOrderByCreatedAtDesc(userId).stream()
+            .map(tx -> new CreditTransactionDto(
+                tx.getId(), tx.getTransactionType(), tx.getAmount(),
+                tx.getBalanceBefore(), tx.getBalanceAfter(),
+                tx.getDescription(), tx.getReferenceId(), tx.getCreatedAt()
+            ))
+            .toList();
+    }
+
+    public CreditPolicyDto getCreditPolicy() {
+        return new CreditPolicyDto(
+            GENERATION_CREDIT_COST,
+            DETAILED_ITINERARY_CREDIT_COST,
+            CUSTOMIZATION_AI_CREDIT_COST,
+            CUSTOMIZATION_AI_CREDIT_COST,
+            CUSTOMIZATION_AI_CREDIT_COST,
+            0, 0, 0, 0, 0,
+            "Mức AI Credit hiện tại là cấu hình thử nghiệm MVP (chưa phải giá bán thương mại chính thức)."
+        );
+    }
+
+    /**
+     * Ước tính chi phí tham khảo theo bảng giá công khai của từng model (trả null nếu chưa rõ giá model).
+     * Không khẳng định đây là hóa đơn chính thức từ Provider.
+     */
+    public static BigDecimal estimateModelCostUsd(String model, Integer inputTokens, Integer outputTokens) {
+        if (model == null || (inputTokens == null && outputTokens == null)) return null;
+        String m = model.toLowerCase();
+        // Public reference rates per 1M tokens (USD) for gemini-2.5-flash / gemini-2.0-flash
+        BigDecimal inRate;
+        BigDecimal outRate;
+        if (m.contains("gemini-3.5-flash-lite")) {
+            inRate = new BigDecimal("0.10");
+            outRate = new BigDecimal("0.40");
+        } else if (m.contains("gemini-3.5-flash") || m.contains("gemini-2.5-flash") || m.contains("gemini-2.0-flash")) {
+            inRate = new BigDecimal("0.15");
+            outRate = new BigDecimal("0.60");
+        } else if (m.contains("gpt-4o-mini")) {
+            inRate = new BigDecimal("0.15");
+            outRate = new BigDecimal("0.60");
+        } else {
+            return null;
+        }
+        BigDecimal million = new BigDecimal("1000000");
+        BigDecimal inCost = BigDecimal.valueOf(inputTokens != null ? inputTokens : 0).multiply(inRate).divide(million, 6, RoundingMode.HALF_UP);
+        BigDecimal outCost = BigDecimal.valueOf(outputTokens != null ? outputTokens : 0).multiply(outRate).divide(million, 6, RoundingMode.HALF_UP);
+        return inCost.add(outCost);
+    }
+
+    private AiUserQuota getOrCreateQuota(Long userId) {
+        return quotaRepo.findById(userId)
+            .orElseGet(() -> createWalletWithGrant(userId));
+    }
+
+    private AiUserQuota createWalletWithGrant(Long userId) {
+        int grant = props.getDefaultCredits();
+        AiUserQuota created = quotaRepo.saveAndFlush(new AiUserQuota(userId, grant));
+        txRepo.save(new AiCreditTransaction(
+            UUID.randomUUID().toString(), userId, null, "GRANT", grant,
+            0, grant, "Cấp " + grant + " AI Credits dùng thử gói FREE (1 lần duy nhất)", "FREE_TRIAL"
+        ));
+        return created;
+    }
+}

@@ -1,5 +1,40 @@
 package vn.tripmate.common;
-import org.springframework.web.bind.annotation.*;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+import vn.tripmate.dto.HealthStatusDto;
+import vn.tripmate.service.SystemHealthService;
+
+import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
+
 @RestController
-public class HealthController { @GetMapping("/api/health") public Map<String,String> health(){return Map.of("status","UP","service","tripmate-api");} }
+public class HealthController {
+    private final SystemHealthService systemHealthService;
+
+    public HealthController(SystemHealthService systemHealthService) {
+        this.systemHealthService = systemHealthService;
+    }
+
+    @GetMapping("/api/health")
+    public ResponseEntity<Map<String, Object>> health() {
+        HealthStatusDto dto = systemHealthService.checkHealth();
+        boolean up = "UP".equals(dto.status()) && "UP".equals(dto.database());
+        HttpStatus httpStatus = up ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE;
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("status", dto.status());
+        body.put("service", dto.service());
+        body.put("version", dto.version());
+        body.put("database", dto.database());
+        body.put("databaseProduct", dto.databaseProduct());
+        body.put("success", up);
+        body.put("message", up ? "TripMate API is running" : "TripMate API degraded (database unavailable)");
+        body.put("data", dto);
+        body.put("timestamp", Instant.now().toString());
+        return ResponseEntity.status(httpStatus).body(body);
+    }
+}

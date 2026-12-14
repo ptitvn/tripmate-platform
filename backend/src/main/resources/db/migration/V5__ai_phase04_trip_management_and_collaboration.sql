@@ -1,0 +1,78 @@
+-- Phase 04: AI to Trip Integration, Trip Management, Collaboration & Read-Only Sharing (non-destructive)
+
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS description TEXT;
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS departure_location VARCHAR(120);
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS traveler_count INT NOT NULL DEFAULT 1;
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS currency VARCHAR(10) NOT NULL DEFAULT 'VND';
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS cover_image_url VARCHAR(500);
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS travel_style VARCHAR(120);
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS status VARCHAR(30) NOT NULL DEFAULT 'PLANNED';
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS visibility VARCHAR(20) NOT NULL DEFAULT 'PRIVATE';
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS source_type VARCHAR(30) NOT NULL DEFAULT 'MANUAL';
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS source_ai_itinerary_id VARCHAR(36);
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS apply_idempotency_key VARCHAR(80);
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS version_number INT NOT NULL DEFAULT 1;
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uk_trip_owner_apply_idem ON trips(owner_id, apply_idempotency_key);
+CREATE INDEX IF NOT EXISTS idx_trip_status ON trips(owner_id, status);
+
+ALTER TABLE trip_activities ADD COLUMN IF NOT EXISTS end_time VARCHAR(5);
+ALTER TABLE trip_activities ADD COLUMN IF NOT EXISTS duration_minutes INT NOT NULL DEFAULT 60;
+ALTER TABLE trip_activities ADD COLUMN IF NOT EXISTS category VARCHAR(50) NOT NULL DEFAULT 'Tham quan';
+ALTER TABLE trip_activities ADD COLUMN IF NOT EXISTS address VARCHAR(200);
+ALTER TABLE trip_activities ADD COLUMN IF NOT EXISTS estimated_cost_vnd BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE trip_activities ADD COLUMN IF NOT EXISTS cost_basis VARCHAR(30) NOT NULL DEFAULT 'PER_GROUP';
+ALTER TABLE trip_activities ADD COLUMN IF NOT EXISTS transportation VARCHAR(120);
+ALTER TABLE trip_activities ADD COLUMN IF NOT EXISTS display_order INT NOT NULL DEFAULT 0;
+ALTER TABLE trip_activities ADD COLUMN IF NOT EXISTS locked BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE trip_activities ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'PLANNED';
+ALTER TABLE trip_activities ADD COLUMN IF NOT EXISTS source_ai_activity_id VARCHAR(64);
+
+CREATE TABLE IF NOT EXISTS trip_days (
+    id BIGSERIAL PRIMARY KEY,
+    trip_id BIGINT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+    day_number INT NOT NULL,
+    date DATE NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    description TEXT,
+    display_order INT NOT NULL DEFAULT 0,
+    CONSTRAINT uk_trip_day_num UNIQUE (trip_id, day_number)
+);
+CREATE INDEX IF NOT EXISTS idx_trip_days_trip ON trip_days(trip_id, display_order);
+
+CREATE TABLE IF NOT EXISTS trip_collaborators (
+    id BIGSERIAL PRIMARY KEY,
+    trip_id BIGINT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+    role VARCHAR(20) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+    joined_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_trip_collab_user UNIQUE (trip_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_trip_collab_user_lookup ON trip_collaborators(user_id, status);
+
+CREATE TABLE IF NOT EXISTS trip_invitations (
+    id VARCHAR(36) PRIMARY KEY,
+    trip_id BIGINT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+    invited_by_user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+    target_email VARCHAR(180),
+    intended_role VARCHAR(20) NOT NULL,
+    token_hash VARCHAR(64) NOT NULL UNIQUE,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_trip_inv_trip ON trip_invitations(trip_id, status);
+
+CREATE TABLE IF NOT EXISTS trip_shares (
+    id VARCHAR(36) PRIMARY KEY,
+    trip_id BIGINT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+    created_by_user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+    token_hash VARCHAR(64) NOT NULL UNIQUE,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    revoked_at TIMESTAMP WITH TIME ZONE
+);
+CREATE INDEX IF NOT EXISTS idx_trip_shares_trip ON trip_shares(trip_id, active);

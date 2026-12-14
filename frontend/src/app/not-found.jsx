@@ -1,11 +1,5 @@
-import Link from 'next/link';
+import Sys01NotFound from '@/screens/sys/sys-01';
 
 export default function NotFound() {
-  return (
-    <main className="auth-loading">
-      <h1>Không tìm thấy trang</h1>
-      <p>Địa chỉ bạn truy cập không tồn tại.</p>
-      <Link href="/" className="button primary">Về trang chủ</Link>
-    </main>
-  );
+  return <Sys01NotFound />;
 }
