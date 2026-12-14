@@ -277,18 +277,32 @@ export default function SettingsContent() {
           {tab === 'security' && (
             <div className="flex flex-col gap-5">
               <form onSubmit={handleChangePassword} className="rounded-xl border border-border bg-surface p-6 shadow-sm flex flex-col gap-4 text-xs">
-                <h2 className="font-headline text-base font-bold text-on-surface">Đổi mật khẩu</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <label className="flex flex-col gap-1.5">
-                    <span className="font-label font-semibold text-on-surface">Mật khẩu hiện tại *</span>
-                    <input
-                      type="password"
-                      required
-                      value={pwForm.currentPassword}
-                      onChange={e => setPwForm(f => ({ ...f, currentPassword: e.target.value }))}
-                      className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-on-surface"
-                    />
-                  </label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-headline text-base font-bold text-on-surface">
+                    {user?.hasPassword === false ? 'Thiết lập mật khẩu TripMate' : 'Đổi mật khẩu'}
+                  </h2>
+                  <span className="px-2.5 py-1 rounded-full bg-secondary text-primary font-label font-semibold">
+                    Phương thức: {user?.authProvider === 'GOOGLE' ? 'Google OAuth2' : user?.authProvider === 'LOCAL+GOOGLE' ? 'Email + Google' : 'Email & Mật khẩu'}
+                  </span>
+                </div>
+                {user?.hasPassword === false && (
+                  <p className="text-xs text-on-surface-muted">
+                    Tài khoản của bạn được tạo qua Google. Bạn có thể thiết lập thêm mật khẩu riêng để đăng nhập bằng email khi cần.
+                  </p>
+                )}
+                <div className={`grid grid-cols-1 ${user?.hasPassword === false ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-4`}>
+                  {user?.hasPassword !== false && (
+                    <label className="flex flex-col gap-1.5">
+                      <span className="font-label font-semibold text-on-surface">Mật khẩu hiện tại *</span>
+                      <input
+                        type="password"
+                        required
+                        value={pwForm.currentPassword}
+                        onChange={e => setPwForm(f => ({ ...f, currentPassword: e.target.value }))}
+                        className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-on-surface"
+                      />
+                    </label>
+                  )}
                   <label className="flex flex-col gap-1.5">
                     <span className="font-label font-semibold text-on-surface">Mật khẩu mới (≥ 8 ký tự) *</span>
                     <input
@@ -313,15 +327,15 @@ export default function SettingsContent() {
                   </label>
                 </div>
                 <div className="flex items-center justify-between pt-2 border-t border-border">
-                  <span className="text-[11px] text-on-surface-muted">
-                    Quên mật khẩu qua email: <strong>BLOCKED</strong> (chưa cấu hình Email Provider gửi mail thật).
-                  </span>
+                  <Link href="/forgot-password" className="text-[11px] text-primary hover:underline">
+                    Quên mật khẩu? Đi tới trang khôi phục →
+                  </Link>
                   <button
                     type="submit"
                     disabled={busy}
                     className="px-5 py-2.5 rounded-lg bg-primary text-on-primary font-label font-semibold hover:bg-primary-hover disabled:opacity-50"
                   >
-                    {busy ? 'Đang cập nhật…' : 'Cập nhật mật khẩu'}
+                    {busy ? 'Đang cập nhật…' : user?.hasPassword === false ? 'Lưu mật khẩu mới' : 'Cập nhật mật khẩu'}
                   </button>
                 </div>
               </form>

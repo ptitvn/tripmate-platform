@@ -40,6 +40,18 @@ public class UserAccount {
     @Column(name = "profile_public", nullable = false)
     private boolean profilePublic = false;
 
+    @Column(name = "avatar_url", length = 512)
+    private String avatarUrl;
+
+    @Column(name = "auth_provider", nullable = false, length = 30)
+    private String authProvider = "LOCAL";
+
+    @Column(name = "has_password", nullable = false)
+    private boolean hasPassword = true;
+
+    @Column(name = "profile_customized", nullable = false)
+    private boolean profileCustomized = false;
+
     @Column(name = "last_active_at")
     private Instant lastActiveAt;
 
@@ -66,9 +78,29 @@ public class UserAccount {
         return u;
     }
 
+    public static UserAccount createOAuthUser(String name, String email, String randomEncodedPassword, String provider, String avatarUrl) {
+        UserAccount u = new UserAccount(name, email, randomEncodedPassword);
+        u.role = "USER";
+        u.status = "ACTIVE";
+        u.authProvider = provider != null && !provider.isBlank() ? provider : "GOOGLE";
+        u.hasPassword = false;
+        u.profileCustomized = false;
+        u.avatarUrl = avatarUrl != null && !avatarUrl.isBlank() ? avatarUrl.strip() : null;
+        return u;
+    }
+
     public void updateProfile(String name, String city, String bio, String language, String currency, Boolean profilePublic) {
+        updateProfile(name, city, bio, language, currency, profilePublic, null);
+    }
+
+    public void updateProfile(String name, String city, String bio, String language, String currency, Boolean profilePublic, String avatarUrl) {
         if (name != null && !name.isBlank()) {
             this.name = name.strip();
+            this.profileCustomized = true;
+        }
+        if (avatarUrl != null) {
+            this.avatarUrl = avatarUrl.strip().isEmpty() ? null : avatarUrl.strip();
+            this.profileCustomized = true;
         }
         if (city != null) {
             this.city = city.strip().isEmpty() ? null : city.strip();
@@ -88,12 +120,39 @@ public class UserAccount {
         this.updatedAt = Instant.now();
     }
 
+    public void syncOAuthProfileIfNotCustomized(String providerName, String pictureUrl) {
+        if (this.profileCustomized) {
+            return;
+        }
+        if ((this.avatarUrl == null || this.avatarUrl.isBlank()) && pictureUrl != null && !pictureUrl.isBlank()) {
+            this.avatarUrl = pictureUrl.strip();
+        }
+        if ((this.name == null || this.name.isBlank()) && providerName != null && !providerName.isBlank()) {
+            this.name = providerName.strip();
+        }
+        this.updatedAt = Instant.now();
+    }
+
+    public void markOAuthLinked(String provider) {
+        String p = (provider == null || provider.isBlank()) ? "GOOGLE" : provider.toUpperCase(java.util.Locale.ROOT);
+        if (this.hasPassword) {
+            this.authProvider = "LOCAL+" + p;
+        } else {
+            this.authProvider = p;
+        }
+        this.updatedAt = Instant.now();
+    }
+
     public void touchLastActive(Instant now) {
         this.lastActiveAt = now;
     }
 
     public void changePasswordHash(String newPasswordHash) {
         this.passwordHash = newPasswordHash;
+        this.hasPassword = true;
+        if ("GOOGLE".equalsIgnoreCase(this.authProvider)) {
+            this.authProvider = "LOCAL+GOOGLE";
+        }
         this.updatedAt = Instant.now();
     }
 
@@ -137,6 +196,10 @@ public class UserAccount {
     public String getLanguage() { return language; }
     public String getCurrency() { return currency; }
     public boolean isProfilePublic() { return profilePublic; }
+    public String getAvatarUrl() { return avatarUrl; }
+    public String getAuthProvider() { return authProvider; }
+    public boolean isHasPassword() { return hasPassword; }
+    public boolean isProfileCustomized() { return profileCustomized; }
     public Instant getLastActiveAt() { return lastActiveAt; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

@@ -7,7 +7,7 @@ import MobileNavigation from '@/components/navigation/MobileNavigation';
 import { useAuth } from '@/context/AuthContext';
 
 const authEnabled = process.env.NEXT_PUBLIC_ENABLE_BACKEND_AUTH !== 'false';
-const isDevMode = process.env.NODE_ENV !== 'production';
+const showDevBadge = process.env.NEXT_PUBLIC_SHOW_DEV_BADGE === 'true';
 
 const FALLBACK_IMAGE_SVG =
   "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='640' height='420' viewBox='0 0 640 420'><rect width='640' height='420' fill='%23E5F5EF'/><circle cx='500' cy='110' r='36' fill='%23087F73' fill-opacity='0.22'/><path d='M0 330 L180 190 L320 295 L450 175 L640 330 L640 420 L0 420 Z' fill='%23087F73' fill-opacity='0.18'/><text x='320' y='385' text-anchor='middle' font-family='Arial,sans-serif' font-size='16' fill='%23142D29' opacity='0.65'>TripMate AI</text></svg>";
@@ -28,7 +28,7 @@ export default function ScreenShell({ children }) {
   const [apiHealth, setApiHealth] = useState({ state: 'checking', db: '' });
 
   useEffect(() => {
-    if (!isDevMode) return undefined;
+    if (!showDevBadge) return undefined;
     let active = true;
     checkSystemHealth()
       .then(res => {
@@ -226,7 +226,7 @@ export default function ScreenShell({ children }) {
 
       <MobileNavigation open={drawerOpen} onClose={() => setDrawerOpen(false)} variant={drawerVariant} />
 
-      {isDevMode && (
+      {showDevBadge && (
         <div className="no-print fixed bottom-3 left-3 z-[90] flex items-center gap-2 rounded-full border border-border bg-surface/95 px-3 py-1.5 text-xs text-on-surface-muted shadow-sm backdrop-blur-sm">
           <span
             className={`h-2 w-2 rounded-full ${

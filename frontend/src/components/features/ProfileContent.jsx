@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
+import UserAvatar from '@/components/auth/UserAvatar';
 import { errorText } from '@/lib/api';
 import { getMyProfile, updateMyProfile } from '@/services/user.service';
 
@@ -85,9 +86,7 @@ export default function ProfileContent() {
     <main className="flex-1 w-full max-w-[960px] mx-auto px-gutter-md lg:px-gutter-lg py-gutter-lg flex flex-col gap-6 tm-fade-in">
       <section className="rounded-xl border border-border bg-surface p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <span className="w-14 h-14 rounded-full bg-primary-container text-primary font-headline text-xl font-bold flex items-center justify-center shrink-0">
-            {initials || 'U'}
-          </span>
+          <UserAvatar user={{ ...user, name: displayName }} sizeClass="w-14 h-14" textClass="text-xl" />
           <div>
             <h1 className="font-headline text-headline-sm text-on-surface">{displayName}</h1>
             <p className="text-xs text-on-surface-muted">{email || user?.email || 'Đang tải…'}</p>
@@ -95,6 +94,11 @@ export default function ProfileContent() {
               <span className="px-2 py-0.5 rounded-full bg-secondary text-primary text-[11px] font-label font-semibold">
                 Vai trò: {role}
               </span>
+              {user?.authProvider && (
+                <span className="px-2 py-0.5 rounded-full bg-background border border-border text-[11px] text-on-surface-muted">
+                  Đăng nhập: {user.authProvider === 'GOOGLE' ? 'Google' : user.authProvider === 'LOCAL+GOOGLE' ? 'Email + Google' : 'Email & Mật khẩu'}
+                </span>
+              )}
               {form.city && (
                 <span className="px-2 py-0.5 rounded-full bg-background border border-border text-[11px] text-on-surface-muted">
                   {form.city}

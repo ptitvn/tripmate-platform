@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { isNavItemActive, USER_SIDEBAR_GROUPS } from '@/config/navigation';
 import { useAuth } from '@/context/AuthContext';
+import UserAvatar from '@/components/auth/UserAvatar';
 
 function initialsOf(name) {
   if (!name) return '?';
@@ -218,9 +219,7 @@ export default function UserSidebar() {
             collapsed ? 'justify-center' : 'gap-2.5 text-left'
           }`}
         >
-          <span className="w-9 h-9 rounded-full bg-primary-container text-primary font-headline text-label-lg flex items-center justify-center shrink-0">
-            {user ? initialsOf(user.fullName || user.name) : '?'}
-          </span>
+          <UserAvatar user={user} sizeClass="w-9 h-9" textClass="text-label-lg" />
           {!collapsed && (
             <>
               <div className="min-w-0 flex-1">

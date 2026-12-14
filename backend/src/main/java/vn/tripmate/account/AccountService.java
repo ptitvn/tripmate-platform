@@ -8,6 +8,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import vn.tripmate.ai.service.AiUsageService;
 
 @Service
 public class AccountService {
@@ -16,10 +17,12 @@ public class AccountService {
 
     private final UserRepository users;
     private final PasswordEncoder passwords;
+    private final AiUsageService aiUsageService;
 
-    public AccountService(UserRepository users, PasswordEncoder passwords) {
+    public AccountService(UserRepository users, PasswordEncoder passwords, AiUsageService aiUsageService) {
         this.users = users;
         this.passwords = passwords;
+        this.aiUsageService = aiUsageService;
     }
 
     @Transactional
@@ -35,7 +38,9 @@ public class AccountService {
         if (users.existsByEmail(email)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email đã được đăng ký.");
         }
-        return UserDto.from(users.saveAndFlush(new UserAccount(name, email, passwords.encode(request.password()))));
+        UserAccount saved = users.saveAndFlush(new UserAccount(name, email, passwords.encode(request.password())));
+        aiUsageService.getQuotaStatus(saved.getId());
+        return UserDto.from(saved);
     }
 
     @Transactional(readOnly = true)
@@ -81,17 +86,19 @@ public class AccountService {
     @Transactional
     public void changePassword(String email, String currentPassword, String newPassword) {
         UserAccount user = getByEmail(email);
-        if (currentPassword == null || !passwords.matches(currentPassword, user.getPasswordHash())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu hiện tại không chính xác.");
+        if (user.isHasPassword()) {
+            if (currentPassword == null || !passwords.matches(currentPassword, user.getPasswordHash())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu hiện tại không chính xác.");
+            }
+            if (passwords.matches(newPassword, user.getPasswordHash())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu mới không được trùng mật khẩu hiện tại.");
+            }
         }
         if (newPassword == null || newPassword.length() < 8) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu mới phải có ít nhất 8 ký tự.");
         }
         if (newPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu mới vượt quá 72 byte UTF-8.");
-        }
-        if (passwords.matches(newPassword, user.getPasswordHash())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu mới không được trùng mật khẩu hiện tại.");
         }
         user.changePasswordHash(passwords.encode(newPassword));
         users.saveAndFlush(user);

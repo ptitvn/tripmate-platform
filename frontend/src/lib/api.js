@@ -46,10 +46,15 @@ export async function api(path, init = {}) {
   return response.json();
 }
 
-export function login(email, password) {
+export function login(email, password, rememberMe = false) {
+  const params = new URLSearchParams({
+    username: email.trim().toLowerCase(),
+    password,
+  });
+  if (rememberMe) params.set('rememberMe', 'true');
   return api('/auth/login', {
     method: 'POST',
-    body: new URLSearchParams({ username: email.trim().toLowerCase(), password }),
+    body: params,
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
   });
 }
@@ -63,6 +68,31 @@ export function register(name, email, password) {
 
 export function logout() {
   return api('/auth/logout', { method: 'POST' });
+}
+
+export function getAuthProviders() {
+  return api('/auth/providers');
+}
+
+export function linkGoogleAccount(token, password) {
+  return api('/auth/oauth/link', {
+    method: 'POST',
+    body: JSON.stringify({ token, password }),
+  });
+}
+
+export function requestPasswordReset(email) {
+  return api('/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email: email.trim().toLowerCase() }),
+  });
+}
+
+export function confirmPasswordReset(token, newPassword) {
+  return api('/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({ token, newPassword }),
+  });
 }
 
 export const money = n =>

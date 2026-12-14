@@ -2,15 +2,15 @@ spring:
   application:
     name: tripmate-api
   profiles:
-    default: dev
+    default: postgres
   datasource:
-    url: ${DB_URL:jdbc:h2:file:./data/tripmate;MODE=PostgreSQL;DB_CLOSE_ON_EXIT=FALSE}
-    username: ${DB_USERNAME:sa}
-    password: ${DB_PASSWORD:}
+    url: ${DB_URL:jdbc:postgresql://127.0.0.1:5432/tripmate}
+    username: ${DB_USERNAME:tripmate}
+    password: ${DB_PASSWORD:change-this-local-password}
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
   flyway:
     enabled: ${FLYWAY_ENABLED:true}
     baseline-on-migrate: true
@@ -22,6 +22,16 @@ spring:
 tripmate:
   app:
     version: 0.1.0
+  frontend:
+    url: ${FRONTEND_URL:http://localhost:3000}
+  oauth:
+    google-enabled: ${GOOGLE_OAUTH_ENABLED:false}
+    google-client-id: ${GOOGLE_CLIENT_ID:}
+    google-client-secret: ${GOOGLE_CLIENT_SECRET:}
+    google-redirect-uri: ${GOOGLE_REDIRECT_URI:{baseUrl}/login/oauth2/code/{registrationId}}
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:no-reply@tripmate.vn}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000}
 

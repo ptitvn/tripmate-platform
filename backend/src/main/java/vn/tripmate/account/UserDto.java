@@ -14,6 +14,9 @@ public record UserDto(
     String language,
     String currency,
     boolean profilePublic,
+    String avatarUrl,
+    String authProvider,
+    boolean hasPassword,
     Instant createdAt
 ) {
     public static UserDto from(UserAccount u) {
@@ -29,6 +32,9 @@ public record UserDto(
             u.getLanguage(),
             u.getCurrency(),
             u.isProfilePublic(),
+            u.getAvatarUrl(),
+            u.getAuthProvider(),
+            u.isHasPassword(),
             u.getCreatedAt()
         );
     }

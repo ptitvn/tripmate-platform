@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { getWorkspaceBreadcrumb } from '@/config/navigation';
 import { useAuth } from '@/context/AuthContext';
+import UserAvatar from '@/components/auth/UserAvatar';
 import { utilitiesService } from '@/services/utilities.service';
 import Breadcrumb from './Breadcrumb';
 import MobileNavigation from './MobileNavigation';
@@ -142,9 +143,9 @@ export default function WorkspaceTopbar({ title }) {
               onClick={() => setAccountOpen(v => !v)}
               aria-label="Menu tài khoản"
               aria-expanded={accountOpen}
-              className="w-9 h-9 rounded-full bg-primary-container text-primary font-headline text-label-lg inline-flex items-center justify-center hover:ring-2 hover:ring-primary/30 transition-all"
+              className="rounded-full hover:ring-2 hover:ring-primary/30 transition-all"
             >
-              {user ? initialsOf(user.fullName || user.name) : '?'}
+              <UserAvatar user={user} sizeClass="w-9 h-9" textClass="text-label-lg" />
             </button>
             {accountOpen && (
               <div

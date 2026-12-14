@@ -26,7 +26,7 @@ public class UserProfileController {
     ) {}
 
     public record ChangePasswordRequest(
-        @NotBlank String currentPassword,
+        String currentPassword,
         @NotBlank String newPassword
     ) {}
 

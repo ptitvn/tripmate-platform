@@ -5,8 +5,8 @@ frontend/.env*.local
 backend/target/
 backend/data/
 backend/.env
-data/
-backups/
+/data/
+/backups/
 *.mv.db
 *.trace.db
 .env

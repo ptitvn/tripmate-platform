@@ -1,0 +1,38 @@
+[
+  {
+    "key": "login",
+    "file": "/images/auth/login-hagiang.webp",
+    "location": "Hẻm Tu Sản – Sông Nho Quế, Hà Giang, Việt Nam",
+    "sourceTitle": "File:TuSan Canyon.jpg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:TuSan_Canyon.jpg",
+    "author": "NKSTTSSHNVN",
+    "license": "CC BY-SA 4.0",
+    "width": 1440,
+    "height": 810,
+    "bytes": 135024
+  },
+  {
+    "key": "register",
+    "file": "/images/auth/register-trangan.webp",
+    "location": "Quần thể danh thắng Tràng An, Ninh Bình, Việt Nam",
+    "sourceTitle": "File:Tam Coc, Ninh Binh ,Vietnam.jpg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tam_Coc,_Ninh_Binh_,Vietnam.jpg",
+    "author": "GilVon",
+    "license": "CC BY-SA 3.0",
+    "width": 1440,
+    "height": 1080,
+    "bytes": 202516
+  },
+  {
+    "key": "forgot",
+    "file": "/images/auth/forgot-hoian.webp",
+    "location": "Phố cổ Hội An, Quảng Nam, Việt Nam",
+    "sourceTitle": "File:Hội An, Chùa Cầu, 2020-01 CN-01.jpg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:H%E1%BB%99i_An,_Ch%C3%B9a_C%E1%BA%A7u,_2020-01_CN-01.jpg",
+    "author": "Steffen Schmitz (more photos)",
+    "license": "CC BY-SA 4.0",
+    "width": 1440,
+    "height": 986,
+    "bytes": 354176
+  }
+]

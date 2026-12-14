@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { isNavItemActive, PUBLIC_NAV_ITEMS } from '@/config/navigation';
 import { useAuth } from '@/context/AuthContext';
+import UserAvatar from '@/components/auth/UserAvatar';
 import MobileNavigation from './MobileNavigation';
 
 export default function PublicHeader() {
@@ -83,9 +84,7 @@ export default function PublicHeader() {
                   aria-haspopup="menu"
                   className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full border border-border bg-background hover:border-primary transition-colors"
                 >
-                  <span className="w-7 h-7 rounded-full bg-primary text-on-primary text-xs font-bold flex items-center justify-center shrink-0">
-                    {initials || 'U'}
-                  </span>
+                  <UserAvatar user={user} sizeClass="w-7 h-7" textClass="text-xs" />
                   <span className="hidden sm:inline max-w-[130px] truncate font-label text-xs text-on-surface">
                     {displayName}
                   </span>
