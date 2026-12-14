@@ -52,6 +52,38 @@ public class DestinationImage {
 
     protected DestinationImage() {}
 
+    public DestinationImage(
+        Long destinationId,
+        String imageUrl,
+        String sourceUrl,
+        String author,
+        String license,
+        String licenseUrl,
+        String attribution,
+        String imageHash,
+        Integer width,
+        Integer height,
+        boolean isCover,
+        String verificationStatus
+    ) {
+        this.destinationId = destinationId;
+        this.imageUrl = imageUrl;
+        this.sourceUrl = sourceUrl;
+        this.author = author;
+        this.license = license;
+        this.licenseUrl = licenseUrl;
+        this.attribution = attribution;
+        this.imageHash = imageHash;
+        this.width = width;
+        this.height = height;
+        this.isCover = isCover;
+        this.verificationStatus = verificationStatus;
+        this.verifiedAt = "VERIFIED".equalsIgnoreCase(verificationStatus) ? Instant.now() : null;
+        this.createdAt = Instant.now();
+    }
+
+    public void setCover(boolean cover) { this.isCover = cover; }
+
     public void markVerification(String status) {
         this.verificationStatus = status;
         this.verifiedAt = "VERIFIED".equalsIgnoreCase(status) ? Instant.now() : null;

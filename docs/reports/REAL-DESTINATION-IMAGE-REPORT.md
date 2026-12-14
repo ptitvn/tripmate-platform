@@ -58,4 +58,10 @@
 
 - **Frontend:** `npm run check:routes` (**216 màn hình · 301 file JSX · 813 liên kết · 0 lỗi**), `npm run lint` (**0 errors**), `npm run build` (**PASS**, 39 static pages + 5 dynamic routes).
 - **Backend:** `mvn clean test package` (**48/48 tests PASS**, Flyway `V1`–`V12` hợp lệ, `BUILD SUCCESS`).
+- **Admin Live Wikimedia Candidate Search:** Bổ sung `WikimediaImageSearchService.java` (`GET /api/admin/destinations/images/candidates?q=...`, `POST /api/admin/destinations/images/{id}/select`) cùng giao diện tìm & duyệt ảnh ứng viên miễn phí ngay trong `/admin/images`.
+- **Kiểm tra hiển thị thực tế bằng trình duyệt Chrome (`verify-destination-images.mjs`):**
+  - `/` (`imgs=7`, `broken=0`)
+  - `/explore` (`imgs=12`, `broken=0`)
+  - `/explore/chua-thien-mu-song-huong`, `/explore/dai-noi-hue`, `/explore/lang-tu-duc-hue` (`broken=0`, **3/3 ảnh Huế riêng biệt**: `chua-thien-mu-song-huong.webp`, `dai-noi-hue.webp`, `lang-tu-duc-hue.webp`).
+  - Ảnh chụp minh chứng: `docs/reports/screenshots/img-home-verified.png`, `docs/reports/screenshots/img-hue-thien-mu.png`.
 - **Không ảnh hưởng:** WorkspaceLayout (`/app/*`), AI Planner, Trip Management, Finance đều giữ nguyên ổn định; chưa triển khai VPS và tạm hoãn toàn bộ hạng mục thanh toán tiền thật.

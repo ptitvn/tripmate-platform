@@ -149,6 +149,16 @@ public class Destination {
         this.updatedAt = Instant.now();
     }
 
+    public void updateCoverImage(String coverImageUrl, String sourceUrl) {
+        if (coverImageUrl != null && !coverImageUrl.isBlank()) {
+            this.coverImageUrl = coverImageUrl.trim();
+        }
+        if (sourceUrl != null && !sourceUrl.isBlank()) {
+            this.sourceUrl = sourceUrl.trim();
+        }
+        this.updatedAt = Instant.now();
+    }
+
     public void updateVerification(String verificationStatus, String sourceUrl) {
         this.verificationStatus = verificationStatus;
         if (sourceUrl != null && !sourceUrl.isBlank()) {
