@@ -57,3 +57,54 @@ body {
   .no-print { display: none !important; }
   body { background: #FFFFFF !important; }
 }
+
+/* TripMate AI — GPU-accelerated Animation System (Phase 10) */
+@keyframes tmFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes tmSlideUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes tmShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.tm-fade-in {
+  animation: tmFadeIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tm-slide-up {
+  animation: tmSlideUp 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tm-card-hover {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 220ms ease;
+}
+.tm-card-hover:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px -12px rgba(20, 45, 41, 0.16);
+}
+
+.tm-shimmer {
+  background-size: 200% 100%;
+  animation: tmShimmer 1.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-fade-in,
+  .tm-slide-up,
+  .tm-shimmer {
+    animation: none !important;
+  }
+  .tm-card-hover {
+    transition: none !important;
+  }
+  .tm-card-hover:hover {
+    transform: none !important;
+  }
+}

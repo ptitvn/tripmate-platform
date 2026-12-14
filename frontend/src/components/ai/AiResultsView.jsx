@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { money } from '@/lib/api';
+import TravelImage from '@/components/ui/TravelImage';
 
 const BREAKDOWN_LABELS = [
   ['accommodation', 'Lưu trú'],
@@ -151,21 +152,31 @@ export default function AiResultsView({
             return (
               <article
                 key={opt.optionId}
-                className={`rounded-xl bg-surface p-gutter-lg flex flex-col justify-between gap-5 transition-all ${
+                style={{ animationDelay: `${idx * 70}ms` }}
+                className={`group rounded-xl bg-surface overflow-hidden flex flex-col justify-between gap-4 tm-card-hover tm-slide-up ${
                   isSelected
                     ? 'border-2 border-primary shadow-md'
                     : 'border border-border hover:border-primary/60 shadow-sm'
                 }`}
               >
-                <div className="flex flex-col gap-3.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-secondary text-on-secondary font-label text-xs">
+                <TravelImage
+                  destination={generation.destination}
+                  name={`${opt.title} — ${generation.destination}`}
+                  category={opt.travelStyle}
+                  aspectClass="aspect-[16/9]"
+                >
+                  <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                    <span className="px-2.5 py-0.5 rounded-full bg-surface/90 backdrop-blur-sm text-primary font-label text-xs font-semibold shadow-sm">
                       Phương án {idx + 1} • {opt.travelStyle}
                     </span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-background border border-border font-label text-xs text-on-surface-muted">
-                      {opt.pace}
-                    </span>
                   </div>
+                  <span className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-surface/90 backdrop-blur-sm font-label text-xs text-on-surface shadow-sm">
+                    {opt.pace}
+                  </span>
+                </TravelImage>
+
+                <div className="px-gutter-lg pb-gutter-lg flex flex-col justify-between gap-5 flex-1">
+                  <div className="flex flex-col gap-3.5">
 
                   <div>
                     <h3 className="font-headline text-title-lg text-on-surface">{opt.title}</h3>
@@ -286,6 +297,7 @@ export default function AiResultsView({
                       ? '✓ Đã chọn phương án này'
                       : 'Chọn phương án này'}
                   </button>
+                </div>
                 </div>
               </article>
             );

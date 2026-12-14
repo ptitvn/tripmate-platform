@@ -1,8 +1,8 @@
 spring:
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/tripmate}
+    url: ${DB_URL:jdbc:postgresql://127.0.0.1:5432/tripmate}
     username: ${DB_USERNAME:tripmate}
-    password: ${DB_PASSWORD:}
+    password: ${DB_PASSWORD:tripmate}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: ${DB_POOL_MAX_SIZE:10}

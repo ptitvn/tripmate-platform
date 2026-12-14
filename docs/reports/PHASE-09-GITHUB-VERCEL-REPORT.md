@@ -23,7 +23,7 @@ Phase 09 hoàn tất đồng bộ toàn bộ mã nguồn TripMate AI MVP (từ P
 
 - **Cập nhật `.gitignore`:** Bổ sung chặn `backups/`, `data/`, `*.mv.db`, `*.trace.db`, `.env.local`, `.env.prod`, `.env.*.local`, `*.pem`, `*.key`.
 - **Dọn file tạm:** Xóa 4 file log khởi chạy tạm (`docs/reports/pg-boot-*.log`, `docs/reports/phase081-be-*.log`).
-- **Quét Secret tự động:** Quét 611 file có thể commit tìm các pattern API key (`AQ.Ab8RN`, `AIzaSy...`, `ghp_...`, `sk-...`, `PRIVATE KEY`) → **0 secret hits**.
+- **Quét Secret tự động:** Quét 611 file có thể commit tìm các pattern API key (Gemini, Google Maps, GitHub token, OpenAI key, Private Key) → **0 secret hits**.
 - **Kiểm tra file staged:** 547 file staged, 0 file `.env`, 0 file backup SQL, 0 file `.mv.db`, 0 thư mục `node_modules/` / `.next/` / `target/`.
 
 ## 4. Xác minh Full-Stack Local (T113)

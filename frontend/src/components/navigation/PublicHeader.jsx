@@ -1,25 +1,51 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { isNavItemActive, PUBLIC_NAV_ITEMS } from '@/config/navigation';
 import { useAuth } from '@/context/AuthContext';
 import MobileNavigation from './MobileNavigation';
 
 export default function PublicHeader() {
   const pathname = usePathname();
-  const { user } = useAuth();
+  const router = useRouter();
+  const { user, logoutUser } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    function onDocClick(e) {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
+
+  const displayName = user?.fullName || user?.name || user?.email || 'Tài khoản';
+  const initials = displayName
+    .split(/\s+/)
+    .slice(0, 2)
+    .map(w => w[0]?.toUpperCase() || '')
+    .join('');
+
+  async function handleLogout() {
+    setMenuOpen(false);
+    await logoutUser();
+    router.push('/');
+  }
 
   return (
     <>
-      <header className="no-print sticky top-0 z-30 h-16 bg-surface border-b border-border">
+      <header className="no-print sticky top-0 z-30 h-16 bg-surface/95 backdrop-blur-sm border-b border-border">
         <div className="max-w-[1280px] mx-auto px-gutter-md lg:px-gutter-lg h-full flex items-center justify-between gap-gutter-md">
           <Link
             href="/"
             className="flex items-center gap-2.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md"
           >
-            <span className="w-9 h-9 rounded-md bg-primary text-on-primary flex items-center justify-center">
+            <span className="w-9 h-9 rounded-md bg-primary text-on-primary flex items-center justify-center shadow-sm">
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                 explore
               </span>
@@ -49,15 +75,87 @@ export default function PublicHeader() {
 
           <div className="flex items-center gap-gutter-sm shrink-0">
             {user ? (
-              <Link
-                href="/ai-planner"
-                className="inline-flex items-center justify-center gap-1.5 px-gutter-md py-2 rounded-md bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg transition-colors duration-state-change"
-              >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  auto_awesome
-                </span>
-                <span className="max-w-[140px] truncate">{user.fullName || user.name}</span>
-              </Link>
+              <div className="relative" ref={menuRef}>
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen(v => !v)}
+                  aria-expanded={menuOpen}
+                  aria-haspopup="menu"
+                  className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full border border-border bg-background hover:border-primary transition-colors"
+                >
+                  <span className="w-7 h-7 rounded-full bg-primary text-on-primary text-xs font-bold flex items-center justify-center shrink-0">
+                    {initials || 'U'}
+                  </span>
+                  <span className="hidden sm:inline max-w-[130px] truncate font-label text-xs text-on-surface">
+                    {displayName}
+                  </span>
+                  <span className="material-symbols-outlined text-[16px] text-on-surface-muted" aria-hidden="true">
+                    {menuOpen ? 'expand_less' : 'expand_more'}
+                  </span>
+                </button>
+
+                {menuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 mt-2 w-56 rounded-xl border border-border bg-surface shadow-lg py-1.5 z-50 tm-fade-in"
+                  >
+                    <div className="px-3.5 py-2 border-b border-border">
+                      <p className="text-xs font-semibold text-on-surface truncate">{displayName}</p>
+                      <p className="text-[11px] text-on-surface-muted truncate">{user.email}</p>
+                    </div>
+                    <Link
+                      href="/dashboard"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2 px-3.5 py-2 text-xs text-on-surface hover:bg-secondary/60"
+                    >
+                      <span className="material-symbols-outlined text-[16px] text-primary">dashboard</span>
+                      <span>Tổng quan (Dashboard)</span>
+                    </Link>
+                    <Link
+                      href="/ai-planner"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2 px-3.5 py-2 text-xs text-on-surface hover:bg-secondary/60"
+                    >
+                      <span className="material-symbols-outlined text-[16px] text-primary">auto_awesome</span>
+                      <span>AI Travel Planner</span>
+                    </Link>
+                    <Link
+                      href="/ai-credits"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2 px-3.5 py-2 text-xs text-on-surface hover:bg-secondary/60"
+                    >
+                      <span className="material-symbols-outlined text-[16px] text-primary">toll</span>
+                      <span>AI Credits & Thanh toán</span>
+                    </Link>
+                    <Link
+                      href="/profile"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2 px-3.5 py-2 text-xs text-on-surface hover:bg-secondary/60"
+                    >
+                      <span className="material-symbols-outlined text-[16px] text-primary">person</span>
+                      <span>Hồ sơ cá nhân</span>
+                    </Link>
+                    <Link
+                      href="/settings"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2 px-3.5 py-2 text-xs text-on-surface hover:bg-secondary/60"
+                    >
+                      <span className="material-symbols-outlined text-[16px] text-primary">settings</span>
+                      <span>Cài đặt</span>
+                    </Link>
+                    <div className="border-t border-border mt-1 pt-1">
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="w-full flex items-center gap-2 px-3.5 py-2 text-xs text-error hover:bg-error-container/50 text-left"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">logout</span>
+                        <span>Đăng xuất</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             ) : (
               <>
                 <Link

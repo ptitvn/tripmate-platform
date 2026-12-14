@@ -56,6 +56,8 @@ public class SecurityConfig {
                     "/api/auth/csrf",
                     "/api/public/trips/**",
                     "/api/destinations/**",
+                    "/api/places/**",
+                    "/api/billing/packages",
                     "/api/destination-categories",
                     "/api/regions",
                     "/api/provinces",

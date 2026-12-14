@@ -19,6 +19,11 @@ if errorlevel 1 (
 if "%MVN_CMD%"=="mvn" (
   where mvn >nul 2>nul || (echo Maven not found. Open backend/pom.xml in IntelliJ or install Maven. & pause & exit /b 1)
 )
+if "%SPRING_PROFILES_ACTIVE%"=="" set "SPRING_PROFILES_ACTIVE=postgres"
+if "%DB_URL%"=="" set "DB_URL=jdbc:postgresql://127.0.0.1:5432/tripmate"
+if "%DB_USERNAME%"=="" set "DB_USERNAME=tripmate"
+if "%DB_PASSWORD%"=="" set "DB_PASSWORD=change-this-local-password"
 echo Using JAVA_HOME=%JAVA_HOME%
+echo Using SPRING_PROFILES_ACTIVE=%SPRING_PROFILES_ACTIVE% (%DB_URL%)
 call "%MVN_CMD%" spring-boot:run
 pause

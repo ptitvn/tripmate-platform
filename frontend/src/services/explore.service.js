@@ -27,6 +27,27 @@ export async function searchDestinations({
   return res?.data ?? { items: [], page: 0, size, totalItems: 0, totalPages: 1 };
 }
 
+export async function searchGlobalPlaces({ q = '', category = 'ALL', limit = 20 } = {}) {
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (category && category !== 'ALL') params.set('category', category);
+  params.set('limit', String(limit));
+  const res = await api(`/places/search?${params.toString()}`);
+  return (
+    res?.data ?? {
+      query: q,
+      providerUsed: 'FALLBACK',
+      googlePlacesConfigured: false,
+      providerNotice: '',
+      googleMapsSearchUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q || 'Việt Nam')}`,
+      databaseCount: 0,
+      externalCount: 0,
+      databaseResults: [],
+      externalResults: [],
+    }
+  );
+}
+
 export async function getDestinationDetail(idOrSlug) {
   const res = await api(`/destinations/${encodeURIComponent(idOrSlug)}`);
   return res?.data ?? res;

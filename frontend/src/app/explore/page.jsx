@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import PublicLayout from '@/components/layouts/PublicLayout';
+import TravelImage from '@/components/ui/TravelImage';
 import { useAuth } from '@/context/AuthContext';
 import { errorText, money } from '@/lib/api';
 import {
@@ -187,40 +188,60 @@ export default function ExplorePage() {
             {result.items.map(d => {
               const isFav = favSlugs.includes(d.slug);
               return (
-                <article key={d.id} className="rounded-xl border border-border bg-surface p-4 shadow-sm flex flex-col justify-between gap-3 hover:border-primary/60 transition-colors">
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex flex-wrap gap-1.5">
-                        <span className="px-2 py-0.5 rounded-full bg-secondary text-on-secondary text-[11px] font-label">{d.province}</span>
-                        <span className="px-2 py-0.5 rounded-full bg-background border border-border text-[11px]">{d.category}</span>
+                <article
+                  key={d.id}
+                  className={`group rounded-xl border border-border bg-surface overflow-hidden shadow-sm flex ${
+                    viewMode === 'list' ? 'flex-col sm:flex-row' : 'flex-col justify-between'
+                  } hover:border-primary/60 tm-card-hover`}
+                >
+                  <Link
+                    href={`/explore/${d.slug}`}
+                    className={viewMode === 'list' ? 'sm:w-56 shrink-0 block' : 'block'}
+                  >
+                    <TravelImage
+                      slug={d.slug}
+                      province={d.province}
+                      name={d.name}
+                      category={d.category}
+                      imageUrl={d.imageUrl}
+                      aspectClass={viewMode === 'list' ? 'aspect-[16/10] sm:h-full sm:aspect-auto' : 'aspect-[16/10]'}
+                    />
+                  </Link>
+                  <div className="p-4 flex flex-col justify-between gap-3 flex-1">
+                    <div className="flex flex-col gap-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex flex-wrap gap-1.5">
+                          <span className="px-2 py-0.5 rounded-full bg-secondary text-on-secondary text-[11px] font-label">{d.province}</span>
+                          <span className="px-2 py-0.5 rounded-full bg-background border border-border text-[11px]">{d.category}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleFavorite(d.slug)}
+                          aria-label={isFav ? 'Bỏ yêu thích' : 'Lưu yêu thích'}
+                          className={`text-sm px-2 py-0.5 rounded-full border transition-colors ${isFav ? 'border-error bg-error-container text-error' : 'border-border text-on-surface-muted hover:border-error hover:text-error'}`}
+                        >
+                          {isFav ? '♥' : '♡'}
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleFavorite(d.slug)}
-                        aria-label={isFav ? 'Bỏ yêu thích' : 'Lưu yêu thích'}
-                        className={`text-sm px-2 py-0.5 rounded-full border ${isFav ? 'border-error bg-error-container text-error' : 'border-border text-on-surface-muted'}`}
-                      >
-                        {isFav ? '♥' : '♡'}
-                      </button>
+                      <Link href={`/explore/${d.slug}`} className="font-headline text-title-lg text-on-surface hover:text-primary transition-colors">
+                        {d.name}
+                      </Link>
+                      <p className="text-xs text-on-surface-muted line-clamp-2">{d.shortDescription}</p>
+                      <p className="text-[11px] text-on-surface-muted">
+                        Thời lượng gợi ý: ~{d.suggestedDurationMinutes} phút •{' '}
+                        {d.estimatedMaxCostVnd != null
+                          ? `Tham khảo: ${money(d.estimatedMinCostVnd)} – ${money(d.estimatedMaxCostVnd)}`
+                          : 'Chưa có thông tin chi phí'}
+                      </p>
                     </div>
-                    <Link href={`/explore/${d.slug}`} className="font-headline text-title-lg text-on-surface hover:text-primary">
-                      {d.name}
-                    </Link>
-                    <p className="text-xs text-on-surface-muted line-clamp-2">{d.shortDescription}</p>
-                    <p className="text-[11px] text-on-surface-muted">
-                      Thời lượng gợi ý: ~{d.suggestedDurationMinutes} phút •{' '}
-                      {d.estimatedMaxCostVnd != null
-                        ? `Tham khảo: ${money(d.estimatedMinCostVnd)} – ${money(d.estimatedMaxCostVnd)}`
-                        : 'Chưa có thông tin chi phí'}
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-border text-xs">
-                    <Link href={`/explore/${d.slug}`} className="font-label text-primary font-semibold hover:underline">
-                      Xem chi tiết →
-                    </Link>
-                    <Link href={`/ai-planner?destination=${encodeURIComponent(d.province)}`} className="px-2.5 py-1 rounded bg-secondary text-primary font-label">
-                      Lập lịch AI
-                    </Link>
+                    <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-border text-xs">
+                      <Link href={`/explore/${d.slug}`} className="font-label text-primary font-semibold hover:underline">
+                        Xem chi tiết →
+                      </Link>
+                      <Link href={`/ai-planner?destination=${encodeURIComponent(d.province)}`} className="px-2.5 py-1 rounded bg-secondary text-primary font-label hover:bg-primary hover:text-on-primary transition-colors">
+                        Lập lịch AI
+                      </Link>
+                    </div>
                   </div>
                 </article>
               );

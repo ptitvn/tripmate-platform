@@ -29,3 +29,7 @@ logging:
   level:
     root: INFO
     vn.tripmate: INFO
+
+tripmate:
+  payment:
+    sandbox-enabled: ${PAYMENT_SANDBOX_ENABLED:false}

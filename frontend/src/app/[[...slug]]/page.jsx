@@ -3,6 +3,7 @@ import { screens, loaders } from '@/lib/screens';
 import { getScreenLayoutType } from '@/config/screen-layouts';
 import ScreenShell from '@/components/ScreenShell';
 import ScreenIndex from '@/components/ScreenIndex';
+import HomePage from '@/components/home/HomePage';
 import PublicLayout from '@/components/layouts/PublicLayout';
 import WorkspaceLayout from '@/components/layouts/WorkspaceLayout';
 import TripLayout from '@/components/layouts/TripLayout';
@@ -40,6 +41,7 @@ export default async function Page({ params }) {
   if ((path === '/design-index' || path.startsWith('/screens/')) && !isDesignPreviewEnabled()) {
     notFound();
   }
+  if (path === '/') return <HomePage />;
   if (path === '/design-index') return <ScreenIndex screens={screens} />;
 
   const screen = findScreen(path);
