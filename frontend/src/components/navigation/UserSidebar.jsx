@@ -17,7 +17,19 @@ export default function UserSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, loading, logoutUser } = useAuth();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return window.localStorage.getItem('tripmate_sidebar_collapsed') === 'true';
+    }
+    return false;
+  });
+
+  function toggleCollapsed(next) {
+    setCollapsed(next);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('tripmate_sidebar_collapsed', String(next));
+    }
+  }
   const [accountOpen, setAccountOpen] = useState(false);
   const menuRef = useRef(null);
 
@@ -51,7 +63,7 @@ export default function UserSidebar() {
       }`}
     >
       <div className={`h-16 border-b border-border flex items-center shrink-0 ${collapsed ? 'justify-center px-2' : 'justify-between px-4'}`}>
-        <Link href="/" className="flex items-center gap-2.5 min-w-0">
+        <Link href="/app/dashboard" className="flex items-center gap-2.5 min-w-0">
           <span className="w-8 h-8 rounded-md bg-primary text-on-primary flex items-center justify-center shrink-0">
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               explore
@@ -64,7 +76,7 @@ export default function UserSidebar() {
         {!collapsed && (
           <button
             type="button"
-            onClick={() => setCollapsed(true)}
+            onClick={() => toggleCollapsed(true)}
             aria-label="Thu gọn thanh bên"
             title="Thu gọn thanh bên"
             className="w-8 h-8 rounded-md text-on-surface-muted hover:bg-background hover:text-on-surface inline-flex items-center justify-center shrink-0"
@@ -80,7 +92,7 @@ export default function UserSidebar() {
         <div className="px-2 pt-2 flex justify-center">
           <button
             type="button"
-            onClick={() => setCollapsed(false)}
+            onClick={() => toggleCollapsed(false)}
             aria-label="Mở rộng thanh bên"
             title="Mở rộng thanh bên"
             className="w-10 h-9 rounded-md text-on-surface-muted hover:bg-background hover:text-on-surface inline-flex items-center justify-center"
@@ -145,7 +157,7 @@ export default function UserSidebar() {
                   <p className="font-body text-[11px] text-on-surface-muted truncate">{user.email}</p>
                 </div>
                 <Link
-                  href="/profile"
+                  href="/app/profile"
                   onClick={() => setAccountOpen(false)}
                   className="flex items-center gap-2 px-3 py-2 text-body-md text-on-surface hover:bg-background"
                 >
@@ -153,12 +165,20 @@ export default function UserSidebar() {
                   <span>Hồ sơ cá nhân</span>
                 </Link>
                 <Link
-                  href="/settings"
+                  href="/app/settings"
                   onClick={() => setAccountOpen(false)}
                   className="flex items-center gap-2 px-3 py-2 text-body-md text-on-surface hover:bg-background"
                 >
                   <span className="material-symbols-outlined text-[18px]">settings</span>
                   <span>Cài đặt tài khoản</span>
+                </Link>
+                <Link
+                  href="/"
+                  onClick={() => setAccountOpen(false)}
+                  className="flex items-center gap-2 px-3 py-2 text-body-md text-on-surface hover:bg-background"
+                >
+                  <span className="material-symbols-outlined text-[18px]">public</span>
+                  <span>Xem trang chủ công khai</span>
                 </Link>
                 <button
                   type="button"

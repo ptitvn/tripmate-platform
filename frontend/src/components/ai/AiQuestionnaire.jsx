@@ -49,8 +49,22 @@ function toggleInList(list, item) {
   return list.includes(item) ? list.filter(x => x !== item) : [...list, item];
 }
 
-export default function AiQuestionnaire({ form, setForm, quota, submitting, onSubmit }) {
-  const [step, setStep] = useState(1);
+export default function AiQuestionnaire({
+  form,
+  setForm,
+  step: controlledStep,
+  onStepChange,
+  quota,
+  submitting,
+  onSubmit,
+}) {
+  const [internalStep, setInternalStep] = useState(1);
+  const step = typeof controlledStep === 'number' ? controlledStep : internalStep;
+  const setStep = next => {
+    const resolved = typeof next === 'function' ? next(step) : next;
+    if (onStepChange) onStepChange(resolved);
+    else setInternalStep(resolved);
+  };
   const [stepError, setStepError] = useState('');
 
   const days = form.startDate && form.endDate && form.endDate >= form.startDate

@@ -3,11 +3,18 @@ import path from 'node:path';
 const index = JSON.parse(fs.readFileSync('docs/route-map.json', 'utf8'));
 const routes = new Set(index.map(item => item.path));
 routes.add('/design-index');
-for (const entry of fs.readdirSync('src/app', { withFileTypes: true })) {
-  if (entry.isDirectory() && !entry.name.startsWith('[') && fs.existsSync(path.join('src/app', entry.name, 'page.jsx'))) {
-    routes.add(`/${entry.name}`);
+function collectAppRoutes(dir, prefix = '') {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name.startsWith('[')) continue;
+    const nextDir = path.join(dir, entry.name);
+    const nextRoute = `${prefix}/${entry.name}`;
+    if (fs.existsSync(path.join(nextDir, 'page.jsx'))) {
+      routes.add(nextRoute);
+    }
+    collectAppRoutes(nextDir, nextRoute);
   }
 }
+collectAppRoutes('src/app');
 for (const item of index) routes.add(`/screens/${item.id}`);
 const failures=[];
 let files=0,links=0;

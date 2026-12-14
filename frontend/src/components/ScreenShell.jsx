@@ -19,9 +19,9 @@ export default function ScreenShell({ children }) {
   const [notice, setNotice] = useState('');
 
   function resolvePostLoginTarget() {
-    if (typeof window === 'undefined') return '/ai-planner';
+    if (typeof window === 'undefined') return '/app/dashboard';
     const next = new URLSearchParams(window.location.search).get('next');
-    return next && next.startsWith('/') && !next.startsWith('//') ? next : '/ai-planner';
+    return next && next.startsWith('/') && !next.startsWith('//') ? next : '/app/dashboard';
   }
   const [busy, setBusy] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);

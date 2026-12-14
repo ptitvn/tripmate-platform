@@ -104,15 +104,15 @@ export default function PublicHeader() {
                       <p className="text-[11px] text-on-surface-muted truncate">{user.email}</p>
                     </div>
                     <Link
-                      href="/dashboard"
+                      href="/app/dashboard"
                       onClick={() => setMenuOpen(false)}
                       className="flex items-center gap-2 px-3.5 py-2 text-xs text-on-surface hover:bg-secondary/60"
                     >
                       <span className="material-symbols-outlined text-[16px] text-primary">dashboard</span>
-                      <span>Tổng quan (Dashboard)</span>
+                      <span>Vào không gian làm việc</span>
                     </Link>
                     <Link
-                      href="/ai-planner"
+                      href="/app/ai-planner"
                       onClick={() => setMenuOpen(false)}
                       className="flex items-center gap-2 px-3.5 py-2 text-xs text-on-surface hover:bg-secondary/60"
                     >
@@ -120,7 +120,7 @@ export default function PublicHeader() {
                       <span>AI Travel Planner</span>
                     </Link>
                     <Link
-                      href="/ai-credits"
+                      href="/app/billing/credits"
                       onClick={() => setMenuOpen(false)}
                       className="flex items-center gap-2 px-3.5 py-2 text-xs text-on-surface hover:bg-secondary/60"
                     >
@@ -128,7 +128,7 @@ export default function PublicHeader() {
                       <span>AI Credits & Thanh toán</span>
                     </Link>
                     <Link
-                      href="/profile"
+                      href="/app/profile"
                       onClick={() => setMenuOpen(false)}
                       className="flex items-center gap-2 px-3.5 py-2 text-xs text-on-surface hover:bg-secondary/60"
                     >
@@ -136,7 +136,7 @@ export default function PublicHeader() {
                       <span>Hồ sơ cá nhân</span>
                     </Link>
                     <Link
-                      href="/settings"
+                      href="/app/settings"
                       onClick={() => setMenuOpen(false)}
                       className="flex items-center gap-2 px-3.5 py-2 text-xs text-on-surface hover:bg-secondary/60"
                     >

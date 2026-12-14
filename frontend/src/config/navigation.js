@@ -2,22 +2,25 @@
  * TripMate AI — Centralized Navigation & Route Matching Configuration
  * Nguồn cấu hình duy nhất cho PublicHeader, PublicFooter, UserSidebar,
  * WorkspaceTopbar, AdminSidebar, AdminTopbar, TripNavigation và Breadcrumb.
+ *
+ * Tất cả mục trong USER_SIDEBAR_GROUPS điều hướng trong không gian /app/*
+ * để giữ nguyên Persistent WorkspaceLayout (Sidebar + Topbar không biến mất).
  */
 
 export const PUBLIC_NAV_ITEMS = [
   { href: '/', label: 'Trang chủ', icon: 'home', matchExact: true },
-  { href: '/explore', label: 'Khám phá', icon: 'travel_explore', matchPrefixes: ['/explore', '/screens/05', '/screens/06', '/screens/exp-'] },
-  { href: '/map', label: 'Bản đồ', icon: 'map', matchPrefixes: ['/map', '/screens/07', '/screens/map-'] },
-  { href: '/stays', label: 'Tìm chỗ ở', icon: 'hotel', matchPrefixes: ['/stays', '/screens/08', '/screens/stay-0'] },
-  { href: '/community', label: 'Cộng đồng', icon: 'forum', matchPrefixes: ['/community', '/screens/com-'] },
-  { href: '/pricing', label: 'Bảng giá', icon: 'workspace_premium', matchPrefixes: ['/pricing', '/screens/pay-01', '/screens/pay-02'] },
+  { href: '/explore', label: 'Khám phá', icon: 'travel_explore', matchPrefixes: ['/explore'] },
+  { href: '/map', label: 'Bản đồ', icon: 'map', matchPrefixes: ['/map'] },
+  { href: '/stays', label: 'Tìm chỗ ở', icon: 'hotel', matchPrefixes: ['/stays'] },
+  { href: '/community', label: 'Cộng đồng', icon: 'forum', matchPrefixes: ['/community'] },
+  { href: '/pricing', label: 'Bảng giá', icon: 'workspace_premium', matchPrefixes: ['/pricing'] },
 ];
 
 export const PUBLIC_FOOTER_LINKS = {
   product: [
     { href: '/explore', label: 'Khám phá địa điểm' },
-    { href: '/ai-planner', label: 'AI Travel Planner' },
-    { href: '/trips', label: 'Quản lý chuyến đi' },
+    { href: '/app/ai-planner', label: 'AI Travel Planner' },
+    { href: '/app/trips', label: 'Quản lý chuyến đi' },
     { href: '/stays', label: 'Tìm chỗ ở' },
   ],
   company: [
@@ -37,10 +40,10 @@ export const USER_SIDEBAR_GROUPS = [
     label: 'TỔNG QUAN',
     items: [
       {
-        href: '/dashboard',
+        href: '/app/dashboard',
         label: 'Tổng quan',
         icon: 'dashboard',
-        matchExact: ['/dashboard', '/screens/10', '/screens/user-01'],
+        matchExact: ['/app', '/app/dashboard', '/dashboard'],
       },
     ],
   },
@@ -49,22 +52,22 @@ export const USER_SIDEBAR_GROUPS = [
     label: 'KHÁM PHÁ',
     items: [
       {
-        href: '/explore',
+        href: '/app/explore',
         label: 'Khám phá địa điểm',
         icon: 'travel_explore',
-        matchPrefixes: ['/explore', '/screens/05', '/screens/06', '/screens/exp-'],
+        matchPrefixes: ['/app/explore', '/explore'],
       },
       {
-        href: '/map',
+        href: '/app/map',
         label: 'Bản đồ du lịch',
         icon: 'map',
-        matchPrefixes: ['/map', '/screens/07', '/screens/map-'],
+        matchPrefixes: ['/app/map', '/map'],
       },
       {
-        href: '/stays',
+        href: '/app/stays',
         label: 'Tìm chỗ ở',
         icon: 'hotel',
-        matchPrefixes: ['/stays', '/screens/08', '/screens/stay-'],
+        matchPrefixes: ['/app/stays', '/stays'],
       },
     ],
   },
@@ -73,22 +76,22 @@ export const USER_SIDEBAR_GROUPS = [
     label: 'LẬP KẾ HOẠCH',
     items: [
       {
-        href: '/trips',
+        href: '/app/trips',
         label: 'Chuyến đi của tôi',
         icon: 'luggage',
-        matchPrefixes: ['/trips', '/itinerary', '/screens/user-03', '/screens/user-04', '/screens/trip-', '/screens/14', '/screens/col-'],
+        matchPrefixes: ['/app/trips', '/trips', '/itinerary'],
       },
       {
-        href: '/ai-planner',
+        href: '/app/ai-planner',
         label: 'AI Travel Planner',
         icon: 'auto_awesome',
-        matchPrefixes: ['/ai-planner', '/screens/ai-'],
+        matchPrefixes: ['/app/ai-planner', '/ai-planner', '/ai-history', '/preferences'],
       },
       {
-        href: '/favorites',
+        href: '/app/favorites',
         label: 'Địa điểm yêu thích',
         icon: 'favorite',
-        matchExact: ['/favorites', '/screens/user-05'],
+        matchExact: ['/app/favorites', '/favorites'],
       },
     ],
   },
@@ -97,22 +100,22 @@ export const USER_SIDEBAR_GROUPS = [
     label: 'QUẢN LÝ CHUYẾN ĐI',
     items: [
       {
-        href: '/budget',
+        href: '/app/budget',
         label: 'Ngân sách và chi tiêu',
         icon: 'account_balance_wallet',
-        matchExact: ['/budget', '/screens/18', '/screens/fin-02', '/screens/fin-03', '/screens/fin-04', '/screens/fin-05', '/screens/fin-10'],
+        matchExact: ['/app/budget', '/budget'],
       },
       {
-        href: '/split',
+        href: '/app/split',
         label: 'Chia tiền nhóm',
         icon: 'receipt_long',
-        matchExact: ['/split', '/screens/fin-06', '/screens/fin-07', '/screens/fin-08', '/screens/fin-09'],
+        matchExact: ['/app/split', '/split'],
       },
       {
-        href: '/checklist',
+        href: '/app/checklist',
         label: 'Checklist',
         icon: 'checklist',
-        matchPrefixes: ['/checklist', '/screens/check-'],
+        matchPrefixes: ['/app/checklist', '/checklist'],
       },
     ],
   },
@@ -121,10 +124,34 @@ export const USER_SIDEBAR_GROUPS = [
     label: 'CỘNG ĐỒNG',
     items: [
       {
-        href: '/community',
+        href: '/app/community',
         label: 'Cộng đồng du lịch',
         icon: 'forum',
-        matchPrefixes: ['/community', '/screens/com-'],
+        matchPrefixes: ['/app/community', '/community'],
+      },
+    ],
+  },
+  {
+    id: 'billing',
+    label: 'THANH TOÁN',
+    items: [
+      {
+        href: '/app/pricing',
+        label: 'Gói dịch vụ',
+        icon: 'workspace_premium',
+        matchExact: ['/app/pricing', '/pricing'],
+      },
+      {
+        href: '/app/billing/credits',
+        label: 'Mua thêm AI Credits',
+        icon: 'toll',
+        matchExact: ['/app/billing', '/app/billing/credits', '/ai-credits'],
+      },
+      {
+        href: '/app/billing/history',
+        label: 'Lịch sử thanh toán',
+        icon: 'receipt',
+        matchExact: ['/app/billing/history'],
       },
     ],
   },
@@ -133,62 +160,36 @@ export const USER_SIDEBAR_GROUPS = [
     label: 'TÀI KHOẢN',
     items: [
       {
-        href: '/notifications',
+        href: '/app/notifications',
         label: 'Thông báo',
         icon: 'notifications',
-        matchExact: ['/notifications', '/screens/user-06'],
+        matchExact: ['/app/notifications', '/notifications'],
       },
       {
-        href: '/screens/pay-03',
-        label: 'Gói dịch vụ',
-        icon: 'workspace_premium',
-        matchPrefixes: ['/pricing', '/screens/pay-'],
-      },
-      {
-        href: '/profile',
+        href: '/app/profile',
         label: 'Hồ sơ cá nhân',
         icon: 'person',
-        matchExact: ['/profile', '/screens/user-07'],
+        matchExact: ['/app/profile', '/profile'],
       },
       {
-        href: '/settings',
+        href: '/app/settings',
         label: 'Cài đặt',
         icon: 'settings',
-        matchPrefixes: ['/settings', '/screens/user-08', '/screens/user-09', '/screens/user-10'],
+        matchPrefixes: ['/app/settings', '/settings'],
       },
     ],
   },
 ];
 
 export const ADMIN_SIDEBAR_ITEMS = [
-  { href: '/admin', label: 'Tổng quan', icon: 'dashboard', matchExact: ['/admin', '/screens/adm-01'] },
-  { href: '/screens/adm-02', label: 'Quản lý người dùng', icon: 'group', matchExact: ['/screens/adm-02', '/screens/adm-03', '/screens/adm-04'] },
-  { href: '/screens/adm-05', label: 'Quản lý chuyến đi', icon: 'luggage', matchExact: ['/screens/adm-05'] },
-  { href: '/screens/adm-06', label: 'Quản lý địa điểm', icon: 'location_on', matchExact: ['/screens/adm-06', '/screens/adm-07', '/screens/adm-08', '/screens/adm-09', '/screens/adm-11'] },
-  { href: '/screens/adm-10', label: 'Quản lý danh mục', icon: 'category', matchExact: ['/screens/adm-10'] },
-  { href: '/screens/adm-13', label: 'Quản lý cộng đồng', icon: 'forum', matchExact: ['/screens/adm-13', '/screens/adm-14'] },
-  { href: '/screens/adm-16', label: 'Quản lý gói dịch vụ', icon: 'workspace_premium', matchExact: ['/screens/adm-16'] },
-  { href: '/screens/adm-17', label: 'Quản lý thanh toán', icon: 'payments', matchExact: ['/screens/adm-17', '/screens/adm-18', '/screens/adm-19'] },
-  { href: '/screens/adm-20', label: 'Quản lý AI', icon: 'auto_awesome', matchExact: ['/screens/adm-20', '/screens/adm-21', '/screens/adm-22'] },
-  { href: '/screens/adm-23', label: 'Quản lý Google Maps', icon: 'map', matchExact: ['/screens/adm-23', '/screens/adm-24'] },
-  { href: '/screens/adm-12', label: 'Báo cáo và thống kê', icon: 'flag', matchExact: ['/screens/adm-12', '/screens/adm-15'] },
-  { href: '/screens/adm-25', label: 'Giám sát hệ thống', icon: 'monitor_heart', matchExact: ['/screens/adm-25', '/screens/adm-26'] },
-  { href: '/screens/adm-27', label: 'Nhật ký hoạt động', icon: 'history', matchExact: ['/screens/adm-27'] },
-  { href: '/screens/adm-28', label: 'Cấu hình hệ thống', icon: 'tune', matchExact: ['/screens/adm-28', '/screens/adm-29', '/screens/adm-30'] },
+  { href: '/admin', label: 'Tổng quan Quản trị', icon: 'dashboard', matchExact: ['/admin'] },
 ];
 
 export const TRIP_TABS = [
-  { href: '/trips/overview', label: 'Tổng quan', icon: 'dashboard', matchExact: ['/trips/overview', '/screens/trip-08'] },
-  { href: '/itinerary', label: 'Lịch trình', icon: 'event_note', matchExact: ['/itinerary', '/screens/14', '/screens/trip-16'] },
-  { href: '/screens/trip-17', label: 'Bản đồ', icon: 'map', matchExact: ['/screens/trip-17'] },
-  { href: '/screens/trip-10', label: 'Địa điểm', icon: 'place', matchExact: ['/screens/trip-10'] },
-  { href: '/screens/stay-07', label: 'Chỗ ở', icon: 'hotel', matchExact: ['/screens/stay-07', '/screens/stay-08', '/screens/stay-09', '/screens/stay-10'] },
-  { href: '/screens/col-01', label: 'Thành viên', icon: 'groups', matchPrefixes: ['/screens/col-'] },
-  { href: '/budget', label: 'Ngân sách', icon: 'account_balance_wallet', matchExact: ['/budget', '/screens/18', '/screens/fin-02', '/screens/fin-03', '/screens/fin-04', '/screens/fin-05', '/screens/fin-10'] },
-  { href: '/split', label: 'Chia tiền', icon: 'receipt_long', matchExact: ['/split', '/screens/fin-06', '/screens/fin-07', '/screens/fin-08', '/screens/fin-09'] },
-  { href: '/checklist', label: 'Checklist', icon: 'checklist', matchPrefixes: ['/checklist', '/screens/check-'] },
-  { href: '/screens/trip-18', label: 'Ghi chú', icon: 'description', matchExact: ['/screens/trip-18', '/screens/trip-13', '/screens/trip-15'] },
-  { href: '/screens/trip-14', label: 'Cài đặt', icon: 'settings', matchExact: ['/screens/trip-14'] },
+  { href: '/app/trips', label: 'Chuyến đi', icon: 'luggage', matchPrefixes: ['/app/trips', '/trips'] },
+  { href: '/app/budget', label: 'Ngân sách', icon: 'account_balance_wallet', matchExact: ['/app/budget', '/budget'] },
+  { href: '/app/split', label: 'Chia tiền', icon: 'receipt_long', matchExact: ['/app/split', '/split'] },
+  { href: '/app/checklist', label: 'Checklist', icon: 'checklist', matchPrefixes: ['/app/checklist', '/checklist'] },
 ];
 
 export function isNavItemActive(pathname, item) {
@@ -197,7 +198,7 @@ export function isNavItemActive(pathname, item) {
   if (item.matchExact === true) return clean === item.href;
   if (Array.isArray(item.matchExact) && item.matchExact.includes(clean)) return true;
   if (Array.isArray(item.matchPrefixes)) {
-    return item.matchPrefixes.some(prefix => clean === prefix || clean.startsWith(prefix));
+    return item.matchPrefixes.some(prefix => clean === prefix || clean.startsWith(prefix + '/') || clean.startsWith(prefix));
   }
   return clean === item.href;
 }
@@ -216,10 +217,10 @@ export function getActiveAdminNavItem(pathname) {
 }
 
 export function getWorkspaceBreadcrumb(pathname, screenTitle) {
-  const clean = (pathname || '/').split(/[?#]/)[0];
+  const clean = (pathname || '/app/dashboard').split(/[?#]/)[0];
   const matched = getActiveUserNavItem(clean);
-  const items = [{ href: '/dashboard', label: 'Không gian làm việc' }];
-  if (matched && matched.item.href !== '/dashboard') {
+  const items = [{ href: '/app/dashboard', label: 'Không gian làm việc' }];
+  if (matched && matched.item.href !== '/app/dashboard') {
     items.push({ href: matched.item.href, label: matched.item.label });
   }
   if (screenTitle) {

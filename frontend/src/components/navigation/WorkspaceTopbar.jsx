@@ -51,7 +51,7 @@ export default function WorkspaceTopbar({ title }) {
   function handleSearch(e) {
     e.preventDefault();
     const q = query.trim();
-    router.push(q ? `/search?q=${encodeURIComponent(q)}` : '/search');
+    router.push(q ? `/app/explore?q=${encodeURIComponent(q)}` : '/app/explore');
   }
 
   return (
@@ -90,7 +90,18 @@ export default function WorkspaceTopbar({ title }) {
           </form>
 
           <Link
-            href="/notifications"
+            href="/"
+            title="Xem trang chủ công khai"
+            className="hidden xl:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-border bg-surface text-xs font-label text-on-surface-muted hover:text-primary hover:border-primary transition-colors"
+          >
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              public
+            </span>
+            <span>Trang chủ</span>
+          </Link>
+
+          <Link
+            href="/app/notifications"
             aria-label="Trung tâm thông báo"
             className="w-9 h-9 rounded-md border border-border bg-surface text-on-surface-muted hover:text-primary hover:border-primary inline-flex items-center justify-center transition-colors duration-state-change"
           >
@@ -121,7 +132,15 @@ export default function WorkspaceTopbar({ title }) {
                       <p className="font-body text-[11px] text-on-surface-muted truncate">{user.email}</p>
                     </div>
                     <Link
-                      href="/profile"
+                      href="/app/dashboard"
+                      onClick={() => setAccountOpen(false)}
+                      className="flex items-center gap-2 px-3.5 py-2 text-body-md text-on-surface hover:bg-background"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">dashboard</span>
+                      <span>Về Dashboard</span>
+                    </Link>
+                    <Link
+                      href="/app/profile"
                       onClick={() => setAccountOpen(false)}
                       className="flex items-center gap-2 px-3.5 py-2 text-body-md text-on-surface hover:bg-background"
                     >
@@ -129,7 +148,7 @@ export default function WorkspaceTopbar({ title }) {
                       <span>Hồ sơ cá nhân</span>
                     </Link>
                     <Link
-                      href="/settings"
+                      href="/app/settings"
                       onClick={() => setAccountOpen(false)}
                       className="flex items-center gap-2 px-3.5 py-2 text-body-md text-on-surface hover:bg-background"
                     >
@@ -137,12 +156,20 @@ export default function WorkspaceTopbar({ title }) {
                       <span>Cài đặt</span>
                     </Link>
                     <Link
-                      href="/ai-planner"
+                      href="/app/ai-planner"
                       onClick={() => setAccountOpen(false)}
                       className="flex items-center gap-2 px-3.5 py-2 text-body-md text-on-surface hover:bg-background"
                     >
                       <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
                       <span>AI Travel Planner</span>
+                    </Link>
+                    <Link
+                      href="/"
+                      onClick={() => setAccountOpen(false)}
+                      className="flex items-center gap-2 px-3.5 py-2 text-body-md text-on-surface hover:bg-background"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">public</span>
+                      <span>Xem trang chủ công khai</span>
                     </Link>
                     <button
                       type="button"

@@ -18,8 +18,9 @@ import AiResultsView from './AiResultsView';
 import AiItineraryView from './AiItineraryView';
 import AiFeedbackBox from './AiFeedbackBox';
 import { getTravelPreferences } from '@/services/ai-phase05.service';
+import { useAuth } from '@/context/AuthContext';
 
-const STORAGE_KEY = 'tripmate_ai_questionnaire_v1';
+const DRAFT_PREFIX = 'tripmate_ai_draft_u_';
 
 function createInitialForm() {
   const today = new Date().toISOString().slice(0, 10);
@@ -72,24 +73,57 @@ const ITINERARY_LOADING_PHASES = [
 export default function AiPlannerApp() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user } = useAuth();
   const urlGenId = searchParams.get('generationId');
   const urlItinId = searchParams.get('itineraryId');
   const urlDest = searchParams.get('destination');
+  const draftKey = user?.id ? `${DRAFT_PREFIX}${user.id}` : null;
+
+  const [step, setStep] = useState(1);
+  const [draftRestoredFor, setDraftRestoredFor] = useState(null);
 
   const [form, setForm] = useState(() => {
     const base = createInitialForm();
-    let merged = base;
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = sessionStorage.getItem(STORAGE_KEY);
-        if (saved) merged = { ...base, ...JSON.parse(saved) };
-      } catch {}
-    }
     if (urlDest) {
-      merged = { ...merged, destination: urlDest, undecidedDestination: false };
+      return { ...base, destination: urlDest, undecidedDestination: false };
     }
-    return merged;
+    return base;
   });
+
+  // Restore per-account draft (form + step) when user context is ready
+  useEffect(() => {
+    if (!draftKey || draftRestoredFor === draftKey) return;
+    const id = setTimeout(() => {
+      try {
+        const raw = window.localStorage.getItem(draftKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            if (parsed.form && typeof parsed.form === 'object') {
+              setForm(prev => ({
+                ...createInitialForm(),
+                ...parsed.form,
+                ...(urlDest ? { destination: urlDest, undecidedDestination: false } : {}),
+              }));
+            }
+            if (typeof parsed.step === 'number' && parsed.step >= 1 && parsed.step <= 9) {
+              setStep(parsed.step);
+            }
+          }
+        }
+      } catch {}
+      setDraftRestoredFor(draftKey);
+    }, 0);
+    return () => clearTimeout(id);
+  }, [draftKey, draftRestoredFor, urlDest]);
+
+  // Persist per-account draft automatically (never stores tokens or secrets)
+  useEffect(() => {
+    if (!draftKey || draftRestoredFor !== draftKey) return;
+    try {
+      window.localStorage.setItem(draftKey, JSON.stringify({ form, step, updatedAt: Date.now() }));
+    } catch {}
+  }, [draftKey, draftRestoredFor, form, step]);
 
   const [quota, setQuota] = useState(null);
   const [savedProfile, setSavedProfile] = useState(null);
@@ -101,12 +135,6 @@ export default function AiPlannerApp() {
   const [phaseIdx, setPhaseIdx] = useState(0);
   const [selectingId, setSelectingId] = useState('');
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(form));
-    } catch {}
-  }, [form]);
 
   const loadMetadata = useCallback(async () => {
     try {
@@ -295,11 +323,8 @@ export default function AiPlannerApp() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-container text-primary font-label text-xs">
               <span className="material-symbols-outlined text-[15px]">auto_awesome</span>
-              <span>AI Travel Planner Core</span>
+              <span>AI Travel Planner</span>
             </span>
-            <Link href="/screens/ai-p01" className="text-xs font-label text-on-surface-muted hover:text-primary">
-              Xem mẫu Stitch #ai-p01 →
-            </Link>
           </div>
           <h1 className="font-headline text-headline-md text-on-surface">
             Thiết kế 3 phương án du lịch cá nhân hóa bằng AI
@@ -399,6 +424,8 @@ export default function AiPlannerApp() {
           <AiQuestionnaire
             form={form}
             setForm={setForm}
+            step={step}
+            onStepChange={setStep}
             quota={quota}
             submitting={false}
             onSubmit={handleGenerate}
