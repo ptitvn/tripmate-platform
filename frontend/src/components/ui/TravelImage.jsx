@@ -7,9 +7,10 @@ export default function TravelImage({
   province,
   name,
   destination,
-  category,
   imageUrl,
   alt,
+  allowRegionalFallback = false,
+  showAttribution = false,
   className = '',
   imgClassName = '',
   hoverZoom = true,
@@ -17,9 +18,16 @@ export default function TravelImage({
   aspectClass = 'aspect-[16/10]',
   children,
 }) {
-  const resolved = resolveTravelImage({ slug, province, name, destination, category, imageUrl });
+  const resolved = resolveTravelImage({
+    slug,
+    province,
+    name,
+    destination,
+    imageUrl,
+    allowRegionalFallback,
+  });
   const [src, setSrc] = useState(resolved.url);
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(!resolved.hasImage);
 
   return (
     <div className={`relative overflow-hidden bg-secondary/70 ${aspectClass} ${className}`}>
@@ -43,8 +51,18 @@ export default function TravelImage({
         }}
         className={`h-full w-full object-cover transition-all duration-500 ease-out ${
           loaded ? 'opacity-100' : 'opacity-0'
-        } ${hoverZoom ? 'group-hover:scale-105' : ''} ${imgClassName}`}
+        } ${hoverZoom && resolved.hasImage ? 'group-hover:scale-105' : ''} ${imgClassName}`}
       />
+      {resolved.isRegionalIllustration && (
+        <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/60 text-white text-[10px] backdrop-blur-sm">
+          Ảnh minh họa khu vực
+        </span>
+      )}
+      {showAttribution && resolved.license && (
+        <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/60 text-white text-[10px] backdrop-blur-sm max-w-[75%] truncate">
+          {resolved.license} • Wikimedia Commons
+        </span>
+      )}
       {children}
     </div>
   );

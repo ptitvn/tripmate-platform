@@ -162,7 +162,7 @@ export default function AiResultsView({
                 <TravelImage
                   destination={generation.destination}
                   name={`${opt.title} — ${generation.destination}`}
-                  category={opt.travelStyle}
+                  allowRegionalFallback
                   aspectClass="aspect-[16/9]"
                 >
                   <div className="absolute top-3 left-3 flex items-center gap-1.5">

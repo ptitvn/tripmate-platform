@@ -4,6 +4,8 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import PublicLayout from '@/components/layouts/PublicLayout';
 import AiItineraryMap from '@/components/ai/AiItineraryMap';
+import TravelImage from '@/components/ui/TravelImage';
+import { resolveTravelImage } from '@/lib/travel-images';
 import { useAuth } from '@/context/AuthContext';
 import { errorText, mapSearchUrl, money } from '@/lib/api';
 import {
@@ -82,7 +84,34 @@ export default function DestinationDetailPage() {
         ) : (
           <>
             {error && <div role="alert" className="rounded-lg border border-error bg-error-container p-3 text-xs text-on-error-container">{error}</div>}
-            <section className="rounded-xl border border-border bg-surface p-gutter-lg shadow-sm flex flex-col gap-4">
+            <section className="rounded-xl border border-border bg-surface overflow-hidden shadow-sm flex flex-col">
+              <TravelImage
+                slug={detail.destination.slug}
+                province={detail.destination.province}
+                name={detail.destination.name}
+                imageUrl={detail.destination.coverImageUrl}
+                aspectClass="aspect-[21/9] max-h-[420px]"
+                priority
+                hoverZoom={false}
+                showAttribution
+              />
+              {(() => {
+                const imgMeta = resolveTravelImage({
+                  slug: detail.destination.slug,
+                  imageUrl: detail.destination.coverImageUrl,
+                });
+                return imgMeta.credit ? (
+                  <div className="px-gutter-lg py-2 bg-background border-b border-border text-[11px] text-on-surface-muted flex flex-wrap items-center justify-between gap-2">
+                    <span>Nguồn ảnh: {imgMeta.credit}</span>
+                    {imgMeta.sourceUrl && (
+                      <a href={imgMeta.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                        Xem bản gốc trên Wikimedia Commons ↗
+                      </a>
+                    )}
+                  </div>
+                ) : null;
+              })()}
+              <div className="p-gutter-lg flex flex-col gap-4">
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className="px-2.5 py-0.5 rounded-full bg-secondary text-on-secondary font-label">{detail.destination.province}</span>
                 <span className="px-2.5 py-0.5 rounded-full bg-background border border-border">{detail.destination.region}</span>
@@ -154,6 +183,7 @@ export default function DestinationDetailPage() {
                 >
                   Tìm chỗ ở khu vực này
                 </Link>
+              </div>
               </div>
             </section>
 
