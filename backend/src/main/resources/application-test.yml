@@ -16,3 +16,11 @@ logging:
   level:
     root: WARN
     vn.tripmate: INFO
+
+tripmate:
+  oauth:
+    google-enabled: false
+    google-client-id: ""
+    google-client-secret: ""
+  mail:
+    enabled: false

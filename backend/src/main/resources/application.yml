@@ -1,6 +1,10 @@
 spring:
   application:
     name: tripmate-api
+  config:
+    import:
+      - optional:file:./.env[.properties]
+      - optional:file:../.env[.properties]
   profiles:
     default: postgres
   datasource:
@@ -33,7 +37,7 @@ tripmate:
     enabled: ${MAIL_ENABLED:false}
     from: ${MAIL_FROM:no-reply@tripmate.vn}
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000,https://tripmate-platform-nine.vercel.app}
 
 management:
   endpoints:

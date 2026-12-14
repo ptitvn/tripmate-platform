@@ -71,6 +71,36 @@ class AuthOAuthAndResetIntegrationTest {
     }
 
     @Test
+    void corsAllowsTrustedVercelOriginAndBlocksUntrustedOriginOnLogin() throws Exception {
+        HttpClient client = newClient();
+        Map<String, String> csrf = fetchCsrf(client);
+
+        // Trusted Vercel origin passes CORS check (reaches auth -> 401 for wrong creds, NOT 403 Invalid CORS)
+        HttpResponse<String> trusted = client.send(
+            HttpRequest.newBuilder(URI.create(url("/api/auth/login")))
+                .header("Origin", "https://tripmate-platform-nine.vercel.app")
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .header(csrf.get("headerName"), csrf.get("token"))
+                .POST(HttpRequest.BodyPublishers.ofString("username=nobody@example.com&password=wrong"))
+                .build(),
+            HttpResponse.BodyHandlers.ofString()
+        );
+        assertThat(trusted.statusCode()).isEqualTo(401);
+
+        // Untrusted origin is strictly blocked with 403
+        HttpResponse<String> untrusted = client.send(
+            HttpRequest.newBuilder(URI.create(url("/api/auth/login")))
+                .header("Origin", "https://evil.example.com")
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .header(csrf.get("headerName"), csrf.get("token"))
+                .POST(HttpRequest.BodyPublishers.ofString("username=nobody@example.com&password=wrong"))
+                .build(),
+            HttpResponse.BodyHandlers.ofString()
+        );
+        assertThat(untrusted.statusCode()).isEqualTo(403);
+    }
+
+    @Test
     void googleFirstAndSecondLoginCreatesUserOnceInitializesCreditsOnceAndPreservesCustomProfile() {
         String email = "oauth.first." + System.nanoTime() + "@example.com";
         String sub = "google-sub-" + System.nanoTime();

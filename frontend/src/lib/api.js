@@ -14,7 +14,9 @@ export async function api(path, init = {}) {
     if (!response.ok || !contentType.includes('application/json')) {
       throw new ApiError(
         response.status || 503,
-        'Máy chủ Backend chưa khả dụng (trên bản xem trước Vercel, vui lòng chạy hệ thống đầy đủ tại localhost).'
+        [502, 503, 504].includes(response.status)
+          ? 'Máy chủ Backend đang khởi động hoặc tạm thời chưa khả dụng. Vui lòng thử lại sau 15–30 giây.'
+          : 'Máy chủ Backend chưa khả dụng (trên bản xem trước Vercel, vui lòng kiểm tra trạng thái Backend hoặc chạy đầy đủ tại localhost).'
       );
     }
     const csrf = await response.json();
@@ -27,15 +29,24 @@ export async function api(path, init = {}) {
   const responseType = response.headers.get('content-type') || '';
   if (!response.ok) {
     const body = responseType.includes('application/json') ? await response.json().catch(() => ({})) : {};
-    const isHtmlFallback = !responseType.includes('application/json') && [404, 500, 502, 503, 504].includes(response.status);
+    const rawText = !responseType.includes('application/json') ? await response.text().catch(() => '') : '';
+    const isCorsRejection = response.status === 403 && rawText.includes('Invalid CORS request');
+    const isGatewayDown = !responseType.includes('application/json') && [502, 503, 504].includes(response.status);
+    const isHtmlFallback = !responseType.includes('application/json') && [404, 500].includes(response.status);
     throw new ApiError(
       response.status,
       body.message ||
         body.detail ||
-        (isHtmlFallback
-          ? 'Máy chủ Backend chưa khả dụng (trên bản xem trước Vercel, vui lòng chạy hệ thống đầy đủ tại localhost).'
+        (isCorsRejection
+          ? 'Máy chủ Backend chưa cấp phép origin của trang web này (CORS 403). Vui lòng đợi Backend cập nhật cấu hình.'
+          : isGatewayDown
+          ? 'Máy chủ Backend đang khởi động hoặc tạm thời chưa khả dụng. Vui lòng thử lại sau 15–30 giây.'
+          : isHtmlFallback
+          ? 'Máy chủ Backend chưa khả dụng (trên bản xem trước Vercel, vui lòng kiểm tra trạng thái Backend hoặc chạy đầy đủ tại localhost).'
           : response.status === 401
           ? 'Vui lòng đăng nhập.'
+          : response.status === 403
+          ? 'Phiên xác thực CSRF đã hết hạn hoặc bạn không có quyền thực hiện thao tác này. Vui lòng tải lại trang và thử lại.'
           : `Yêu cầu thất bại (${response.status}).`)
     );
   }
