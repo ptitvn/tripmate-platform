@@ -41,10 +41,18 @@ export default function Screen(){
     </section>
     <section className={"flex flex-col gap-2"}>
       <h2 className={"font-title text-title-lg"}>
-        {"3. Liên hệ về dữ liệu cá nhân"}
+        {"3. Phân tích lưu lượng và hành vi sử dụng (Web Analytics)"}
       </h2>
       <p className={"font-body text-body-md text-on-surface-muted"}>
-        {"Mọi yêu cầu xuất hoặc xóa dữ liệu tài khoản có thể thực hiện trong Cài đặt bảo mật hoặc gửi về hello@tripmate.vn."}
+        {"TripMate AI sử dụng Vercel Web Analytics, thống kê nghiệp vụ nội bộ (Product Analytics) và tùy chọn Google Analytics 4 trên môi trường production để đo lường hiệu năng và cải thiện trải nghiệm. Hệ thống không gửi họ tên, email, số điện thoại, dữ liệu tài chính hay nội dung lịch trình cá nhân sang bất kỳ dịch vụ phân tích bên ngoài nào; sự kiện nội bộ không lưu địa chỉ IP hay session token và tự động dọn dẹp sau 180 ngày."}
+      </p>
+    </section>
+    <section className={"flex flex-col gap-2"}>
+      <h2 className={"font-title text-title-lg"}>
+        {"4. Liên hệ về dữ liệu cá nhân"}
+      </h2>
+      <p className={"font-body text-body-md text-on-surface-muted"}>
+        {"Mọi yêu cầu hỗ trợ về dữ liệu tài khoản có thể gửi về hello@tripmate.vn."}
       </p>
     </section>
   </article>

@@ -1,5 +1,6 @@
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
+import AnalyticsProvider from '@/components/analytics/AnalyticsProvider';
 
 export const metadata = {
   title: { default: 'TripMate AI', template: '%s | TripMate AI' },
@@ -22,7 +23,10 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body suppressHydrationWarning>
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          {children}
+          <AnalyticsProvider />
+        </AuthProvider>
       </body>
     </html>
   );

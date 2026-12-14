@@ -40,6 +40,9 @@ public class UserAccount {
     @Column(name = "profile_public", nullable = false)
     private boolean profilePublic = false;
 
+    @Column(name = "last_active_at")
+    private Instant lastActiveAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -83,6 +86,10 @@ public class UserAccount {
             this.profilePublic = profilePublic;
         }
         this.updatedAt = Instant.now();
+    }
+
+    public void touchLastActive(Instant now) {
+        this.lastActiveAt = now;
     }
 
     public void changePasswordHash(String newPasswordHash) {
@@ -130,6 +137,7 @@ public class UserAccount {
     public String getLanguage() { return language; }
     public String getCurrency() { return currency; }
     public boolean isProfilePublic() { return profilePublic; }
+    public Instant getLastActiveAt() { return lastActiveAt; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }
