@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import WorkspaceLayout from '@/components/layouts/WorkspaceLayout';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
+import TravelImage from '@/components/ui/TravelImage';
 import { useAuth } from '@/context/AuthContext';
 import { errorText, money, viDate } from '@/lib/api';
 import { getDashboardSummary } from '@/services/trip-management.service';
@@ -115,27 +116,36 @@ function DashboardContent() {
         ))}
       </section>
 
-      {/* Upcoming Trip Spotlight */}
+      {/* Upcoming Trip Spotlight with Real Destination Cover */}
       {summary?.upcomingTrip && (
-        <section className="rounded-2xl border-2 border-primary/35 bg-secondary/40 p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 tm-slide-up">
-          <div className="flex flex-col gap-1.5">
-            <span className="inline-flex items-center gap-1.5 text-xs font-label uppercase tracking-wide text-primary font-bold">
-              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">flight_takeoff</span>
-              <span>Chuyến đi sắp khởi hành</span>
-            </span>
-            <h2 className="font-headline text-xl font-bold text-on-surface">{summary.upcomingTrip.title}</h2>
-            <p className="text-sm text-on-surface-muted tm-num">
-              {summary.upcomingTrip.destination} • {viDate(summary.upcomingTrip.startDate)} → {viDate(summary.upcomingTrip.endDate)} •{' '}
-              {summary.upcomingTrip.travelerCount} người • Ngân sách {money(summary.upcomingTrip.plannedBudgetVnd)}
-            </p>
+        <section className="rounded-2xl border border-primary/35 bg-surface overflow-hidden shadow-xs grid grid-cols-1 md:grid-cols-12 items-stretch tm-slide-up">
+          <div className="md:col-span-4 relative min-h-[160px] bg-secondary/40">
+            <TravelImage
+              province={summary.upcomingTrip.destination}
+              alt={summary.upcomingTrip.title}
+              aspectClass="h-full min-h-[160px] w-full"
+            />
           </div>
-          <Link
-            href={`/app/trips/${summary.upcomingTrip.id}`}
-            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary text-on-primary font-label text-xs font-semibold hover:bg-primary-hover transition-colors shrink-0 shadow-sm"
-          >
-            <span>Mở không gian chuyến đi</span>
-            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
-          </Link>
+          <div className="md:col-span-8 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-secondary/35 to-surface">
+            <div className="flex flex-col gap-1.5">
+              <span className="inline-flex items-center gap-1.5 text-xs font-label uppercase tracking-wide text-primary font-bold">
+                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">flight_takeoff</span>
+                <span>Chuyến đi sắp khởi hành</span>
+              </span>
+              <h2 className="font-headline text-xl font-bold text-on-surface">{summary.upcomingTrip.title}</h2>
+              <p className="text-sm text-on-surface-muted tm-num">
+                {summary.upcomingTrip.destination} • {viDate(summary.upcomingTrip.startDate)} → {viDate(summary.upcomingTrip.endDate)} •{' '}
+                {summary.upcomingTrip.travelerCount} người • Ngân sách {money(summary.upcomingTrip.plannedBudgetVnd)}
+              </p>
+            </div>
+            <Link
+              href={`/app/trips/${summary.upcomingTrip.id}`}
+              className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary text-on-primary font-label text-xs font-semibold hover:bg-primary-hover transition-colors shrink-0 shadow-sm"
+            >
+              <span>Mở không gian chuyến đi</span>
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+            </Link>
+          </div>
         </section>
       )}
 

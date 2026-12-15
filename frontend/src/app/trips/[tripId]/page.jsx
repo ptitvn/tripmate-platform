@@ -4,7 +4,8 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import WorkspaceLayout from '@/components/layouts/WorkspaceLayout';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import { errorText, money, viDate } from '@/lib/api';
+import TravelImage from '@/components/ui/TravelImage';
+import { errorText, mapSearchUrl, money, viDate } from '@/lib/api';
 import {
   addTripActivity,
   archiveTrip,
@@ -31,6 +32,8 @@ function TripWorkspaceContent({ tripId }) {
   const [data, setData] = useState(null);
   const [tab, setTab] = useState('itinerary'); // itinerary | budget | members | share | settings
   const [selectedDay, setSelectedDay] = useState(1);
+  const [mobileView, setMobileView] = useState('timeline'); // timeline | map
+  const [focusedPlace, setFocusedPlace] = useState('');
   const [collaborators, setCollaborators] = useState([]);
   const [invitations, setInvitations] = useState([]);
   const [shareToken, setShareToken] = useState('');
@@ -247,63 +250,105 @@ function TripWorkspaceContent({ tripId }) {
 
   return (
     <main className="flex-1 w-full max-w-[1280px] mx-auto px-gutter-md lg:px-gutter-lg py-gutter-lg flex flex-col gap-6">
-      {/* Unified Trip Header */}
-      <section className="rounded-xl border border-border bg-surface p-gutter-lg shadow-sm flex flex-col gap-4">
-        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-          <div className="flex flex-col gap-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Link href="/trips" className="text-xs font-label text-primary hover:underline">← Chuyến đi của tôi</Link>
-              <span className="px-2 py-0.5 rounded-full bg-secondary text-on-secondary text-[11px] font-label">{trip.status}</span>
-              <span className="px-2 py-0.5 rounded-full bg-background border border-border text-[11px] font-mono">
-                Quyền: {trip.myRole} • {trip.visibility}
-              </span>
-              {trip.sourceType === 'AI_GENERATED' && (
-                <span className="px-2 py-0.5 rounded-full bg-primary-container text-primary text-[11px] font-label">
-                  Tạo từ AI Travel Planner
-                </span>
-              )}
-            </div>
-            <h1 className="font-headline text-headline-md text-on-surface">{trip.title}</h1>
-            <p className="text-sm text-on-surface-muted">
-              {trip.destination} • {viDate(trip.startDate)} → {viDate(trip.endDate)} ({trip.durationDays} ngày) •{' '}
-              {trip.travelerCount} người • Ngân sách <strong className="font-mono text-primary">{money(trip.plannedBudgetVnd)}</strong>
-            </p>
-          </div>
+      {/* Wanderlog-inspired Trip Cover & Unified Header */}
+      <section className="rounded-2xl border border-border bg-surface overflow-hidden shadow-sm flex flex-col">
+        <div className="relative h-48 sm:h-56 w-full bg-on-background">
+          <TravelImage
+            province={trip.destination}
+            alt={trip.title}
+            priority
+            hoverZoom={false}
+            aspectClass="h-48 sm:h-56 w-full"
+          >
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/20" />
+            <div className="absolute inset-0 p-5 sm:p-6 flex flex-col justify-between text-white">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href="/app/trips"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/35 backdrop-blur-md border border-white/20 text-xs font-label text-white hover:bg-black/50 transition-colors"
+                  >
+                    ← Chuyến đi của tôi
+                  </Link>
+                  <span className="px-2.5 py-1 rounded-full bg-primary text-white text-[11px] font-label font-semibold">
+                    {trip.status}
+                  </span>
+                  {trip.sourceType === 'AI_GENERATED' && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-[11px] font-label font-semibold">
+                      <span className="material-symbols-outlined text-[13px]" aria-hidden="true">auto_awesome</span>
+                      <span>Tạo bởi AI Planner</span>
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const copy = await duplicateTrip(trip.id);
+                    router.push(`/app/trips/${copy.id}`);
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-white/15 backdrop-blur-md border border-white/25 text-white text-xs font-label font-semibold hover:bg-white/25 transition-colors"
+                >
+                  Sao chép chuyến đi
+                </button>
+              </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={async () => {
-                const copy = await duplicateTrip(trip.id);
-                router.push(`/trips/${copy.id}`);
-              }}
-              className="px-3 py-2 rounded-lg border border-border bg-surface text-xs font-label hover:border-primary"
-            >
-              Sao chép chuyến đi (0 Cr)
-            </button>
-          </div>
+              <div className="flex flex-col gap-1">
+                <h1 className="font-headline text-2xl sm:text-3xl font-bold text-white drop-shadow-sm">
+                  {trip.title}
+                </h1>
+                <p className="text-xs sm:text-sm text-white/90 flex flex-wrap items-center gap-x-3 gap-y-1 tm-num">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">location_on</span>
+                    {trip.destination}
+                  </span>
+                  <span>• {viDate(trip.startDate)} → {viDate(trip.endDate)} ({trip.durationDays} ngày)</span>
+                  <span>• {trip.travelerCount} người</span>
+                  <span>• Ngân sách <strong className="text-white">{money(trip.plannedBudgetVnd)}</strong></span>
+                </p>
+              </div>
+            </div>
+          </TravelImage>
         </div>
 
-        {/* Trip Workspace Tabs */}
-        <div className="flex flex-wrap gap-1.5 pt-2 border-t border-border">
-          {[
-            ['itinerary', 'Lịch trình'],
-            ['budget', 'Ngân sách dự toán'],
-            ['members', `Thành viên (${collaborators.length})`],
-            ['share', 'Chia sẻ'],
-            ...(isOwner ? [['settings', 'Cài đặt']] : []),
-          ].map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setTab(key)}
-              className={`px-3.5 py-1.5 rounded-md text-xs font-label transition-colors ${
-                tab === key ? 'bg-primary text-on-primary' : 'bg-background text-on-surface hover:text-primary'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        {/* Wanderlog-inspired Unified Tab Bar */}
+        <div className="px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 bg-surface border-t border-border">
+          <div className="flex flex-wrap gap-1.5" role="tablist">
+            {[
+              ['itinerary', 'Lịch trình & Bản đồ', 'route'],
+              ['budget', 'Ngân sách', 'account_balance_wallet'],
+              ['members', `Thành viên (${collaborators.length})`, 'group'],
+              ['share', 'Chia sẻ', 'share'],
+              ...(isOwner ? [['settings', 'Cài đặt', 'settings']] : []),
+            ].map(([key, label, icon]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={tab === key}
+                onClick={() => setTab(key)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-label font-semibold transition-colors ${
+                  tab === key
+                    ? 'bg-primary text-on-primary shadow-xs'
+                    : 'bg-background text-on-surface-muted hover:text-primary'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">{icon}</span>
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <Link href="/app/stays" className="px-2.5 py-1.5 rounded-lg border border-border text-on-surface-muted hover:text-primary hover:border-primary font-label transition-colors">
+              Chỗ ở
+            </Link>
+            <Link href="/app/split" className="px-2.5 py-1.5 rounded-lg border border-border text-on-surface-muted hover:text-primary hover:border-primary font-label transition-colors">
+              Chia tiền
+            </Link>
+            <Link href="/app/checklist" className="px-2.5 py-1.5 rounded-lg border border-border text-on-surface-muted hover:text-primary hover:border-primary font-label transition-colors">
+              Checklist
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -320,36 +365,63 @@ function TripWorkspaceContent({ tripId }) {
         </div>
       )}
 
-      {/* TAB: ITINERARY */}
-      {tab === 'itinerary' && activeDay && (
-        <section className="flex flex-col gap-4">
+      {/* TAB: ITINERARY (Wanderlog Split Timeline + Map) */}
+      {tab === 'itinerary' && activeDay && (() => {
+        const mapQuery = focusedPlace || activeDay.activities?.[0]?.placeName || trip.destination || 'Việt Nam';
+        const embedSrc = `https://maps.google.com/maps?q=${encodeURIComponent(mapQuery + ', ' + (trip.destination || 'Vietnam'))}&t=&z=13&ie=UTF8&iwloc=&output=embed`;
+        return (
+        <section className="flex flex-col gap-4 tm-tab-panel">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-2">
               {days.map(d => (
                 <button
                   key={d.dayNumber}
                   type="button"
-                  onClick={() => setSelectedDay(d.dayNumber)}
-                  className={`px-3 py-1.5 rounded-lg border text-xs font-label ${
+                  onClick={() => {
+                    setSelectedDay(d.dayNumber);
+                    setFocusedPlace('');
+                  }}
+                  className={`px-3.5 py-1.5 rounded-xl border text-xs font-label font-semibold transition-colors tm-num ${
                     d.dayNumber === activeDay.dayNumber
-                      ? 'border-primary bg-primary text-on-primary'
-                      : 'border-border bg-surface text-on-surface'
+                      ? 'border-primary bg-primary text-on-primary shadow-xs'
+                      : 'border-border bg-surface text-on-surface hover:border-primary'
                   }`}
                 >
                   Ngày {d.dayNumber} ({viDate(d.date)})
                 </button>
               ))}
             </div>
-            {canEdit && (
-              <button
-                type="button"
-                onClick={() => setShowAddAct(v => !v)}
-                className="px-3.5 py-2 rounded-lg bg-primary text-on-primary text-xs font-label font-semibold"
-              >
-                + Thêm hoạt động (0 Cr)
-              </button>
-            )}
+            <div className="flex items-center gap-2">
+              <div className="inline-flex lg:hidden p-0.5 rounded-lg bg-surface border border-border text-xs">
+                <button
+                  type="button"
+                  onClick={() => setMobileView('timeline')}
+                  className={`px-2.5 py-1 rounded-md font-label ${mobileView === 'timeline' ? 'bg-primary text-white' : 'text-on-surface-muted'}`}
+                >
+                  Timeline
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileView('map')}
+                  className={`px-2.5 py-1 rounded-md font-label ${mobileView === 'map' ? 'bg-primary text-white' : 'text-on-surface-muted'}`}
+                >
+                  Bản đồ
+                </button>
+              </div>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => setShowAddAct(v => !v)}
+                  className="px-3.5 py-2 rounded-xl bg-primary text-on-primary text-xs font-label font-semibold hover:bg-primary-hover transition-colors"
+                >
+                  + Thêm hoạt động
+                </button>
+              )}
+            </div>
           </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div className={`lg:col-span-7 flex flex-col gap-4 ${mobileView === 'map' ? 'hidden lg:flex' : 'flex'}`}>
 
           {showAddAct && canEdit && (
             <form onSubmit={handleAddActivity} className="rounded-xl border border-primary/40 bg-surface p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
@@ -413,12 +485,19 @@ function TripWorkspaceContent({ tripId }) {
                     </div>
                     <span className="font-mono text-xs font-semibold text-on-surface">{money(act.estimatedCostVnd)}</span>
                   </div>
-                  <div>
-                    <h3 className={`font-title text-base ${act.status === 'DONE' ? 'line-through text-on-surface-muted' : 'text-on-surface'}`}>
-                      {act.title}
-                    </h3>
-                    <p className="text-xs text-on-surface-muted">{act.placeName}{act.notes ? ` • ${act.notes}` : ''}</p>
-                  </div>
+                    <button
+                      type="button"
+                      onClick={() => setFocusedPlace(act.placeName || act.title)}
+                      className="text-left group"
+                    >
+                      <h3 className={`font-headline font-bold text-base group-hover:text-primary transition-colors ${act.status === 'DONE' ? 'line-through text-on-surface-muted' : 'text-on-surface'}`}>
+                        {act.title}
+                      </h3>
+                      <p className="text-xs text-on-surface-muted flex items-center gap-1 mt-0.5">
+                        <span className="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">location_on</span>
+                        <span>{act.placeName}{act.notes ? ` • ${act.notes}` : ''}</span>
+                      </p>
+                    </button>
                   {canEdit && (
                     <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-border text-[11px]">
                       <button type="button" onClick={() => handleToggleDone(act)} className="px-2.5 py-1 rounded border border-border bg-background">
@@ -439,33 +518,65 @@ function TripWorkspaceContent({ tripId }) {
               ))
             )}
           </div>
+            </div>
+
+            {/* Right Column: Sticky Live Map Panel (Wanderlog Split) */}
+            <aside className={`lg:col-span-5 lg:sticky lg:top-20 rounded-2xl border border-border bg-surface overflow-hidden shadow-xs flex flex-col ${mobileView === 'timeline' ? 'hidden lg:flex' : 'flex'}`}>
+              <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-label uppercase tracking-wider text-primary font-semibold">Bản đồ ngày {activeDay.dayNumber}</p>
+                  <p className="text-xs font-semibold text-on-surface truncate">{mapQuery}</p>
+                </div>
+                <a
+                  href={mapSearchUrl(`${mapQuery}, ${trip.destination || 'Việt Nam'}`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border text-[11px] font-label text-primary hover:border-primary shrink-0"
+                >
+                  <span>Google Maps</span>
+                  <span className="material-symbols-outlined text-[13px]" aria-hidden="true">open_in_new</span>
+                </a>
+              </div>
+              <iframe
+                title={`Bản đồ ${mapQuery}`}
+                src={embedSrc}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="w-full h-[380px] lg:h-[460px] border-0 bg-background"
+              />
+              <p className="px-4 py-2 text-[11px] text-on-surface-muted bg-background/70 border-t border-border">
+                Nhấn vào từng hoạt động bên trái để định vị nhanh trên bản đồ.
+              </p>
+            </aside>
+          </div>
         </section>
-      )}
+        );
+      })()}
 
       {/* TAB: BUDGET */}
       {tab === 'budget' && (
-        <section className="rounded-xl border border-border bg-surface p-gutter-lg shadow-sm flex flex-col gap-4">
+        <section className="rounded-2xl border border-border bg-surface p-6 shadow-xs flex flex-col gap-4 tm-tab-panel">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="rounded-lg bg-background border border-border p-4">
+            <div className="rounded-xl bg-background border border-border p-4">
               <span className="text-xs text-on-surface-muted">Ngân sách kế hoạch</span>
-              <p className="font-mono text-title-lg font-bold text-on-surface">{money(trip.plannedBudgetVnd)}</p>
+              <p className="font-headline text-xl font-bold text-on-surface tm-num mt-1">{money(trip.plannedBudgetVnd)}</p>
             </div>
-            <div className="rounded-lg bg-background border border-border p-4">
+            <div className="rounded-xl bg-background border border-border p-4">
               <span className="text-xs text-on-surface-muted">Tổng dự toán hoạt động</span>
-              <p className="font-mono text-title-lg font-bold text-primary">{money(data.totalActivitiesCostVnd)}</p>
+              <p className="font-headline text-xl font-bold text-primary tm-num mt-1">{money(data.totalActivitiesCostVnd)}</p>
             </div>
-            <div className="rounded-lg bg-background border border-border p-4">
+            <div className="rounded-xl bg-background border border-border p-4">
               <span className="text-xs text-on-surface-muted">Còn lại dự kiến</span>
-              <p className={`font-mono text-title-lg font-bold ${data.remainingBudgetVnd < 0 ? 'text-error' : 'text-success'}`}>
+              <p className={`font-headline text-xl font-bold tm-num mt-1 ${data.remainingBudgetVnd < 0 ? 'text-error' : 'text-success'}`}>
                 {money(data.remainingBudgetVnd)}
               </p>
             </div>
           </div>
           <div className="flex flex-col gap-2 text-xs">
             {Object.entries(data.categoryBreakdown || {}).map(([cat, amt]) => (
-              <div key={cat} className="flex justify-between py-1.5 border-b border-border">
-                <span>{cat}</span>
-                <span className="font-mono font-semibold">{money(amt)}</span>
+              <div key={cat} className="flex justify-between py-2 border-b border-border">
+                <span className="font-medium text-on-surface">{cat}</span>
+                <span className="font-headline font-bold tm-num">{money(amt)}</span>
               </div>
             ))}
           </div>

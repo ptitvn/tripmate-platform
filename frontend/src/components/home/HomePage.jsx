@@ -1,10 +1,13 @@
 ﻿'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import PublicLayout from '@/components/layouts/PublicLayout';
 import TravelImage from '@/components/ui/TravelImage';
 import { RevealSection } from '@/components/ui/MotionPrimitives';
 import { HERO_BANNER_IMAGES } from '@/lib/travel-images';
+
+const QUICK_SEARCH_TAGS = ['Đà Lạt', 'Hội An', 'Vịnh Hạ Long', 'Huế', 'Sa Pa', 'Phú Quốc'];
 
 const FEATURED_DESTINATIONS = [
   {
@@ -116,7 +119,7 @@ const HOME_FAQS = [
   },
   {
     q: 'Nếu AI gặp lỗi kết nối thì có bị trừ Credit không?',
-    a: 'Không. Hệ thống áp dụng cơ chế đặt giữ (Reserve) và tự động hoàn Credit (Refund) trong sổ giao dịch Credit Ledger nếu yêu cầu AI thất bại hoặc không hợp lệ.',
+    a: 'Không. Hệ thống chỉ trừ Credit khi tạo lịch trình thành công và tự động hoàn lại toàn bộ Credit vào ví nếu yêu cầu gặp sự cố.',
   },
   {
     q: 'TripMate có trực tiếp đặt phòng khách sạn hay thu tiền phòng không?',
@@ -125,7 +128,9 @@ const HOME_FAQS = [
 ];
 
 export default function HomePage() {
+  const router = useRouter();
   const [heroIdx, setHeroIdx] = useState(0);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -133,6 +138,12 @@ export default function HomePage() {
     }, 6500);
     return () => clearInterval(id);
   }, []);
+
+  function handleHeroSearch(e) {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    router.push(q ? `/explore?q=${encodeURIComponent(q)}` : '/explore');
+  }
 
   const currentHero = HERO_BANNER_IMAGES[heroIdx];
 
@@ -159,10 +170,49 @@ export default function HomePage() {
                 TripMate AI giúp bạn khám phá điểm đến khắp Việt Nam, nhận 3 phương án lịch trình cá nhân hóa bằng AI, quản lý ngân sách, checklist và chia tiền nhóm minh bạch trên một không gian duy nhất.
               </p>
 
+              {/* Airbnb-inspired Quick Search Pill Bar */}
+              <form
+                onSubmit={handleHeroSearch}
+                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2 rounded-2xl border border-border bg-background/90 shadow-sm focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 transition-all"
+              >
+                <div className="flex items-center gap-2.5 flex-1 px-3 py-1.5">
+                  <span className="material-symbols-outlined text-[20px] text-primary shrink-0" aria-hidden="true">
+                    search
+                  </span>
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                    placeholder="Bạn muốn đi đâu? (Đà Lạt, Hội An, Phú Quốc...)"
+                    aria-label="Tìm kiếm điểm đến du lịch"
+                    className="w-full bg-transparent text-sm text-on-surface placeholder:text-on-surface-muted focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl bg-primary text-on-primary hover:bg-primary-hover font-label text-xs font-semibold transition-colors shrink-0 shadow-xs"
+                >
+                  Khám phá ngay
+                </button>
+              </form>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-label text-on-surface-muted mr-1">Gợi ý nhanh:</span>
+                {QUICK_SEARCH_TAGS.map(tag => (
+                  <Link
+                    key={tag}
+                    href={`/explore?q=${encodeURIComponent(tag)}`}
+                    className="px-2.5 py-1 rounded-full border border-border bg-surface text-[11px] font-label text-on-surface-muted hover:border-primary hover:text-primary transition-colors"
+                  >
+                    {tag}
+                  </Link>
+                ))}
+              </div>
+
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
-                  href="/ai-planner"
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-primary text-on-primary hover:bg-primary-hover font-label text-sm font-semibold shadow-sm transition-colors"
+                  href="/app/ai-planner"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-on-primary hover:bg-primary-hover font-label text-sm font-semibold shadow-sm transition-colors"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     auto_awesome
@@ -170,14 +220,8 @@ export default function HomePage() {
                   <span>Lập lịch trình bằng AI</span>
                 </Link>
                 <Link
-                  href="/explore"
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-lg border border-border bg-surface text-on-surface hover:border-primary hover:text-primary font-label text-sm font-semibold transition-colors"
-                >
-                  <span>Khám phá điểm đến</span>
-                </Link>
-                <Link
                   href="/map"
-                  className="inline-flex items-center gap-1.5 px-4 py-3 rounded-lg text-primary hover:bg-secondary/60 font-label text-sm font-semibold transition-colors"
+                  className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl border border-border bg-surface text-on-surface hover:border-primary hover:text-primary font-label text-sm font-semibold transition-colors"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     map

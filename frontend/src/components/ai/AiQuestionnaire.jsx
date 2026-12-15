@@ -155,39 +155,78 @@ export default function AiQuestionnaire({
   }
 
   return (
-    <section className="bg-surface border border-border rounded-xl p-gutter-md lg:p-gutter-xl flex flex-col gap-6 shadow-sm">
-      {/* Step progress */}
-      <div className="flex flex-col gap-3">
+    <section className="bg-surface border border-border/80 rounded-2xl p-5 sm:p-7 lg:p-8 flex flex-col gap-6 shadow-sm">
+      {/* Mindtrip-inspired Progress Stepper */}
+      <div className="flex flex-col gap-3.5 pb-4 border-b border-border/70">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-label text-label-md text-primary uppercase tracking-wider">
-            Bước {step} / 9 • {STEPS[step - 1].label}
-          </span>
-          <span className="tm-num text-xs text-on-surface-muted">
-            Khảo sát: 0 Credit • Tạo 3 phương án: 1 Credit
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary text-on-primary font-headline text-xs font-bold tm-num">
+              {step}
+            </span>
+            <div>
+              <span className="font-headline text-sm font-bold text-on-surface block leading-tight">
+                {STEPS[step - 1].label}
+              </span>
+              <span className="text-[11px] text-on-surface-muted tm-num">
+                Bước {step} / {STEPS.length} • Tự động lưu bản nháp
+              </span>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary/70 text-primary text-xs font-label font-semibold tm-num">
+            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">auto_awesome</span>
+            <span>Khảo sát 0 Credit • 3 phương án: 1 Credit</span>
           </span>
         </div>
-        <div className="grid grid-cols-9 gap-1.5" role="tablist" aria-label="Tiến độ khảo sát 9 bước">
-          {STEPS.map(s => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => {
-                if (s.id < step || validateStep(step)) setStep(s.id);
-              }}
-              title={`Bước ${s.id}: ${s.label}`}
-              className={`h-2 rounded-full transition-colors ${
-                s.id === step ? 'bg-primary' : s.id < step ? 'bg-primary/45' : 'bg-border'
-              }`}
-            />
-          ))}
+
+        {/* Continuous Progress Bar + Interactive Step Pills */}
+        <div className="h-1.5 w-full rounded-full bg-background overflow-hidden">
+          <div
+            className="h-full rounded-full bg-primary transition-all duration-300"
+            style={{ width: `${Math.round((step / STEPS.length) * 100)}%` }}
+          />
+        </div>
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 tm-scroll-thin" role="tablist" aria-label="Tiến độ khảo sát 9 bước">
+          {STEPS.map(s => {
+            const done = s.id < step;
+            const current = s.id === step;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                role="tab"
+                aria-selected={current}
+                onClick={() => {
+                  if (s.id < step || validateStep(step)) setStep(s.id);
+                }}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-label whitespace-nowrap transition-all shrink-0 ${
+                  current
+                    ? 'bg-primary text-on-primary font-semibold shadow-xs'
+                    : done
+                    ? 'bg-secondary text-primary hover:bg-secondary/80'
+                    : 'bg-background text-on-surface-muted border border-border/70 hover:border-primary/50'
+                }`}
+              >
+                {done ? (
+                  <span className="material-symbols-outlined text-[13px]" aria-hidden="true">check</span>
+                ) : (
+                  <span className="tm-num">{s.id}.</span>
+                )}
+                <span>{s.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {stepError && (
-        <div role="alert" className="p-3.5 rounded-lg bg-error-container border border-error text-on-error-container text-body-md">
-          {stepError}
+        <div role="alert" className="p-3.5 rounded-xl bg-error-container border border-error text-on-error-container text-sm flex items-center gap-2">
+          <span className="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">error</span>
+          <span>{stepError}</span>
         </div>
       )}
+
+      {/* Animated Step Body Container */}
+      <div key={step} className="tm-tab-panel flex flex-col gap-5">
 
       {/* STEP 1 */}
       {step === 1 && (
@@ -842,6 +881,7 @@ export default function AiQuestionnaire({
           </div>
         </div>
       )}
+      </div>
 
       {/* Navigation buttons */}
       <div className="pt-4 border-t border-border flex items-center justify-between gap-3">
