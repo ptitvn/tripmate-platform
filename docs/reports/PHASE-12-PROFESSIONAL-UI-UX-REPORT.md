@@ -2,46 +2,47 @@
 
 - **Ngày thực hiện:** 2026-12-15
 - **Phạm vi:** `T151` → `T165`
-- **Kiến trúc bảo toàn:** Next.js 16.5.1 App Router (JavaScript/JSX thuần — không TypeScript/TSX), Tailwind CSS, Java 21, Spring Boot 4.1.2, PostgreSQL 17, Flyway `V1`–`V15`, Google OAuth2, Modular Monolith.
+- **Công nghệ bảo toàn:** Next.js 16.5.1 App Router (JavaScript/JSX thuần — không TypeScript/TSX), Tailwind CSS, Java 21, Spring Boot 4.1.2, PostgreSQL 17, Flyway `V1`–`V15`, Google OAuth2, Gemini AI.
 
 ---
 
-## 1. Tóm tắt các vấn đề đã xử lý (`T151`, `T155`, `T164`)
+## 1. Tóm tắt các hạng mục đã cải tiến
 
-| Hạng mục | Trước Phase 12 | Sau Phase 12 |
+### A. Gộp 2 trang Billing trùng lặp & Tối ưu Sidebar (`T153`, `T154`, `T164`)
+- **Trước Phase 12:** `/app/billing/credits` và `/app/billing/history` hiển thị cùng một component dài và tồn tại thành 2 mục riêng trong Sidebar dưới nhóm `THANH TOÁN`.
+- **Sau Phase 12:**
+  - Gộp thành 1 trung tâm **Quản lý AI Credits** duy nhất tại `/app/billing/credits` ([ai-credits/page.jsx](file:///d:/Pictures/Downloads/TripMate-source/TripMate/frontend/src/app/ai-credits/page.jsx)) gồm **3 tab chuẩn hóa** đồng bộ URL `?tab=overview|buy|history`:
+    1. **Tổng quan:** Hero Credit Wallet nổi bật theo màu thương hiệu `#087F73`, 4 chỉ số người dùng rõ ràng (Credits khả dụng, Đã sử dụng, Đã nạp thêm, Thanh tiến độ lượt AI hôm nay), và bảng Hướng dẫn mức sử dụng Credit.
+    2. **Mua Credits:** 3 gói rõ ràng (`15 Credits – 19.000đ`, `40 Credits – 39.000đ` *Phổ biến nhất*, `100 Credits – 79.000đ`), chi phí/Credit, ước tính số lịch trình, thông báo chế độ thanh toán thử nghiệm (không thu tiền thật).
+    3. **Lịch sử giao dịch:** Lịch sử đơn hàng + Biến động AI Credits kèm bộ lọc (`Tất cả`, `Cộng / Nạp`, `Đã dùng`, `Hoàn lại`), thời gian định dạng `vi-VN`, trạng thái tiếng Việt.
+  - **Route Compatibility:**
+    - `/app/billing/history` → tự động chuyển hướng sang `/app/billing/credits?tab=history`.
+    - `/app/billing` → tự động chuyển hướng sang `/app/billing/credits`.
+  - **Sidebar (`navigation.js`):** Đổi tên nhóm `THANH TOÁN` → **`GÓI DỊCH VỤ`**, chỉ giữ `Gói dịch vụ` và `Quản lý AI Credits`, loại bỏ mục `Lịch sử thanh toán` trùng lặp, bổ sung thanh cuộn gọn `.tm-scroll-thin`.
+
+### B. Loại bỏ thông tin kỹ thuật & sửa lỗi React Key Overlay (`T155`, `T165`)
+- Loại bỏ khỏi giao diện người dùng thông thường: `HMAC-SHA256`, `Idempotency`, `Credit Ledger`, `Tổng Token (In/Out)`, `Chi phí model USD`, `API Debug Badge`, `Danh mục 216 màn hình`, `Thử trạng thái lỗi`. (Các thông số Token/Model Cost/System Health/Analytics vẫn giữ nguyên trong Admin Dashboard `/admin` & `/admin/analytics`).
+- Sửa triệt để lỗi Next.js Dev Overlay `Each child in a list should have a unique "key" prop` tại bảng lịch sử Credit (`CreditTransactionDto` trả về `transactionId`, không phải `id`).
+
+### C. Design System, Tabular Numerals & Animation System (`T152`, `T163`)
+- Bổ sung vào `globals.css`:
+  - `.tm-num` (`font-variant-numeric: tabular-nums`) giúp mọi số tiền VND, số Credits, ngày tháng căn thẳng hàng bằng font sans-serif **Plus Jakarta Sans** thay cho `font-mono` kỹ thuật.
+  - `.tm-tab-panel`, `.tm-fade-in`, `.tm-slide-up`, `.tm-card-hover` (150–380ms, chỉ dùng `transform` + `opacity`) và tôn trọng đầy đủ `prefers-reduced-motion: reduce`.
+  - `.tm-scroll-thin` cho Sidebar gọn gàng.
+
+### D. Cải tiến Dashboard, Trips & Pricing (`T156`, `T157`, `T159`)
+- **Dashboard (`/app/dashboard`):** Hero banner màu thương hiệu TripMate AI, 4 KPI Card dạng `font-headline tm-num` có liên kết trực tiếp, thanh **Quick Actions** 4 lối tắt, Spotlight chuyến đi sắp khởi hành, Empty State hữu ích cho người dùng mới; đồng bộ toàn bộ link sang `/app/*` để không bao giờ mất Sidebar/Topbar.
+- **Trips (`/app/trips`):** Đồng bộ link chi tiết chuyến đi `/app/trips/[tripId]` và font số liệu `.tm-num`.
+- **Pricing (`/pricing`, `/app/pricing`):** Làm sạch thuật ngữ kỹ thuật trong mô tả gói và dẫn thẳng vào `/app/billing/credits?tab=buy&package=...`.
+
+---
+
+## 2. Kết quả kiểm thử (`T165`)
+
+| Hạng mục | Kết quả | Ghi chú |
 |---|---|---|
-| Trang Billing trùng lặp (`/app/billing/credits` & `/app/billing/history`) | Hai mục riêng trong Sidebar đều trỏ tới cùng một màn hình dài | **Gộp thành một trang duy nhất `Quản lý AI Credits` (`/app/billing/credits`)** với 3 tab đồng bộ URL (`Tổng quan`, `Mua Credits`, `Lịch sử giao dịch`). Route cũ `/app/billing/history` tự động redirect về `/app/billing/credits?tab=history`. |
-| Thuật ngữ kỹ thuật trên giao diện người dùng | Hiển thị `HMAC-SHA256`, `Idempotency`, `Credit Ledger`, `Tổng Token`, `Chi phí model USD`, `Backend Java` | Loại bỏ hoàn toàn khỏi giao diện người dùng thường, thay bằng ngôn ngữ tiếng Việt thân thiện; giữ nguyên số liệu Token/Cost ở Admin Dashboard. |
-| Lỗi Next.js Console tại trang Billing | `Each child in a list should have a unique "key" prop` do `tx.id` là `undefined` | Sửa dùng `tx.transactionId` kèm fallback key duy nhất (`0` lỗi React console). |
-| Typography số tiền & Credits | Dùng `font-mono` (Red Hat Mono) trên toàn bộ giá VND, Credits và KPI người dùng | Chuyển toàn bộ số liệu người dùng sang **Plus Jakarta Sans** + `.tm-num` (`tabular-nums`) nhất quán, sắc nét và thẳng hàng. |
-| Sidebar & Điều hướng nội bộ | Nhóm `THANH TOÁN` có 3 mục (trùng Lịch sử thanh toán), một số nút Dashboard trỏ ra ngoài `/app/*` | Tối ưu nhóm thành `GÓI DỊCH VỤ` (chỉ gồm `Gói dịch vụ` + `Quản lý AI Credits`), thanh cuộn mỏng `.tm-scroll-thin`, toàn bộ CTA Dashboard & Pricing giữ người dùng trong Persistent `WorkspaceLayout` (`/app/*`). |
-
----
-
-## 2. Design System & Animation (`T152`, `T163`)
-
-- Bảng màu thương hiệu TripMate AI giữ nhất quán: Primary `#087F73`, Primary Dark `#06665D`, Primary Light `#E5F5EF`, Background `#F7F9F8`, Surface `#FFFFFF`, Text Primary `#142D29`, Text Secondary `#64748B`, Border `#E2E8F0`, Accent `#F59E0B`.
-- Bổ sung utility chuẩn hóa trong `frontend/src/app/globals.css`:
-  - `.tm-num`: `font-variant-numeric: tabular-nums` cho giá tiền, số Credits, ngày tháng.
-  - `.tm-tab-panel`: chuyển tab mượt `220ms` (`transform + opacity`).
-  - `.tm-fade-in` (`280ms`), `.tm-slide-up` (`380ms`), `.tm-card-hover` (`200ms`), `.tm-scroll-thin`.
-  - Hỗ trợ đầy đủ `@media (prefers-reduced-motion: reduce)`.
-
----
-
-## 3. Danh sách trang & component đã cải tiến
-
-- **Consolidated AI Credits Hub (3 Tabs):** `frontend/src/app/ai-credits/page.jsx` (dùng chung cho `/app/billing/credits`) + Redirect tương thích `frontend/src/app/app/billing/history/page.jsx`, `frontend/src/app/app/billing/page.jsx`.
-- **User Dashboard:** `frontend/src/app/dashboard/page.jsx` (Hero gradient thương hiệu, 4 KPI `.tm-num`, Upcoming Trip spotlight, 4 Quick Action cards, Recent Trips với badge trạng thái tiếng Việt + Empty State hữu ích).
-- **Navigation & Shell:** `frontend/src/config/navigation.js`, `frontend/src/components/navigation/UserSidebar.jsx`, `frontend/src/components/navigation/WorkspaceTopbar.jsx`, `frontend/src/components/navigation/PublicHeader.jsx`.
-- **Pricing, AI Planner & Travel Modules:** `PricingContent.jsx`, `AiPlannerApp.jsx`, `AiResultsView.jsx`, `AiItineraryView.jsx`, `AiQuestionnaire.jsx`, `AccommodationContent.jsx`, `ExploreContent.jsx`, `HomePage.jsx`.
-
----
-
-## 4. Kết quả kiểm thử & Trạng thái
-
-- **Frontend Routes (`npm run check:routes`):** PASS (0 lỗi liên kết nội bộ).
-- **Frontend ESLint (`npm run lint`):** PASS (0 errors).
-- **Frontend Production Build (`npm run build`):** PASS.
-- **Backend & Database:** Không thay đổi schema hay phá vỡ API; bộ kiểm thử Backend 57 tests & Google OAuth2/PostgreSQL 17 giữ nguyên trạng thái PASS.
-- **Thanh toán tiền thật & VPS:** Tiếp tục tạm hoãn đúng phạm vi yêu cầu (giữ chế độ thanh toán thử nghiệm có cảnh báo minh bạch).
+| `npm run check:routes` | **PASS** | 216 màn hình · 314 file JSX · 822 liên kết nội bộ · **0 lỗi** |
+| `npm run lint` | **PASS** | **0 errors** |
+| `npm run build` | **PASS** | Next.js 16.5.1 Production Build thành công, đầy đủ static & dynamic routes |
+| React Console Key Error tại Billing | **FIXED** | Dùng `tx.transactionId` kèm fallback ổn định |
+| Backend Tests & PostgreSQL 17 | **PASS** | Không thay đổi Backend API contract, giữ nguyên 100% dữ liệu PostgreSQL & Google OAuth2 |
