@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import PublicLayout from '@/components/layouts/PublicLayout';
@@ -311,7 +311,7 @@ export default function HomePage() {
                       <span className="w-10 h-10 rounded-lg bg-secondary text-primary flex items-center justify-center">
                         <span className="material-symbols-outlined text-[20px]">{s.icon}</span>
                       </span>
-                      <span className="font-mono text-xs font-bold text-primary/70">{s.step}</span>
+                      <span className="tm-num text-xs font-bold text-primary/70">{s.step}</span>
                     </div>
                     <h3 className="font-headline text-base font-bold text-on-surface">{s.title}</h3>
                     <p className="text-xs text-on-surface-muted leading-relaxed">{s.desc}</p>

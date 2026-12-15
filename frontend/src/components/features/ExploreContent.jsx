@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import TravelImage from '@/components/ui/TravelImage';
@@ -259,7 +259,7 @@ export default function ExploreContent({ inWorkspace = false } = {}) {
             >
               ← Trang trước
             </button>
-            <span className="font-mono">Trang {page + 1} / {result.totalPages}</span>
+            <span className="tm-num">Trang {page + 1} / {result.totalPages}</span>
             <button
               type="button"
               disabled={page + 1 >= result.totalPages}

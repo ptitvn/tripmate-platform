@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { addDaysIso, errorText } from '@/lib/api';
@@ -111,8 +111,8 @@ export default function AccommodationContent({ inWorkspace = false } = {}) {
           <label className="flex flex-col gap-1">
             <span className="text-on-surface-muted">Khách / Phòng</span>
             <div className="flex gap-1.5">
-              <input type="number" min={1} max={30} value={form.guests} onChange={e => setForm(f => ({ ...f, guests: e.target.value }))} className="w-1/2 rounded border border-border bg-background px-2 py-2 text-sm font-mono" />
-              <input type="number" min={1} max={10} value={form.rooms} onChange={e => setForm(f => ({ ...f, rooms: e.target.value }))} className="w-1/2 rounded border border-border bg-background px-2 py-2 text-sm font-mono" />
+              <input type="number" min={1} max={30} value={form.guests} onChange={e => setForm(f => ({ ...f, guests: e.target.value }))} className="w-1/2 rounded border border-border bg-background px-2 py-2 text-sm tm-num" />
+              <input type="number" min={1} max={10} value={form.rooms} onChange={e => setForm(f => ({ ...f, rooms: e.target.value }))} className="w-1/2 rounded border border-border bg-background px-2 py-2 text-sm tm-num" />
             </div>
           </label>
           <label className="flex flex-col gap-1">
@@ -138,7 +138,7 @@ export default function AccommodationContent({ inWorkspace = false } = {}) {
               <div>
                 <div className="flex items-center justify-between">
                   <h2 className="font-headline text-title-lg text-on-surface">{p.name}</h2>
-                  <span className="text-[11px] font-mono text-on-surface-muted">{p.domain}</span>
+                  <span className="text-[11px] tm-num text-on-surface-muted">{p.domain}</span>
                 </div>
                 <p className="text-xs text-on-surface-muted mt-1.5">{p.description}</p>
               </div>
@@ -172,7 +172,7 @@ export default function AccommodationContent({ inWorkspace = false } = {}) {
                 {trips.map(t => <option key={t.id} value={t.id}>{t.title} ({t.destination})</option>)}
               </select>
               <input required placeholder="Tên khách sạn / Homestay *" value={saveForm.accommodationName} onChange={e => setSaveForm(f => ({ ...f, accommodationName: e.target.value }))} className="rounded border border-border bg-background px-3 py-2 text-sm" />
-              <input type="number" min={0} step={100000} placeholder="Chi phí dự kiến (VND)" value={saveForm.estimatedTotalCost} onChange={e => setSaveForm(f => ({ ...f, estimatedTotalCost: e.target.value }))} className="rounded border border-border bg-background px-3 py-2 text-sm font-mono" />
+              <input type="number" min={0} step={100000} placeholder="Chi phí dự kiến (VND)" value={saveForm.estimatedTotalCost} onChange={e => setSaveForm(f => ({ ...f, estimatedTotalCost: e.target.value }))} className="rounded border border-border bg-background px-3 py-2 text-sm tm-num" />
               <input placeholder="Liên kết HTTPS tham khảo (tùy chọn)" value={saveForm.externalUrl} onChange={e => setSaveForm(f => ({ ...f, externalUrl: e.target.value }))} className="rounded border border-border bg-background px-3 py-2 text-sm" />
               <input placeholder="Mã đặt phòng do bạn ghi chú (tùy chọn)" value={saveForm.bookingReference} onChange={e => setSaveForm(f => ({ ...f, bookingReference: e.target.value }))} className="rounded border border-border bg-background px-3 py-2 text-sm" />
               <select value={saveForm.status} onChange={e => setSaveForm(f => ({ ...f, status: e.target.value }))} className="rounded border border-border bg-background px-3 py-2 text-sm">

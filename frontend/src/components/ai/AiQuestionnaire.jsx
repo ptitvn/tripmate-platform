@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { useState } from 'react';
 import { money, tripDays, viDate } from '@/lib/api';
 
@@ -162,7 +162,7 @@ export default function AiQuestionnaire({
           <span className="font-label text-label-md text-primary uppercase tracking-wider">
             Bước {step} / 9 • {STEPS[step - 1].label}
           </span>
-          <span className="font-mono text-xs text-on-surface-muted">
+          <span className="tm-num text-xs text-on-surface-muted">
             Khảo sát: 0 Credit • Tạo 3 phương án: 1 Credit
           </span>
         </div>
@@ -278,7 +278,7 @@ export default function AiQuestionnaire({
                 max={30}
                 value={form.travelerCount}
                 onChange={e => updateTravelerCount(e.target.value)}
-                className="rounded-md border border-border bg-background px-3.5 py-2.5 font-mono text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20"
+                className="rounded-md border border-border bg-background px-3.5 py-2.5 tm-num text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
             </label>
 
@@ -291,7 +291,7 @@ export default function AiQuestionnaire({
                   step={500000}
                   value={form.totalBudgetVnd}
                   onChange={e => updateTotalBudget(e.target.value)}
-                  className="rounded-md border border-border bg-background px-3 py-2.5 font-mono text-body-md text-on-surface focus:border-primary"
+                  className="rounded-md border border-border bg-background px-3 py-2.5 tm-num text-body-md text-on-surface focus:border-primary"
                 />
               </label>
               <label className="flex flex-col gap-1.5">
@@ -302,7 +302,7 @@ export default function AiQuestionnaire({
                   step={250000}
                   value={form.budgetPerPersonVnd}
                   onChange={e => updatePerPersonBudget(e.target.value)}
-                  className="rounded-md border border-border bg-background px-3 py-2.5 font-mono text-body-md text-on-surface focus:border-primary"
+                  className="rounded-md border border-border bg-background px-3 py-2.5 tm-num text-body-md text-on-surface focus:border-primary"
                 />
               </label>
             </div>
@@ -347,7 +347,7 @@ export default function AiQuestionnaire({
                 max={form.travelerCount}
                 value={form.childrenCount}
                 onChange={e => setForm(p => ({ ...p, childrenCount: Math.max(0, Number(e.target.value) || 0) }))}
-                className="rounded-md border border-border bg-background px-3.5 py-2.5 font-mono text-body-md"
+                className="rounded-md border border-border bg-background px-3.5 py-2.5 tm-num text-body-md"
               />
             </label>
             <label className="flex flex-col gap-1.5">
@@ -358,7 +358,7 @@ export default function AiQuestionnaire({
                 max={form.travelerCount}
                 value={form.seniorsCount}
                 onChange={e => setForm(p => ({ ...p, seniorsCount: Math.max(0, Number(e.target.value) || 0) }))}
-                className="rounded-md border border-border bg-background px-3.5 py-2.5 font-mono text-body-md"
+                className="rounded-md border border-border bg-background px-3.5 py-2.5 tm-num text-body-md"
               />
             </label>
           </div>
@@ -528,7 +528,7 @@ export default function AiQuestionnaire({
                 step={500000}
                 value={form.totalBudgetVnd}
                 onChange={e => updateTotalBudget(e.target.value)}
-                className="rounded-md border border-border bg-background px-3.5 py-2.5 font-mono text-body-md"
+                className="rounded-md border border-border bg-background px-3.5 py-2.5 tm-num text-body-md"
               />
               <span className="text-xs text-on-surface-muted">Hiện tại: {money(form.totalBudgetVnd)}</span>
             </label>
@@ -540,7 +540,7 @@ export default function AiQuestionnaire({
                 step={250000}
                 value={form.budgetPerPersonVnd}
                 onChange={e => updatePerPersonBudget(e.target.value)}
-                className="rounded-md border border-border bg-background px-3.5 py-2.5 font-mono text-body-md"
+                className="rounded-md border border-border bg-background px-3.5 py-2.5 tm-num text-body-md"
               />
               <span className="text-xs text-on-surface-muted">Bình quân: {money(form.budgetPerPersonVnd)} / người</span>
             </label>
@@ -765,7 +765,7 @@ export default function AiQuestionnaire({
               <p className="text-sm text-on-surface-muted">
                 Thời gian: {viDate(form.startDate)} – {viDate(form.endDate)} ({days} ngày) • {form.travelerCount} người
               </p>
-              <p className="text-sm text-on-surface-muted font-mono">
+              <p className="text-sm text-on-surface-muted tm-num">
                 Tổng: {money(form.totalBudgetVnd)} ({money(form.budgetPerPersonVnd)}/người)
               </p>
             </div>
@@ -826,7 +826,7 @@ export default function AiQuestionnaire({
               <span className="material-symbols-outlined text-[22px] text-primary">bolt</span>
               <span>
                 Dự kiến tiêu tốn <strong>1 AI Credit</strong> • Bạn còn{' '}
-                <strong className="font-mono text-primary">{quota?.creditsRemaining ?? '…'}</strong> credits
+                <strong className="tm-num text-primary">{quota?.creditsRemaining ?? '…'}</strong> credits
                 {quota ? ` (hôm nay đã dùng ${quota.dailyRequestsUsed}/${quota.dailyRequestLimit} lượt)` : ''}.
               </span>
             </div>

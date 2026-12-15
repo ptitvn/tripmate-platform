@@ -124,7 +124,7 @@ export default function PublicHeader() {
                       className="flex items-center gap-2 px-3.5 py-2 text-xs text-on-surface hover:bg-secondary/60"
                     >
                       <span className="material-symbols-outlined text-[16px] text-primary">toll</span>
-                      <span>AI Credits & Thanh toán</span>
+                      <span>Quản lý AI Credits</span>
                     </Link>
                     <Link
                       href="/app/profile"

@@ -278,27 +278,27 @@ function MyTripsContent() {
                       </span>
                     )}
                   </div>
-                  <span className="font-mono text-[11px] text-on-surface-muted">
+                  <span className="font-label text-[11px] text-on-surface-muted">
                     {trip.myRole} • {trip.visibility}
                   </span>
                 </div>
 
-                <Link href={`/trips/${trip.id}`} className="font-headline text-title-lg text-on-surface hover:text-primary truncate">
+                <Link href={`/app/trips/${trip.id}`} className="font-headline text-title-lg text-on-surface hover:text-primary truncate">
                   {trip.title}
                 </Link>
-                <p className="text-xs text-on-surface-muted">
+                <p className="text-xs text-on-surface-muted tm-num">
                   {trip.destination} • {viDate(trip.startDate)} → {viDate(trip.endDate)} ({trip.durationDays} ngày)
                 </p>
-                <p className="text-xs text-on-surface-muted">
+                <p className="text-xs text-on-surface-muted tm-num">
                   {trip.travelerCount} người • {trip.activityCount} hoạt động • Dự toán{' '}
-                  <strong className="font-mono text-primary">{money(trip.plannedBudgetVnd)}</strong>
+                  <strong className="font-headline font-bold text-primary tm-num">{money(trip.plannedBudgetVnd)}</strong>
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-border text-[11px]">
                 <Link
-                  href={`/trips/${trip.id}`}
-                  className="px-3 py-1 rounded bg-primary text-on-primary font-label font-semibold"
+                  href={`/app/trips/${trip.id}`}
+                  className="px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label font-semibold hover:bg-primary-hover transition-colors"
                 >
                   Mở chuyến đi
                 </Link>

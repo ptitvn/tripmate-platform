@@ -105,7 +105,7 @@ export default function UserSidebar() {
         </div>
       )}
 
-      <nav aria-label="Menu không gian làm việc" className="flex-1 overflow-y-auto px-3 py-3 flex flex-col gap-4">
+      <nav aria-label="Menu không gian làm việc" className="flex-1 overflow-y-auto tm-scroll-thin px-3 py-3 flex flex-col gap-4">
         {USER_SIDEBAR_GROUPS.map(group => (
           <div key={group.id} className="flex flex-col gap-1">
             {!collapsed && (

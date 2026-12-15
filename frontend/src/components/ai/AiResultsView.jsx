@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { useState } from 'react';
 import { money } from '@/lib/api';
 import TravelImage from '@/components/ui/TravelImage';
@@ -39,11 +39,11 @@ export default function AiResultsView({
             <span className="px-2.5 py-0.5 rounded-full bg-primary-container text-primary font-label text-xs">
               {generation.destination}
             </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-secondary text-on-secondary font-mono text-xs">
+            <span className="px-2.5 py-0.5 rounded-full bg-secondary text-on-secondary tm-num text-xs">
               {generation.durationDays} ngày • {generation.travelerCount} người
             </span>
             {generation.requestedBudget > 0 && (
-              <span className="font-mono text-xs text-on-surface-muted">
+              <span className="tm-num text-xs text-on-surface-muted">
                 Ngân sách mục tiêu: {money(generation.requestedBudget)}
               </span>
             )}
@@ -186,13 +186,13 @@ export default function AiResultsView({
                   <div className="rounded-lg bg-background border border-border p-3.5 flex flex-col gap-1">
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="text-xs text-on-surface-muted">Tổng chi phí ước tính</span>
-                      <span className={`font-mono text-title-md font-bold tabular-nums ${overBudget ? 'text-error' : 'text-primary'}`}>
+                      <span className={`tm-num text-title-md font-bold tabular-nums ${overBudget ? 'text-error' : 'text-primary'}`}>
                         {money(opt.estimatedTotalCost)}
                       </span>
                     </div>
                     <div className="flex items-baseline justify-between gap-2 text-xs">
                       <span className="text-on-surface-muted">Bình quân mỗi người</span>
-                      <span className="font-mono font-semibold text-on-surface tabular-nums">
+                      <span className="tm-num font-semibold text-on-surface tabular-nums">
                         {money(opt.estimatedCostPerPerson)}
                       </span>
                     </div>
@@ -247,7 +247,7 @@ export default function AiResultsView({
                           {BREAKDOWN_LABELS.map(([key, label]) => (
                             <div key={key} className="flex items-center justify-between bg-background rounded px-2 py-1">
                               <span className="text-on-surface-muted">{label}</span>
-                              <span className="font-mono font-semibold">{money(opt.budgetBreakdown?.[key] || 0)}</span>
+                              <span className="tm-num font-semibold">{money(opt.budgetBreakdown?.[key] || 0)}</span>
                             </div>
                           ))}
                         </div>
@@ -332,7 +332,7 @@ export default function AiResultsView({
               <tr>
                 <td className="p-4 font-label text-on-surface-muted">Tổng ngân sách ước tính</td>
                 {options.map(o => (
-                  <td key={o.optionId} className="p-4 font-mono font-bold text-primary tabular-nums">
+                  <td key={o.optionId} className="p-4 tm-num font-bold text-primary tabular-nums">
                     {money(o.estimatedTotalCost)}
                   </td>
                 ))}
@@ -340,7 +340,7 @@ export default function AiResultsView({
               <tr>
                 <td className="p-4 font-label text-on-surface-muted">Chi phí mỗi người</td>
                 {options.map(o => (
-                  <td key={o.optionId} className="p-4 font-mono font-semibold text-on-surface tabular-nums">
+                  <td key={o.optionId} className="p-4 tm-num font-semibold text-on-surface tabular-nums">
                     {money(o.estimatedCostPerPerson)}
                   </td>
                 ))}
@@ -349,7 +349,7 @@ export default function AiResultsView({
                 <tr key={key} className="bg-background/40">
                   <td className="px-4 py-2.5 text-xs text-on-surface-muted">• {label}</td>
                   {options.map(o => (
-                    <td key={o.optionId} className="px-4 py-2.5 font-mono text-xs tabular-nums">
+                    <td key={o.optionId} className="px-4 py-2.5 tm-num text-xs tabular-nums">
                       {money(o.budgetBreakdown?.[key] || 0)}
                     </td>
                   ))}
@@ -358,7 +358,7 @@ export default function AiResultsView({
               <tr>
                 <td className="p-4 font-label text-on-surface-muted">Số hoạt động gợi ý</td>
                 {options.map(o => (
-                  <td key={o.optionId} className="p-4 font-mono">{o.suggestedActivities?.length || 0} hoạt động</td>
+                  <td key={o.optionId} className="p-4 tm-num">{o.suggestedActivities?.length || 0} hoạt động</td>
                 ))}
               </tr>
               <tr>

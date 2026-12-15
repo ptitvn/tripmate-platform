@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { RevealSection } from '@/components/ui/MotionPrimitives';
@@ -30,7 +30,7 @@ const CREDIT_PACKAGES = [
       'Tạo 3 phương án tổng quan (1 Credit / lượt)',
       'Tạo lịch trình chi tiết từng ngày (2 Credits / lượt)',
       'Thay thế hoạt động, tạo lại 1 ngày hoặc điều chỉnh tự nhiên (1 Credit / lượt)',
-      'Hoàn Credit tự động vào sổ Ledger nếu AI lỗi kỹ thuật',
+      'Tự động hoàn lại Credit vào ví nếu quá trình tạo lịch trình gặp sự cố',
     ],
     recommended: false,
   },
@@ -47,7 +47,7 @@ const CREDIT_PACKAGES = [
       'Chi phí trung bình chỉ 975đ / Credit (thấp hơn Gói Nhỏ)',
       'Thoải mái so sánh nhiều điểm đến và thay đổi hoạt động theo ý thích',
       'Chỉnh sửa thủ công, lưu chuyến đi và chia tiền nhóm hoàn toàn miễn phí',
-      'Hoàn Credit tự động vào sổ Ledger nếu AI lỗi kỹ thuật',
+      'Tự động hoàn lại Credit vào ví nếu quá trình tạo lịch trình gặp sự cố',
     ],
     recommended: true,
   },
@@ -63,8 +63,8 @@ const CREDIT_PACKAGES = [
       'Đầy đủ tất cả tính năng AI Travel Planner & AI Smart Checklist',
       'Chi phí trung bình thấp nhất: 790đ / Credit',
       'Phù hợp cho trưởng nhóm lập kế hoạch nhiều phương án để cả nhóm bình chọn',
-      'Theo dõi toàn bộ lịch sử tiêu hao & đối soát minh bạch trong AI Credits',
-      'Hoàn Credit tự động vào sổ Ledger nếu AI lỗi kỹ thuật',
+      'Theo dõi toàn bộ lịch sử sử dụng & giao dịch minh bạch trong Quản lý AI Credits',
+      'Tự động hoàn lại Credit vào ví nếu quá trình tạo lịch trình gặp sự cố',
     ],
     recommended: false,
   },
@@ -81,11 +81,11 @@ const PRICING_FAQS = [
   },
   {
     q: 'Thanh toán hiện tại trên hệ thống hoạt động như thế nào?',
-    a: 'Hiện tại TripMate AI đang vận hành luồng thanh toán ở chế độ Sandbox thử nghiệm để kiểm thử quy trình tạo đơn hàng, xác minh giao dịch và ghi nhận sổ Credit Ledger an toàn — chưa thu tiền thật.',
+    a: 'Hiện tại TripMate AI đang vận hành chế độ thanh toán thử nghiệm để bạn trải nghiệm quy trình chọn gói và nạp Credit an toàn — chưa thu tiền thật.',
   },
   {
     q: 'Điều gì xảy ra nếu yêu cầu AI bị lỗi hoặc timeout?',
-    a: 'Backend sử dụng cơ chế đặt giữ (RESERVE) trước khi gọi AI và tự động hoàn lại (REFUND) toàn bộ số Credit đã giữ vào ví nếu quá trình gọi AI thất bại.',
+    a: 'Hệ thống chỉ trừ Credit khi tạo lịch trình thành công và tự động hoàn lại toàn bộ số Credit vào ví nếu yêu cầu AI gặp sự cố.',
   },
 ];
 
@@ -106,14 +106,14 @@ export default function PricingContent({ inWorkspace = false } = {}) {
   }, []);
 
   const usageRows = [
-    ['AI tạo 3 phương án du lịch tổng quan', `${policy.generateThreeOptions} Credit`, 'Gọi LLM + kiểm định dữ liệu'],
+    ['AI tạo 3 phương án du lịch tổng quan', `${policy.generateThreeOptions} Credit`, 'Phân tích sở thích & gợi ý 3 phương án phù hợp'],
     ['AI tạo lịch trình chi tiết từng ngày', `${policy.generateDetailedItinerary} Credits`, 'Lịch trình theo khung giờ + dự toán ngân sách'],
     ['AI đề xuất thay thế 1 hoạt động', `${policy.replaceActivity} Credit`, 'Tối ưu 1 hoạt động không làm mất lịch trình gốc'],
     ['AI tạo lại 1 ngày trong lịch trình', `${policy.regenerateSingleDay} Credit`, 'Tái tạo riêng 1 ngày cụ thể'],
     ['AI điều chỉnh bằng ngôn ngữ tự nhiên', `${policy.naturalLanguageAdjustment} Credit`, 'Áp dụng yêu cầu tùy biến linh hoạt'],
     ['AI Smart Checklist hành lý', '1 Credit', 'Gợi ý hành lý theo điểm đến & thời tiết'],
     ['Chỉnh sửa thủ công / Lưu Trip / Xem lại / Undo', `${policy.manualEdit} Credit (Miễn phí)`, 'Không giới hạn số lần thực hiện'],
-    ['Quản lý chuyến đi, ngân sách, chia tiền nhóm', '0 Credit (Miễn phí)', 'Thuật toán xác định tại Backend Java'],
+    ['Quản lý chuyến đi, ngân sách, chia tiền nhóm', '0 Credit (Miễn phí)', 'Tự động tính toán ngân sách & chia tiền minh bạch'],
   ];
 
   return (
@@ -122,7 +122,7 @@ export default function PricingContent({ inWorkspace = false } = {}) {
         {/* Header */}
         <section className="text-center max-w-3xl mx-auto flex flex-col items-center gap-3">
           <span className="px-3 py-1 rounded-full bg-secondary text-primary text-xs font-label font-semibold">
-            Bảng giá AI Credits • Cấu hình thử nghiệm Sandbox
+            Bảng giá AI Credits • Giai đoạn thử nghiệm
           </span>
           <h1 className="font-headline text-3xl sm:text-4xl font-bold text-on-surface">
             Minh bạch từng Credit, dùng đến đâu trả đến đó
@@ -136,10 +136,10 @@ export default function PricingContent({ inWorkspace = false } = {}) {
         <section className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
           {CREDIT_PACKAGES.map((pkg, idx) => {
             const avgPerCredit = Math.round(pkg.priceVnd / pkg.credits);
-            const creditsRoute = inWorkspace ? '/app/billing/credits' : '/ai-credits';
+            const creditsRoute = inWorkspace ? '/app/billing/credits' : '/app/billing/credits';
             const checkoutHref = user
-              ? `${creditsRoute}?package=${pkg.code}`
-              : `/login?next=${encodeURIComponent(`/app/billing/credits?package=${pkg.code}`)}`;
+              ? `${creditsRoute}?tab=buy&package=${pkg.code}`
+              : `/login?next=${encodeURIComponent(`/app/billing/credits?tab=buy&package=${pkg.code}`)}`;
 
             return (
               <RevealSection key={pkg.code} delayMs={idx * 70} className="flex">
@@ -165,8 +165,8 @@ export default function PricingContent({ inWorkspace = false } = {}) {
                     <p className="text-xs font-label text-primary">{pkg.badge}</p>
 
                     <div className="pb-4 border-b border-border">
-                      <p className="font-mono text-3xl font-bold text-on-surface">{money(pkg.priceVnd)}</p>
-                      <p className="text-xs text-on-surface-muted mt-1">
+                      <p className="font-headline text-3xl font-extrabold text-on-surface tm-num">{money(pkg.priceVnd)}</p>
+                      <p className="text-xs text-on-surface-muted mt-1 tm-num">
                         Trung bình <strong className="text-on-surface">{money(avgPerCredit)}</strong> / Credit • Mua lẻ không tự gia hạn
                       </p>
                     </div>
@@ -198,10 +198,10 @@ export default function PricingContent({ inWorkspace = false } = {}) {
                           : 'border border-primary text-primary hover:bg-secondary/60'
                       }`}
                     >
-                      Chọn {pkg.name} (Kiểm thử Sandbox)
+                      Chọn {pkg.name}
                     </Link>
                     <p className="text-[11px] text-center text-on-surface-muted">
-                      Chế độ Sandbox thử nghiệm — chưa thu tiền thật
+                      Chế độ thử nghiệm — chưa thu tiền thật
                     </p>
                   </div>
                 </article>
@@ -234,7 +234,7 @@ export default function PricingContent({ inWorkspace = false } = {}) {
                   {usageRows.map(([feat, cost, note]) => (
                     <tr key={feat}>
                       <td className="py-3 pr-4 font-medium text-on-surface">{feat}</td>
-                      <td className="py-3 px-4 font-mono font-semibold text-primary whitespace-nowrap">{cost}</td>
+                      <td className="py-3 px-4 tm-num font-semibold text-primary whitespace-nowrap">{cost}</td>
                       <td className="py-3 pl-4 text-on-surface-muted">{note}</td>
                     </tr>
                   ))}

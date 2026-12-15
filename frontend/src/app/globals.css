@@ -58,14 +58,40 @@ body {
   body { background: #FFFFFF !important; }
 }
 
-/* TripMate AI — GPU-accelerated Animation System (Phase 10) */
+/* TripMate AI — Professional Design System & Animation Tokens (Phase 12) */
+.tm-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.tm-scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.25) transparent;
+}
+.tm-scroll-thin::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.tm-scroll-thin::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.28);
+  border-radius: 999px;
+}
+.tm-scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
 @keyframes tmFadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
 @keyframes tmSlideUp {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes tmTabEnter {
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -75,19 +101,23 @@ body {
 }
 
 .tm-fade-in {
-  animation: tmFadeIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: tmFadeIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .tm-slide-up {
-  animation: tmSlideUp 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: tmSlideUp 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tm-tab-panel {
+  animation: tmTabEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .tm-card-hover {
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 220ms ease;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, border-color 200ms ease;
 }
 .tm-card-hover:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 28px -12px rgba(20, 45, 41, 0.16);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px -12px rgba(20, 45, 41, 0.14);
 }
 
 .tm-shimmer {
@@ -98,6 +128,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .tm-fade-in,
   .tm-slide-up,
+  .tm-tab-panel,
   .tm-shimmer {
     animation: none !important;
   }

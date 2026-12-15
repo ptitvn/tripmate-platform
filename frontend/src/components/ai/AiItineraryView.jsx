@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { useState } from 'react';
 import { errorText, money, viDate } from '@/lib/api';
 import {
@@ -204,7 +204,7 @@ export default function AiItineraryView({
               <span className="px-2.5 py-0.5 rounded-full bg-primary-container text-primary font-label text-xs">
                 {itinerary.destination}
               </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-secondary text-on-secondary font-mono text-xs">
+              <span className="px-2.5 py-0.5 rounded-full bg-secondary text-on-secondary tm-num text-xs">
                 {viDate(itinerary.startDate)} → {viDate(itinerary.endDate)} ({itinerary.durationDays} ngày)
               </span>
               <span className="px-2.5 py-0.5 rounded-full bg-background border border-border font-label text-xs text-on-surface-muted">
@@ -251,25 +251,25 @@ export default function AiItineraryView({
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-border">
           <div className="rounded-lg bg-background border border-border p-3">
             <p className="text-[11px] font-label uppercase text-on-surface-muted">Tổng chi phí dự kiến</p>
-            <p className={`font-mono text-title-md font-bold tabular-nums mt-0.5 ${budget?.overBudget ? 'text-error' : 'text-primary'}`}>
+            <p className={`tm-num text-title-md font-bold tabular-nums mt-0.5 ${budget?.overBudget ? 'text-error' : 'text-primary'}`}>
               {money(itinerary.estimatedTotalCost)}
             </p>
           </div>
           <div className="rounded-lg bg-background border border-border p-3">
             <p className="text-[11px] font-label uppercase text-on-surface-muted">Bình quân mỗi người</p>
-            <p className="font-mono text-title-md font-bold text-on-surface tabular-nums mt-0.5">
+            <p className="tm-num text-title-md font-bold text-on-surface tabular-nums mt-0.5">
               {money(itinerary.estimatedCostPerPerson)}
             </p>
           </div>
           <div className="rounded-lg bg-background border border-border p-3">
             <p className="text-[11px] font-label uppercase text-on-surface-muted">Số lượng hoạt động</p>
-            <p className="font-mono text-title-md font-bold text-on-surface tabular-nums mt-0.5">
+            <p className="tm-num text-title-md font-bold text-on-surface tabular-nums mt-0.5">
               {totalActivities} hoạt động / {itinerary.durationDays} ngày
             </p>
           </div>
           <div className="rounded-lg bg-background border border-border p-3">
             <p className="text-[11px] font-label uppercase text-on-surface-muted">Cảnh báo kiểm tra</p>
-            <p className={`font-mono text-title-md font-bold tabular-nums mt-0.5 ${criticalWarnings.length > 0 ? 'text-warning' : 'text-success'}`}>
+            <p className={`tm-num text-title-md font-bold tabular-nums mt-0.5 ${criticalWarnings.length > 0 ? 'text-warning' : 'text-success'}`}>
               {criticalWarnings.length} lưu ý • {warnings.length} tổng
             </p>
           </div>
@@ -397,7 +397,7 @@ export default function AiItineraryView({
                     }`}
                   >
                     <div className="font-label text-xs font-semibold">Ngày {d.dayNumber}</div>
-                    <div className={`text-[11px] font-mono ${isActive ? 'opacity-90' : 'text-on-surface-muted'}`}>
+                    <div className={`text-[11px] tm-num ${isActive ? 'opacity-90' : 'text-on-surface-muted'}`}>
                       {viDate(d.date)} • {money(d.estimatedDailyCost)}
                     </div>
                   </button>
@@ -411,7 +411,7 @@ export default function AiItineraryView({
                 <h3 className="font-headline text-title-lg text-on-surface">
                   Ngày {activeDay.dayNumber}: {activeDay.title}
                 </h3>
-                <span className="font-mono text-xs font-semibold text-primary">
+                <span className="tm-num text-xs font-semibold text-primary">
                   Hoạt động trong ngày: {money(activeDay.estimatedDailyCost)}
                 </span>
               </div>
@@ -476,7 +476,7 @@ export default function AiItineraryView({
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-primary bg-secondary px-2 py-0.5 rounded">
+                        <span className="tm-num text-xs font-bold text-primary bg-secondary px-2 py-0.5 rounded">
                           {act.startTime || '--:--'} – {act.endTime || '--:--'}
                         </span>
                         <span className={`px-2 py-0.5 rounded-full font-label text-[11px] ${badgeCls}`}>
@@ -491,7 +491,7 @@ export default function AiItineraryView({
                           </span>
                         )}
                       </div>
-                      <span className="font-mono text-xs font-semibold text-on-surface tabular-nums">
+                      <span className="tm-num text-xs font-semibold text-on-surface tabular-nums">
                         {act.estimatedCost > 0 ? money(act.estimatedCost) : '0 ₫ / Đã tính chung'}
                       </span>
                     </div>
@@ -584,7 +584,7 @@ export default function AiItineraryView({
                     <span className="text-[11px] font-label uppercase text-primary">Chi tiết hoạt động</span>
                     <h3 className="font-headline text-title-lg text-on-surface mt-0.5">{selectedActivity.title}</h3>
                   </div>
-                  <span className="font-mono text-xs font-bold text-primary shrink-0">
+                  <span className="tm-num text-xs font-bold text-primary shrink-0">
                     {selectedActivity.startTime} – {selectedActivity.endTime}
                   </span>
                 </div>
@@ -598,7 +598,7 @@ export default function AiItineraryView({
                   </div>
                   <div>
                     <span className="text-on-surface-muted block">Chi phí dự kiến</span>
-                    <strong className="font-mono text-primary">
+                    <strong className="tm-num text-primary">
                       {money(selectedActivity.estimatedCost)} ({COST_BASIS_LABELS[selectedActivity.costBasis] || 'Theo nhóm'})
                     </strong>
                   </div>
@@ -650,7 +650,7 @@ export default function AiItineraryView({
           <div className="lg:col-span-7 rounded-xl border border-border bg-surface p-gutter-lg flex flex-col gap-5 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-headline text-title-lg text-on-surface">Phân bổ dự toán theo 9 hạng mục</h3>
-              <span className="font-mono text-xs text-on-surface-muted">Đơn vị: VND (dự kiến)</span>
+              <span className="tm-num text-xs text-on-surface-muted">Đơn vị: VND (dự kiến)</span>
             </div>
 
             {budget.overBudget && (
@@ -674,7 +674,7 @@ export default function AiItineraryView({
                   <div key={label} className="flex flex-col gap-1">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-on-surface font-medium">{label}</span>
-                      <span className="font-mono tabular-nums text-on-surface">
+                      <span className="tm-num tabular-nums text-on-surface">
                         {money(amount)} <span className="text-on-surface-muted">({pct}%)</span>
                       </span>
                     </div>
@@ -693,27 +693,27 @@ export default function AiItineraryView({
               <dl className="flex flex-col gap-2 text-sm">
                 <div className="flex justify-between">
                   <dt className="text-on-surface-muted">Ngân sách mục tiêu</dt>
-                  <dd className="font-mono font-semibold">{budget.requestedBudget > 0 ? money(budget.requestedBudget) : 'Linh hoạt'}</dd>
+                  <dd className="tm-num font-semibold">{budget.requestedBudget > 0 ? money(budget.requestedBudget) : 'Linh hoạt'}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-on-surface-muted">Tổng chi phí dự kiến</dt>
-                  <dd className="font-mono font-bold text-primary">{money(budget.estimatedTotalCost)}</dd>
+                  <dd className="tm-num font-bold text-primary">{money(budget.estimatedTotalCost)}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-on-surface-muted">Bình quân mỗi người</dt>
-                  <dd className="font-mono font-semibold">{money(budget.estimatedCostPerPerson)}</dd>
+                  <dd className="tm-num font-semibold">{money(budget.estimatedCostPerPerson)}</dd>
                 </div>
                 {budget.requestedBudget > 0 && (
                   <>
                     <div className="flex justify-between pt-2 border-t border-border">
                       <dt className="text-on-surface-muted">Ngân sách còn lại</dt>
-                      <dd className={`font-mono font-bold ${budget.remainingBudget < 0 ? 'text-error' : 'text-success'}`}>
+                      <dd className={`tm-num font-bold ${budget.remainingBudget < 0 ? 'text-error' : 'text-success'}`}>
                         {money(budget.remainingBudget)}
                       </dd>
                     </div>
                     <div className="flex justify-between">
                       <dt className="text-on-surface-muted">Tỷ lệ sử dụng ngân sách</dt>
-                      <dd className="font-mono font-semibold">{budget.budgetUsagePercent}%</dd>
+                      <dd className="tm-num font-semibold">{budget.budgetUsagePercent}%</dd>
                     </div>
                   </>
                 )}
@@ -729,7 +729,7 @@ export default function AiItineraryView({
                     <div key={item.dayNumber} className="flex flex-col gap-1 text-xs">
                       <div className="flex justify-between">
                         <span>Ngày {item.dayNumber} ({viDate(item.date)})</span>
-                        <span className="font-mono font-semibold">{money(item.estimatedCost)}</span>
+                        <span className="tm-num font-semibold">{money(item.estimatedCost)}</span>
                       </div>
                       <div className="h-2 rounded-full bg-background overflow-hidden">
                         <div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, pct)}%` }} />

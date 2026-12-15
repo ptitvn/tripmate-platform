@@ -1,1 +1,5 @@
-export { default } from '@/app/ai-credits/page';
+import { redirect } from 'next/navigation';
+
+export default function BillingIndexRedirectPage() {
+  redirect('/app/billing/credits');
+}

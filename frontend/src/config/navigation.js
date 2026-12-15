@@ -133,7 +133,7 @@ export const USER_SIDEBAR_GROUPS = [
   },
   {
     id: 'billing',
-    label: 'THANH TOÁN',
+    label: 'GÓI DỊCH VỤ',
     items: [
       {
         href: '/app/pricing',
@@ -143,15 +143,9 @@ export const USER_SIDEBAR_GROUPS = [
       },
       {
         href: '/app/billing/credits',
-        label: 'Mua thêm AI Credits',
+        label: 'Quản lý AI Credits',
         icon: 'toll',
-        matchExact: ['/app/billing', '/app/billing/credits', '/ai-credits'],
-      },
-      {
-        href: '/app/billing/history',
-        label: 'Lịch sử thanh toán',
-        icon: 'receipt',
-        matchExact: ['/app/billing/history'],
+        matchExact: ['/app/billing', '/app/billing/credits', '/app/billing/history', '/ai-credits'],
       },
     ],
   },
