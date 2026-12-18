@@ -1,5 +1,6 @@
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
+import { GlobalAiAssistantProvider } from '@/context/GlobalAiAssistantContext';
 import AnalyticsProvider from '@/components/analytics/AnalyticsProvider';
 
 export const metadata = {
@@ -24,7 +25,9 @@ export default function RootLayout({ children }) {
       </head>
       <body suppressHydrationWarning>
         <AuthProvider>
-          {children}
+          <GlobalAiAssistantProvider>
+            {children}
+          </GlobalAiAssistantProvider>
           <AnalyticsProvider />
         </AuthProvider>
       </body>

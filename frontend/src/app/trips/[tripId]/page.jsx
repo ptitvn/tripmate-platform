@@ -30,6 +30,7 @@ import {
 } from '@/services/trip-management.service';
 import { listTripAccommodations } from '@/services/explore.service';
 import { utilitiesService } from '@/services/utilities.service';
+import { useGlobalAiAssistant } from '@/context/GlobalAiAssistantContext';
 
 const STATUS_LABELS = {
   DRAFT: 'Bản nháp',
@@ -55,6 +56,7 @@ function initialsOf(name = '') {
 
 function TripWorkspaceContent({ tripId }) {
   const router = useRouter();
+  const { registerTripContext, unregisterTripContext } = useGlobalAiAssistant();
   const [data, setData] = useState(null);
   const [tab, setTab] = useState('overview'); // overview | itinerary | notes | members | budget | share | settings
   const [selectedDay, setSelectedDay] = useState(1);
@@ -77,6 +79,20 @@ function TripWorkspaceContent({ tripId }) {
 
   // Add / Edit Activity Form
   const [showAddAct, setShowAddAct] = useState(false);
+
+  // Sync active trip & active day to the single site-wide Global AI Assistant (Phase 11 read-only context)
+  useEffect(() => {
+    if (data?.trip?.id) {
+      registerTripContext({
+        tripId: String(data.trip.id),
+        title: data.trip.title,
+        destination: data.trip.destination,
+        activeDayNumber: selectedDay,
+      });
+      return () => unregisterTripContext(String(data.trip.id));
+    }
+    return undefined;
+  }, [data?.trip?.id, data?.trip?.title, data?.trip?.destination, selectedDay, registerTripContext, unregisterTripContext]);
   const [editingActId, setEditingActId] = useState(null);
   const [actForm, setActForm] = useState({
     title: '',
@@ -136,11 +152,20 @@ function TripWorkspaceContent({ tripId }) {
     const id = setTimeout(() => {
       if (active) loadAll();
     }, 0);
+    const onTripChanged = ev => {
+      if (!active) return;
+      const changedId = ev?.detail?.tripId;
+      if (!changedId || String(changedId) === String(tripId)) {
+        loadAll();
+      }
+    };
+    window.addEventListener('tripmate:trip-data-changed', onTripChanged);
     return () => {
       active = false;
       clearTimeout(id);
+      window.removeEventListener('tripmate:trip-data-changed', onTripChanged);
     };
-  }, [loadAll]);
+  }, [loadAll, tripId]);
 
   if (loading) {
     return (

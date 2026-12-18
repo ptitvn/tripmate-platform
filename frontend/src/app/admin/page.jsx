@@ -579,14 +579,80 @@ function AdminConsoleInner() {
             </div>
 
             {aiUsage && (
-              <div className="rounded-2xl border border-border bg-surface p-5 space-y-2 text-xs">
-                <h3 className="text-sm font-bold text-on-surface">Thống kê AI Usage &amp; Token ({days} ngày)</h3>
-                <p>
-                  Tổng request: <strong>{aiUsage.totalRequests}</strong> · Tỷ lệ lỗi: <strong>{aiUsage.errorRatePercent}%</strong> ·
-                  Input: <strong>{aiUsage.totalInputTokens}</strong> · Output: <strong>{aiUsage.totalOutputTokens}</strong> ·
-                  Độ trễ TB: <strong>{aiUsage.averageLatencyMs} ms</strong>
-                </p>
-                <p className="text-[11px] text-on-surface-muted">{aiUsage.costDisclaimer}</p>
+              <div className="space-y-4">
+                {aiUsage.freeTierQuota && (
+                  <div className="rounded-2xl border border-[#087F73]/30 bg-white p-5 space-y-4 shadow-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="text-[11px] font-label font-semibold uppercase tracking-wider text-[#087F73]">
+                          Gemini Developer API · Free Tier Guard
+                        </span>
+                        <h3 className="text-sm font-bold text-[#142D29]">
+                          Hạn mức &amp; Tối ưu chi phí AI thời gian thực ({aiUsage.freeTierQuota.model})
+                        </h3>
+                      </div>
+                      <span className={`px-3 py-1 rounded-full text-[11px] font-semibold ${
+                        aiUsage.freeTierQuota.cooldownActive
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-[#DCEDE5] text-[#103D35]'
+                      }`}>
+                        {aiUsage.freeTierQuota.cooldownActive ? 'Đang tạm nghỉ (Cooldown 429)' : 'Free Tier ổn định'}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                      <div className="rounded-xl bg-[#F8F7F3] border border-[#E2E8F0] p-3.5">
+                        <p className="text-[#64748B]">Request hôm nay (gồm retry)</p>
+                        <p className="text-lg font-extrabold text-[#103D35] tm-num mt-0.5">
+                          {aiUsage.freeTierQuota.globalDailyUsed} / {aiUsage.freeTierQuota.globalDailyLimit}
+                        </p>
+                        <p className="text-[11px] text-[#087F73] tm-num">
+                          Còn lại: {aiUsage.freeTierQuota.globalDailyRemaining} lượt
+                        </p>
+                      </div>
+                      <div className="rounded-xl bg-[#F8F7F3] border border-[#E2E8F0] p-3.5">
+                        <p className="text-[#64748B]">Tốc độ phút hiện tại</p>
+                        <p className="text-lg font-extrabold text-[#103D35] tm-num mt-0.5">
+                          {aiUsage.freeTierQuota.globalRpmUsed} / {aiUsage.freeTierQuota.globalRpmLimit} RPM
+                        </p>
+                        <p className="text-[11px] text-[#087F73] tm-num">
+                          Còn lại: {aiUsage.freeTierQuota.globalRpmRemaining} lượt/phút
+                        </p>
+                      </div>
+                      <div className="rounded-xl bg-[#F8F7F3] border border-[#E2E8F0] p-3.5">
+                        <p className="text-[#64748B]">Chat AI thông thường</p>
+                        <p className="text-lg font-extrabold text-[#103D35] tm-num mt-0.5">
+                          {aiUsage.freeTierQuota.chatDailyLimitPerUser} tin/người/ngày
+                        </p>
+                        <p className="text-[11px] text-[#64748B] tm-num">
+                          Cache hit riêng tư: {aiUsage.freeTierQuota.privateCacheHits}
+                        </p>
+                      </div>
+                      <div className="rounded-xl bg-[#F8F7F3] border border-[#E2E8F0] p-3.5">
+                        <p className="text-[#64748B]">Mốc reset Google ({aiUsage.freeTierQuota.resetZone})</p>
+                        <p className="text-sm font-bold text-[#142D29] tm-num mt-1">
+                          {aiUsage.freeTierQuota.nextDailyResetAt
+                            ? new Date(aiUsage.freeTierQuota.nextDailyResetAt).toLocaleString('vi-VN')
+                            : '00:00 PT'}
+                        </p>
+                        <p className="text-[11px] text-[#64748B] tm-num">
+                          Lỗi 429 ghi nhận: {aiUsage.freeTierQuota.provider429Count}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="rounded-2xl border border-border bg-surface p-5 space-y-2 text-xs">
+                  <h3 className="text-sm font-bold text-on-surface">Thống kê AI Usage &amp; Token ({days} ngày)</h3>
+                  <p className="tm-num">
+                    Tổng request: <strong>{aiUsage.totalRequests}</strong> · Thành công: <strong>{aiUsage.succeededRequests}</strong> · Tỷ lệ lỗi: <strong>{aiUsage.errorRatePercent}%</strong> ·
+                    Input: <strong>{Number(aiUsage.totalInputTokens || 0).toLocaleString('vi-VN')}</strong> · Output: <strong>{Number(aiUsage.totalOutputTokens || 0).toLocaleString('vi-VN')}</strong> ·
+                    Tổng Token: <strong>{Number(aiUsage.totalTokens || 0).toLocaleString('vi-VN')}</strong> ·
+                    Độ trễ TB: <strong>{aiUsage.averageLatencyMs} ms</strong>
+                  </p>
+                  <p className="text-[11px] text-on-surface-muted">{aiUsage.costDisclaimer}</p>
+                </div>
               </div>
             )}
 

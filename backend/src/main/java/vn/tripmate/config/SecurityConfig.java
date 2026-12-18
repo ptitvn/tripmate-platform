@@ -113,11 +113,13 @@ public class SecurityConfig {
                     "/api/provinces",
                     "/api/community/posts",
                     "/api/community/posts/**",
+                    "/api/ai/assistant/public-guide",
                     "/oauth2/**",
                     "/login/oauth2/**"
                 ).permitAll()
                 .requestMatchers(
                     HttpMethod.POST,
+                    "/api/ai/assistant/public-guide/ask",
                     "/api/auth/register",
                     "/api/auth/login",
                     "/api/auth/oauth/link",

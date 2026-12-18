@@ -203,6 +203,25 @@ public final class Phase07aAdminDtos {
         Instant createdAt
     ) {}
 
+    public record AdminAiFreeTierQuotaDto(
+        String provider,
+        String model,
+        boolean freeTierPriority,
+        int globalDailyLimit,
+        int globalDailyUsed,
+        int globalDailyRemaining,
+        int globalRpmLimit,
+        int globalRpmUsed,
+        int globalRpmRemaining,
+        int chatDailyLimitPerUser,
+        String resetZone,
+        Instant nextDailyResetAt,
+        boolean cooldownActive,
+        Instant cooldownEndsAt,
+        long privateCacheHits,
+        long provider429Count
+    ) {}
+
     public record AdminAiUsageSummaryDto(
         long totalRequests,
         long succeededRequests,
@@ -215,7 +234,8 @@ public final class Phase07aAdminDtos {
         long totalCreditsConsumed,
         BigDecimal estimatedProviderCostUsd,
         Map<String, Long> byOperationType,
-        String costDisclaimer
+        String costDisclaimer,
+        AdminAiFreeTierQuotaDto freeTierQuota
     ) {}
 
     // ---- System Health & Audit Log (T089) ----

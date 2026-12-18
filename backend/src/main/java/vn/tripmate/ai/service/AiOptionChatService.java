@@ -42,6 +42,7 @@ public class AiOptionChatService {
     private final AiChatProposalRepository proposalRepo;
     private final AiOptionPlannerService optionPlannerService;
     private final AiUsageService usageService;
+    private final AiCostGuardService costGuard;
     private final PromptBuilder promptBuilder;
     private final LlmClient llmClient;
     private final AiProperties props;
@@ -54,6 +55,7 @@ public class AiOptionChatService {
         AiChatProposalRepository proposalRepo,
         AiOptionPlannerService optionPlannerService,
         AiUsageService usageService,
+        AiCostGuardService costGuard,
         PromptBuilder promptBuilder,
         LlmClient llmClient,
         AiProperties props,
@@ -65,6 +67,7 @@ public class AiOptionChatService {
         this.proposalRepo = proposalRepo;
         this.optionPlannerService = optionPlannerService;
         this.usageService = usageService;
+        this.costGuard = costGuard;
         this.promptBuilder = promptBuilder;
         this.llmClient = llmClient;
         this.props = props;
@@ -626,7 +629,7 @@ public class AiOptionChatService {
     }
 
     private int countChatDailyUsed(Long userId) {
-        return (int) messageRepo.countByUserIdAndUsedLlmTrueAndCreatedAtAfter(userId, Instant.now().minus(24, ChronoUnit.HOURS));
+        return (int) messageRepo.countByUserIdAndUsedLlmTrueAndCreatedAtAfter(userId, costGuard.startOfCurrentQuotaDay());
     }
 
     private void saveUserAndAssistantMessages(

@@ -13,6 +13,7 @@ import vn.tripmate.admin.repository.AdminAuditLogRepository;
 import vn.tripmate.admin.repository.DestinationCategoryRepository;
 import vn.tripmate.admin.repository.SystemRuntimeConfigRepository;
 import vn.tripmate.ai.config.AiProperties;
+import vn.tripmate.ai.service.AiCostGuardService;
 import vn.tripmate.ai.entity.AiCreditTransaction;
 import vn.tripmate.ai.entity.AiUsageLog;
 import vn.tripmate.ai.entity.AiUserQuota;
@@ -49,7 +50,9 @@ public class AdminManagementService {
         new PromptVersionInfoDto("ADJUST_ITINERARY", "v3.0", "Điều chỉnh lịch trình theo yêu cầu ngôn ngữ tự nhiên", "ACTIVE", "Source Control (PromptBuilder)"),
         new PromptVersionInfoDto("ACTIVE_TRIP_OPTIMIZATION", "v4.1-budget", "Tối ưu hoạt động chưa khóa theo ngân sách thực tế còn lại", "ACTIVE", "Source Control (TripManagementService)"),
         new PromptVersionInfoDto("SMART_PACKING_CHECKLIST", "v6c.1", "Đề xuất hành lý cá nhân hóa có cảnh báo thời tiết giả định", "ACTIVE", "Source Control (TripUtilitiesService)"),
-        new PromptVersionInfoDto("DESTINATION_GROUNDING", "v6a.1", "Khối <database_destinations> tối đa 8 địa điểm thực tế từ DB", "ACTIVE", "Source Control (DestinationService)")
+        new PromptVersionInfoDto("DESTINATION_GROUNDING", "v6a.1", "Khối <database_destinations> tối đa 8 địa điểm thực tế từ DB", "ACTIVE", "Source Control (DestinationService)"),
+        new PromptVersionInfoDto("OPTION_CHAT_ASSISTANT", "v4.0-option-chat", "Hội thoại chỉnh sửa 3 phương án và tạo bản tùy chỉnh", "ACTIVE", "Source Control (PromptBuilder)"),
+        new PromptVersionInfoDto("GLOBAL_AI_ASSISTANT", "v5.0-global-assistant", "Trợ lý AI dùng chung toàn website kèm tóm tắt ngữ cảnh", "ACTIVE", "Source Control (PromptBuilder)")
     );
 
     private final UserRepository userRepo;
@@ -65,6 +68,7 @@ public class AdminManagementService {
     private final AdminAuditLogRepository auditRepo;
     private final SystemRuntimeConfigRepository configRepo;
     private final AiProperties aiProps;
+    private final AiCostGuardService aiCostGuard;
 
     public AdminManagementService(
         UserRepository userRepo,
@@ -79,7 +83,8 @@ public class AdminManagementService {
         CommunityPostReportRepository reportRepo,
         AdminAuditLogRepository auditRepo,
         SystemRuntimeConfigRepository configRepo,
-        AiProperties aiProps
+        AiProperties aiProps,
+        AiCostGuardService aiCostGuard
     ) {
         this.userRepo = userRepo;
         this.tripRepo = tripRepo;
@@ -94,6 +99,7 @@ public class AdminManagementService {
         this.auditRepo = auditRepo;
         this.configRepo = configRepo;
         this.aiProps = aiProps;
+        this.aiCostGuard = aiCostGuard;
     }
 
     // ==================== T083: REAL ADMIN DASHBOARD ====================
@@ -516,9 +522,19 @@ public class AdminManagementService {
         Map<String, Long> byOp = logs.stream()
             .collect(Collectors.groupingBy(AiUsageLog::getOperationType, Collectors.counting()));
 
+        AiCostGuardService.LiveQuotaSnapshot live = aiCostGuard.getLiveQuotaSnapshot();
+        AdminAiFreeTierQuotaDto quotaDto = new AdminAiFreeTierQuotaDto(
+            live.provider(), live.model(), live.freeTierPriority(),
+            live.globalDailyLimit(), live.globalDailyUsed(), live.globalDailyRemaining(),
+            live.globalRpmLimit(), live.globalRpmUsed(), live.globalRpmRemaining(),
+            live.chatDailyLimitPerUser(), live.resetZone(), live.nextDailyResetAt(),
+            live.cooldownActive(), live.cooldownEndsAt(), live.privateCacheHits(), live.provider429Count()
+        );
+
         return new AdminAiUsageSummaryDto(
             total, ok, fail, errRate, inTok, outTok, inTok + outTok, avgLat, credits, cost, byOp,
-            "Chi phí ước tính dựa trên Token Usage ghi nhận nội bộ, không thay thế hóa đơn chính thức từ nhà cung cấp LLM."
+            "Thống kê request, token và hạn mức Free Tier ước tính dựa trên bộ đếm nội bộ (đồng bộ mốc reset Google Pacific Time).",
+            quotaDto
         );
     }
 

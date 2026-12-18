@@ -18,9 +18,9 @@ import AiQuestionnaire from './AiQuestionnaire';
 import AiResultsView from './AiResultsView';
 import AiItineraryView from './AiItineraryView';
 import AiFeedbackBox from './AiFeedbackBox';
-import TripMateChat from './TripMateChat';
 import { getTravelPreferences } from '@/services/ai-phase05.service';
 import { useAuth } from '@/context/AuthContext';
+import { useGlobalAiAssistant } from '@/context/GlobalAiAssistantContext';
 
 const DRAFT_PREFIX = 'tripmate_ai_draft_u_';
 
@@ -159,9 +159,16 @@ export default function AiPlannerApp() {
   const [phaseIdx, setPhaseIdx] = useState(0);
   const [selectingId, setSelectingId] = useState('');
   const [restoringOptionId, setRestoringOptionId] = useState('');
-  const [chatOpen, setChatOpen] = useState(false);
-  const [chatScope, setChatScope] = useState('all');
   const [error, setError] = useState('');
+  const {
+    open: globalChatOpen,
+    activeMode: globalChatMode,
+    plannerScope,
+    registerPlannerContext,
+    unregisterPlannerContext,
+    openPlannerChat,
+    closeChat: closeGlobalChat,
+  } = useGlobalAiAssistant();
   const [lastFailedAction, setLastFailedAction] = useState(null);
 
   const loadMetadata = useCallback(async () => {
@@ -266,8 +273,7 @@ export default function AiPlannerApp() {
         idempotencyKey,
       });
       setGeneration(result);
-      setChatOpen(false);
-      setChatScope('all');
+      closeGlobalChat();
       setMode('results');
       router.replace(`/ai-planner?generationId=${encodeURIComponent(result.generationId)}`);
       loadMetadata();
@@ -368,12 +374,12 @@ export default function AiPlannerApp() {
     }
   }
 
-  function handleGenerationUpdatedFromChat(updated) {
+  const handleGenerationUpdatedFromChat = useCallback(updated => {
     setGeneration(updated);
     setHistory(prev => prev.map(item => (item.generationId === updated.generationId ? updated : item)));
-  }
+  }, []);
 
-  async function handleReloadGenerationFromChat() {
+  const handleReloadGenerationFromChat = useCallback(async () => {
     if (!generation) return;
     try {
       const fresh = await getAiGeneration(generation.generationId);
@@ -384,7 +390,30 @@ export default function AiPlannerApp() {
     } catch (e) {
       setError(errorText(e));
     }
-  }
+  }, [generation]);
+
+  // Register active 3-option generation with the single site-wide GlobalAiAssistantProvider
+  useEffect(() => {
+    if (mode === 'results' && generation) {
+      registerPlannerContext({
+        generation,
+        onGenerationUpdated: handleGenerationUpdatedFromChat,
+        onReloadGeneration: handleReloadGenerationFromChat,
+        onQuotaChanged: loadMetadata,
+      });
+      return () => unregisterPlannerContext(generation.generationId);
+    }
+    unregisterPlannerContext();
+    return undefined;
+  }, [
+    mode,
+    generation,
+    registerPlannerContext,
+    unregisterPlannerContext,
+    handleGenerationUpdatedFromChat,
+    handleReloadGenerationFromChat,
+    loadMetadata,
+  ]);
 
   return (
     <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 flex flex-col gap-6 tm-fade-in">
@@ -659,50 +688,19 @@ export default function AiPlannerApp() {
               ) || null
             }
             quota={quota}
-            chatOpen={chatOpen}
-            chatScope={chatScope}
-            onAskAiOption={optionId => {
-              setChatScope(optionId);
-              setChatOpen(true);
-            }}
-            onAskAiAlternative={() => {
-              setChatScope('all');
-              setChatOpen(true);
-            }}
+            chatOpen={globalChatOpen && globalChatMode === 'planner'}
+            chatScope={plannerScope}
+            onAskAiOption={optionId => openPlannerChat(optionId)}
+            onAskAiAlternative={() => openPlannerChat('all')}
             onRestoreOriginalOption={handleRestoreOriginalOption}
             restoringOptionId={restoringOptionId}
             onEditPreferences={() => {
-              setChatOpen(false);
+              closeGlobalChat();
               setMode('questionnaire');
               router.replace('/ai-planner');
             }}
           />
           <AiFeedbackBox generationId={generation.generationId} />
-
-          {/* Floating "Hỏi TripMate" trigger inside AI Planner results (non-overlapping on mobile/desktop) */}
-          {!chatOpen && (
-            <button
-              type="button"
-              onClick={() => setChatOpen(true)}
-              aria-label="Mở trợ lý Hỏi TripMate"
-              className="fixed bottom-20 md:bottom-6 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white font-label text-xs sm:text-sm font-bold shadow-[0_12px_28px_-8px_rgba(16,61,53,0.55)] border border-white/15 transition-all"
-            >
-              <span className="material-symbols-outlined text-[19px] text-[#E5C992]" aria-hidden="true">auto_awesome</span>
-              <span>Hỏi TripMate</span>
-            </button>
-          )}
-
-          <TripMateChat
-            key={`${user?.id || 'anon'}:${generation.generationId}`}
-            open={chatOpen}
-            onClose={() => setChatOpen(false)}
-            scope={chatScope}
-            onScopeChange={setChatScope}
-            generation={generation}
-            onGenerationUpdated={handleGenerationUpdatedFromChat}
-            onReloadGeneration={handleReloadGenerationFromChat}
-            onQuotaChanged={loadMetadata}
-          />
         </>
       )}
 
@@ -820,8 +818,7 @@ export default function AiPlannerApp() {
                   type="button"
                   onClick={() => {
                     setGeneration(item);
-                    setChatOpen(false);
-                    setChatScope('all');
+                    closeGlobalChat();
                     setMode('results');
                     router.replace(`/ai-planner?generationId=${encodeURIComponent(item.generationId)}`);
                   }}

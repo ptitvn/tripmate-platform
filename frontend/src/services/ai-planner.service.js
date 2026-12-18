@@ -215,3 +215,80 @@ export async function restoreOriginalAiOption(generationId, optionId) {
   );
   return res?.data ?? res;
 }
+
+// ---- Phase 10: Global AI Assistant (Cross-Site Unified Chat) ----
+
+export async function getPublicAssistantGuide() {
+  const res = await api('/ai/assistant/public-guide');
+  return res?.data ?? res;
+}
+
+export async function askPublicAssistantGuide(payload) {
+  const res = await api('/ai/assistant/public-guide/ask', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return res?.data ?? res;
+}
+
+export async function loadGlobalAssistantWorkspace() {
+  const res = await api('/ai/assistant/conversations');
+  return res?.data ?? res;
+}
+
+export async function createGlobalAssistantConversation(payload = {}) {
+  const res = await api('/ai/assistant/conversations', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return res?.data ?? res;
+}
+
+export async function getGlobalAssistantConversation(conversationId) {
+  const res = await api(`/ai/assistant/conversations/${encodeURIComponent(conversationId)}`);
+  return res?.data ?? res;
+}
+
+export async function deleteGlobalAssistantConversation(conversationId) {
+  const res = await api(`/ai/assistant/conversations/${encodeURIComponent(conversationId)}`, {
+    method: 'DELETE',
+  });
+  return res?.data ?? res;
+}
+
+export async function sendGlobalAssistantMessage(payload) {
+  const res = await api('/ai/assistant/messages', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return res?.data ?? res;
+}
+
+export async function listAssistantContextTrips() {
+  const res = await api('/ai/assistant/context-trips');
+  return res?.data ?? [];
+}
+
+// ---- Phase 12: Confirmed AI Actions (Confirm / Cancel / Undo — 0 Gemini call, 0 Credit) ----
+
+export async function confirmAiActionProposal(proposalId, payload) {
+  const res = await api(`/ai/assistant/actions/${encodeURIComponent(proposalId)}/confirm`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return res?.data ?? res;
+}
+
+export async function cancelAiActionProposal(proposalId) {
+  const res = await api(`/ai/assistant/actions/${encodeURIComponent(proposalId)}/cancel`, {
+    method: 'POST',
+  });
+  return res?.data ?? res;
+}
+
+export async function undoAiActionProposal(proposalId) {
+  const res = await api(`/ai/assistant/actions/${encodeURIComponent(proposalId)}/undo`, {
+    method: 'POST',
+  });
+  return res?.data ?? res;
+}

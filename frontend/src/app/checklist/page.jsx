@@ -110,7 +110,18 @@ export default function ChecklistAndUtilitiesPage() {
       }
     }
     load();
-    return () => { active = false; };
+    const onTripChanged = ev => {
+      if (!active) return;
+      const changedId = ev?.detail?.tripId;
+      if (!changedId || String(changedId) === String(selectedTripId)) {
+        load();
+      }
+    };
+    window.addEventListener('tripmate:trip-data-changed', onTripChanged);
+    return () => {
+      active = false;
+      window.removeEventListener('tripmate:trip-data-changed', onTripChanged);
+    };
   }, [selectedTripId, includeSharedNotes]);
 
   async function handleAddItem(e) {

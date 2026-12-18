@@ -21,6 +21,8 @@ public class AiProperties {
     private volatile int maxOutputTokens;
     private volatile int dailyRequestLimit;
     private volatile int globalDailyLimit;
+    private volatile int globalRpmLimit;
+    private final String quotaResetZone;
     private final int defaultCredits;
     private volatile int maxTripDays;
     private volatile boolean chatEnabled;
@@ -36,12 +38,14 @@ public class AiProperties {
         @Value("${AI_TIMEOUT_SECONDS:55}") int timeoutSeconds,
         @Value("${AI_MAX_OUTPUT_TOKENS:6000}") int maxOutputTokens,
         @Value("${AI_DAILY_REQUEST_LIMIT:10}") int dailyRequestLimit,
-        @Value("${AI_GLOBAL_DAILY_LIMIT:200}") int globalDailyLimit,
+        @Value("${AI_GLOBAL_DAILY_LIMIT:450}") int globalDailyLimit,
+        @Value("${AI_GLOBAL_RPM_LIMIT:12}") int globalRpmLimit,
+        @Value("${AI_QUOTA_RESET_ZONE:America/Los_Angeles}") String quotaResetZone,
         @Value("${AI_DEFAULT_CREDITS:10}") int defaultCredits,
         @Value("${AI_MAX_TRIP_DAYS:14}") int maxTripDays,
         @Value("${AI_CHAT_ENABLED:true}") boolean chatEnabled,
         @Value("${AI_CHAT_CREDIT_COST:0}") int chatCreditCost,
-        @Value("${AI_CHAT_DAILY_LIMIT:25}") int chatDailyLimit
+        @Value("${AI_CHAT_DAILY_LIMIT:10}") int chatDailyLimit
     ) {
         this.provider = provider;
         this.apiKey = apiKey;
@@ -52,6 +56,8 @@ public class AiProperties {
         this.maxOutputTokens = Math.max(1024, Math.min(maxOutputTokens, 8192));
         this.dailyRequestLimit = Math.max(1, dailyRequestLimit);
         this.globalDailyLimit = Math.max(1, globalDailyLimit);
+        this.globalRpmLimit = Math.max(1, Math.min(globalRpmLimit, 60));
+        this.quotaResetZone = (quotaResetZone == null || quotaResetZone.isBlank()) ? "America/Los_Angeles" : quotaResetZone.strip();
         this.defaultCredits = Math.max(1, defaultCredits);
         this.maxTripDays = Math.max(1, Math.min(maxTripDays, 30));
         this.chatEnabled = chatEnabled;
@@ -118,6 +124,8 @@ public class AiProperties {
     public int getMaxOutputTokens() { return maxOutputTokens; }
     public int getDailyRequestLimit() { return dailyRequestLimit; }
     public int getGlobalDailyLimit() { return globalDailyLimit; }
+    public int getGlobalRpmLimit() { return globalRpmLimit; }
+    public String getQuotaResetZone() { return quotaResetZone; }
     public int getDefaultCredits() { return defaultCredits; }
     public int getMaxTripDays() { return maxTripDays; }
     public boolean isChatEnabled() { return chatEnabled; }
@@ -136,6 +144,9 @@ public class AiProperties {
     }
     public void setGlobalDailyLimitRuntime(int globalDailyLimit) {
         this.globalDailyLimit = Math.max(1, Math.min(globalDailyLimit, 50_000));
+    }
+    public void setGlobalRpmLimitRuntime(int globalRpmLimit) {
+        this.globalRpmLimit = Math.max(1, Math.min(globalRpmLimit, 60));
     }
     public void setMaxTripDaysRuntime(int maxTripDays) {
         this.maxTripDays = Math.max(1, Math.min(maxTripDays, 30));

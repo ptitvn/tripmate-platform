@@ -7,6 +7,7 @@ import org.springframework.boot.json.JsonParserFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import vn.tripmate.ai.config.AiProperties;
+import vn.tripmate.ai.service.AiCostGuardService;
 import vn.tripmate.exception.BusinessException;
 
 import java.io.IOException;
@@ -25,9 +26,11 @@ public class HttpLlmClient implements LlmClient {
     private static final int MAX_ATTEMPTS = 2; // 1 initial attempt + at most 1 bounded retry on transient 5xx/timeout
 
     private final AiProperties props;
+    private final AiCostGuardService costGuard;
 
-    public HttpLlmClient(AiProperties props) {
+    public HttpLlmClient(AiProperties props, AiCostGuardService costGuard) {
         this.props = props;
+        this.costGuard = costGuard;
     }
 
     @Override
@@ -51,17 +54,17 @@ public class HttpLlmClient implements LlmClient {
 
         String providerNorm = provider == null ? "gemini" : provider.trim().toLowerCase();
         boolean isVertexProvider = "vertex".equals(providerNorm) || "vertex-ai".equals(providerNorm);
-        boolean isGeminiDeveloper = "gemini".equals(providerNorm) || "gemini-developer".equals(providerNorm) || "google".equals(providerNorm);
+        boolean isGeminiDeveloper = !isVertexProvider && ("gemini".equals(providerNorm) || "gemini-developer".equals(providerNorm) || "google".equals(providerNorm) || providerNorm.isBlank());
         boolean nativeGemini = isGeminiDeveloper || isVertexProvider
             || (url != null && (url.contains("generativelanguage.googleapis.com") || url.contains("aiplatform.googleapis.com") || url.contains(":generateContent")));
 
+        // Ưu tiên Gemini Developer API Free Tier; không tự động chuyển sang dịch vụ trả phí
         if (url == null || url.isBlank()) {
             if (isVertexProvider) {
                 url = "https://aiplatform.googleapis.com/v1/publishers/google/models/" + model + ":generateContent";
-            } else if (isGeminiDeveloper) {
-                url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
             } else {
-                url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+                url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
+                nativeGemini = true;
             }
         }
 
@@ -82,6 +85,8 @@ public class HttpLlmClient implements LlmClient {
 
         long startMs = System.currentTimeMillis();
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+            // Đếm mọi lượt gọi thực tế (kể cả retry) vào hạn mức 450/ngày và 12/phút
+            costGuard.acquireUpstreamAttemptOrThrow();
             try {
                 HttpRequest.Builder reqBuilder = HttpRequest.newBuilder(endpoint)
                     .timeout(Duration.ofSeconds(props.getTimeoutSeconds()))
@@ -100,11 +105,14 @@ public class HttpLlmClient implements LlmClient {
                 long latencyMs = System.currentTimeMillis() - startMs;
                 int status = res.statusCode();
 
+                // Tuyệt đối không retry liên tục khi gặp HTTP 429 — kích hoạt cooldown ngay lập tức
                 if (status == 429) {
+                    Integer retryAfter = parseRetryAfterSeconds(res.headers().firstValue("Retry-After").orElse(null));
+                    costGuard.recordProvider429(retryAfter);
                     throw new BusinessException(
                         HttpStatus.TOO_MANY_REQUESTS,
                         "AI_PROVIDER_RATE_LIMIT",
-                        "Nhà cung cấp AI đang quá tải hoặc vượt giới hạn tốc độ. Vui lòng thử lại sau ít phút."
+                        "Hệ thống AI tạm thời vượt giới hạn tốc độ của gói miễn phí. Vui lòng thử lại sau khoảng 1 phút; các chức năng quản lý chuyến đi, bản đồ và lịch trình đã lưu vẫn hoạt động bình thường."
                     );
                 }
 
@@ -215,6 +223,15 @@ public class HttpLlmClient implements LlmClient {
         }
 
         return new LlmCompletionResult(content.strip(), provider, model, inputTokens, outputTokens, latencyMs);
+    }
+
+    private static Integer parseRetryAfterSeconds(String headerVal) {
+        if (headerVal == null || headerVal.isBlank()) return null;
+        try {
+            return Integer.parseInt(headerVal.trim());
+        } catch (NumberFormatException ex) {
+            return null;
+        }
     }
 
     private static Integer toInt(Object val) {
