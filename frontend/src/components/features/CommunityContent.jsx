@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import TravelImage from '@/components/ui/TravelImage';
 import { apiClient } from '@/lib/api-client';
 import { utilitiesService } from '@/services/utilities.service';
 import { formatVnd } from '@/services/finance.service';
@@ -138,26 +139,33 @@ export default function CommunityContent({ inWorkspace = false } = {}) {
 
   return (
     <>
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-border pb-4">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 lg:py-8 space-y-6 tm-tab-panel">
+        <div className="rounded-[24px] bg-[#103D35] text-white p-6 sm:p-8 shadow-[0_14px_38px_-16px_rgba(16,61,53,0.4)] flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">Cộng đồng TripMate AI</p>
-            <h1 className="text-2xl font-bold text-on-surface mt-1">Chia sẻ lịch trình du lịch</h1>
-            <p className="text-sm text-on-surface-muted mt-1">
-              Tham khảo các lịch trình công khai đã lọc dữ liệu riêng tư và sao chép miễn phí (0 AI Credit).
+            <p className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#E5C992]">
+              Cộng đồng TripMate AI • Chia sẻ lịch trình thực tế
+            </p>
+            <h1 className="font-headline text-2xl sm:text-3xl font-extrabold text-white mt-1">
+              Khám phá lịch trình từ cộng đồng
+            </h1>
+            <p className="text-xs sm:text-sm text-white/80 mt-1 max-w-2xl">
+              Tham khảo các lịch trình công khai đã lọc hoàn toàn dữ liệu riêng tư và sao chép miễn phí (0 AI Credit).
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             {myTrips.length > 0 && (
               <button
                 type="button"
                 onClick={() => setShowPublish((v) => !v)}
-                className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-on-primary"
+                className="rounded-full bg-white text-[#103D35] hover:bg-[#DCEDE5] px-4 py-2.5 text-xs font-label font-bold transition-colors"
               >
                 {showPublish ? 'Đóng form' : '+ Chia sẻ chuyến đi'}
               </button>
             )}
-            <Link href="/ai-planner" className="rounded-lg border border-border px-4 py-2 text-xs font-semibold text-on-surface">
+            <Link
+              href={inWorkspace ? '/app/ai-planner' : '/ai-planner'}
+              className="rounded-full bg-[#087F73] hover:bg-[#06665D] px-5 py-2.5 text-xs font-label font-semibold text-white transition-colors"
+            >
               Tạo lịch trình AI
             </Link>
           </div>
@@ -249,32 +257,49 @@ export default function CommunityContent({ inWorkspace = false } = {}) {
                 Chưa có bài chia sẻ lịch trình nào phù hợp.
               </div>
             ) : (
-              posts.map((p) => (
-                <div key={p.id} className="rounded-2xl border border-border bg-surface p-4 flex flex-col justify-between gap-3">
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 text-[11px]">
-                      <span className="font-semibold text-primary">{p.destination}</span>
+              posts.map((p, idx) => (
+                <article
+                  key={p.id}
+                  className="group rounded-[22px] border border-[#E2E8F0] bg-white overflow-hidden shadow-xs hover:border-[#087F73]/60 tm-card-hover flex flex-col justify-between"
+                >
+                  <div>
+                    <TravelImage
+                      destination={p.destination}
+                      province={p.destination}
+                      name={p.title}
+                      allowRegionalFallback
+                      variantIndex={idx}
+                      aspectClass="aspect-[16/9]"
+                    >
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#103D35]/75 via-transparent to-black/15" />
+                      <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-white/95 text-[#103D35] text-[11px] font-label font-bold">
+                        {p.destination}
+                      </span>
                       {p.aiAssisted && (
-                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700 font-medium">
+                        <span className="absolute top-3 right-3 rounded-full bg-[#103D35]/85 backdrop-blur-sm px-2.5 py-0.5 text-[10px] text-[#E5C992] font-label font-semibold">
                           Hỗ trợ bởi AI
                         </span>
                       )}
+                    </TravelImage>
+                    <div className="p-4 space-y-1.5">
+                      <h3 className="font-headline text-base font-bold text-[#142D29] group-hover:text-[#087F73] transition-colors">
+                        {p.title}
+                      </h3>
+                      {p.description && <p className="text-xs text-[#64748B] line-clamp-2">{p.description}</p>}
+                      <p className="text-[11px] text-[#64748B] tm-num">
+                        Bởi <strong className="text-[#142D29]">{p.authorName}</strong> · {p.durationDays} ngày · {p.activityCount} hoạt động
+                      </p>
                     </div>
-                    <h3 className="text-sm font-bold text-on-surface">{p.title}</h3>
-                    {p.description && <p className="text-xs text-on-surface-muted line-clamp-2">{p.description}</p>}
-                    <p className="text-[11px] text-on-surface-muted">
-                      Bởi {p.authorName} · {p.durationDays} ngày · {p.activityCount} hoạt động
-                    </p>
                   </div>
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-border text-xs">
-                    <button type="button" onClick={() => handleOpenDetail(p.id)} className="font-semibold text-primary hover:underline">
-                      Xem lịch trình
+                  <div className="px-4 pb-4 pt-2.5 border-t border-[#E2E8F0] flex items-center justify-between gap-2 text-xs">
+                    <button type="button" onClick={() => handleOpenDetail(p.id)} className="font-label font-semibold text-[#087F73] hover:underline">
+                      Xem lịch trình →
                     </button>
-                    <button type="button" onClick={() => handleToggleSave(p)} className="text-on-surface-muted hover:text-on-surface">
-                      {p.savedByMe ? 'Đã lưu' : 'Lưu bài'}
+                    <button type="button" onClick={() => handleToggleSave(p)} className="font-label font-semibold text-[#64748B] hover:text-[#142D29]">
+                      {p.savedByMe ? '♥ Đã lưu' : '♡ Lưu bài'}
                     </button>
                   </div>
-                </div>
+                </article>
               ))
             )}
           </div>

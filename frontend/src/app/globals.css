@@ -125,17 +125,36 @@ body {
   animation: tmShimmer 1.6s linear infinite;
 }
 
+@keyframes tmHeroScale {
+  from { transform: scale(1.06); }
+  to { transform: scale(1); }
+}
+
+.tm-hero-zoom {
+  animation: tmHeroScale 1400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tm-editorial-img {
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.group:hover .tm-editorial-img {
+  transform: scale(1.05);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tm-fade-in,
   .tm-slide-up,
   .tm-tab-panel,
-  .tm-shimmer {
+  .tm-shimmer,
+  .tm-hero-zoom {
     animation: none !important;
   }
-  .tm-card-hover {
+  .tm-card-hover,
+  .tm-editorial-img {
     transition: none !important;
   }
-  .tm-card-hover:hover {
+  .tm-card-hover:hover,
+  .group:hover .tm-editorial-img {
     transform: none !important;
   }
 }

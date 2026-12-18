@@ -138,15 +138,18 @@ export default function SettingsContent() {
   }
 
   return (
-    <main className="flex-1 w-full max-w-[960px] mx-auto px-gutter-md lg:px-gutter-lg py-gutter-lg flex flex-col gap-6 tm-fade-in">
-      <section className="rounded-xl border border-border bg-surface p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <main className="flex-1 w-full max-w-[1000px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6 tm-tab-panel">
+      <section className="rounded-[24px] bg-[#103D35] text-white p-6 sm:p-8 shadow-[0_14px_38px_-16px_rgba(16,61,53,0.4)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="font-headline text-headline-sm text-on-surface">Cài đặt tài khoản</h1>
-          <p className="text-xs text-on-surface-muted mt-0.5">
-            Đang đăng nhập: <strong className="text-on-surface">{profile.name || user?.name}</strong> ({profile.email || user?.email})
+          <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#E5C992]">
+            Thiết lập cá nhân &amp; Bảo mật
+          </span>
+          <h1 className="font-headline text-2xl sm:text-3xl font-extrabold text-white mt-1">Cài đặt tài khoản</h1>
+          <p className="text-xs text-white/80 mt-1">
+            Đang đăng nhập: <strong className="text-white">{profile.name || user?.name}</strong> ({profile.email || user?.email})
           </p>
         </div>
-        <div className="inline-flex rounded-lg border border-border bg-background p-1 text-xs">
+        <div className="inline-flex flex-wrap rounded-full bg-white/15 border border-white/20 p-1 text-xs">
           {[
             ['account', 'Tài khoản'],
             ['security', 'Bảo mật'],
@@ -160,8 +163,8 @@ export default function SettingsContent() {
                 setError('');
                 setNotice('');
               }}
-              className={`px-3 py-1.5 rounded-md font-label transition-colors ${
-                tab === id ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-muted hover:text-on-surface'
+              className={`px-4 py-1.5 rounded-full font-label font-semibold transition-all ${
+                tab === id ? 'bg-white text-[#103D35] shadow-xs' : 'text-white/85 hover:text-white'
               }`}
             >
               {label}
@@ -340,18 +343,48 @@ export default function SettingsContent() {
                 </div>
               </form>
 
-              <section className="rounded-xl border border-border bg-surface p-6 shadow-sm flex items-center justify-between gap-3 text-xs">
+              {/* Danger Zone (UI-804) */}
+              <section className="rounded-[22px] border border-red-200 bg-red-50/40 p-6 flex flex-col gap-4 text-xs">
                 <div>
-                  <strong className="text-sm text-error">Đăng xuất phiên hiện tại</strong>
-                  <p className="text-on-surface-muted mt-0.5">Hủy phiên làm việc (`JSESSIONID`) trên trình duyệt này.</p>
+                  <span className="text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-red-700">
+                    Danger Zone
+                  </span>
+                  <h3 className="font-headline text-base font-bold text-red-900 mt-0.5">Thao tác phiên &amp; Tài khoản</h3>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="px-4 py-2 rounded-lg border border-error text-error font-label font-semibold hover:bg-error-container/40"
-                >
-                  Đăng xuất
-                </button>
+
+                <div className="rounded-xl border border-red-200 bg-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <strong className="text-sm text-[#142D29]">Đăng xuất phiên hiện tại</strong>
+                    <p className="text-[#64748B] mt-0.5">Kết thúc phiên đăng nhập trên trình duyệt này.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (window.confirm('Bạn có chắc chắn muốn đăng xuất khỏi TripMate trên trình duyệt này?')) {
+                        handleLogout();
+                      }
+                    }}
+                    className="px-4 py-2 rounded-full border border-red-300 text-red-700 font-label font-semibold hover:bg-red-50 shrink-0"
+                  >
+                    Đăng xuất
+                  </button>
+                </div>
+
+                <div className="rounded-xl border border-red-200 bg-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <strong className="text-sm text-[#142D29]">Yêu cầu xóa tài khoản</strong>
+                    <p className="text-[#64748B] mt-0.5">
+                      Tính năng tự xóa tài khoản hiện chưa khả dụng nhằm bảo vệ tính toàn vẹn dữ liệu công nợ nhóm và các chuyến đi cộng tác.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled
+                    className="px-4 py-2 rounded-full border border-[#E2E8F0] bg-[#F8F7F3] text-[#64748B] cursor-not-allowed shrink-0"
+                  >
+                    Chưa khả dụng
+                  </button>
+                </div>
               </section>
             </div>
           )}

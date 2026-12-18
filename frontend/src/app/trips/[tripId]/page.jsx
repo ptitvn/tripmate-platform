@@ -5,6 +5,8 @@ import Link from 'next/link';
 import WorkspaceLayout from '@/components/layouts/WorkspaceLayout';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import TravelImage from '@/components/ui/TravelImage';
+import TripOverviewTab from '@/components/trips/TripOverviewTab';
+import TripNotesTasksTab from '@/components/trips/TripNotesTasksTab';
 import { errorText, mapSearchUrl, money, viDate } from '@/lib/api';
 import {
   addTripActivity,
@@ -26,33 +28,83 @@ import {
   updateTripActivity,
   updateTripMetadata,
 } from '@/services/trip-management.service';
+import { listTripAccommodations } from '@/services/explore.service';
+import { utilitiesService } from '@/services/utilities.service';
+
+const STATUS_LABELS = {
+  DRAFT: 'Bản nháp',
+  PLANNED: 'Sắp tới',
+  ONGOING: 'Đang thực hiện',
+  COMPLETED: 'Đã hoàn thành',
+  CANCELLED: 'Đã hủy',
+  ARCHIVED: 'Đã lưu trữ',
+};
+
+const ROLE_LABELS = {
+  OWNER: 'Chủ sở hữu',
+  EDITOR: 'Người chỉnh sửa',
+  VIEWER: 'Người xem',
+};
+
+function initialsOf(name = '') {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'TM';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
 
 function TripWorkspaceContent({ tripId }) {
   const router = useRouter();
   const [data, setData] = useState(null);
-  const [tab, setTab] = useState('itinerary'); // itinerary | budget | members | share | settings
+  const [tab, setTab] = useState('overview'); // overview | itinerary | notes | members | budget | share | settings
   const [selectedDay, setSelectedDay] = useState(1);
   const [mobileView, setMobileView] = useState('timeline'); // timeline | map
   const [focusedPlace, setFocusedPlace] = useState('');
   const [collaborators, setCollaborators] = useState([]);
   const [invitations, setInvitations] = useState([]);
+  const [accommodations, setAccommodations] = useState([]);
+  const [checklist, setChecklist] = useState(null);
+  const [tasks, setTasks] = useState([]);
+  const [notes, setNotes] = useState([]);
   const [shareToken, setShareToken] = useState('');
+  const [copiedShare, setCopiedShare] = useState(false);
+  const [exportPreview, setExportPreview] = useState(null);
   const [lastInviteToken, setLastInviteToken] = useState('');
   const [aiSuggestions, setAiSuggestions] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [banner, setBanner] = useState('');
 
-  // Quick Add Activity Form
+  // Add / Edit Activity Form
   const [showAddAct, setShowAddAct] = useState(false);
-  const [actForm, setActForm] = useState({ title: '', placeName: '', startTime: '09:00', endTime: '10:30', category: 'Tham quan', estimatedCostVnd: 0, notes: '' });
+  const [editingActId, setEditingActId] = useState(null);
+  const [actForm, setActForm] = useState({
+    title: '',
+    placeName: '',
+    startTime: '09:00',
+    endTime: '10:30',
+    category: 'Tham quan',
+    estimatedCostVnd: 0,
+    notes: '',
+  });
 
-  // Invite Form
+  // Invite & Settings Forms
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState('EDITOR');
-
-  // Settings Form
   const [metaForm, setMetaForm] = useState({ title: '', description: '', plannedBudgetVnd: 0, status: 'PLANNED' });
+
+  const loadUtilities = useCallback(async () => {
+    const [accs, chk, tsk, nts] = await Promise.all([
+      listTripAccommodations(tripId).catch(() => []),
+      utilitiesService.getChecklist(tripId).then(r => r?.data ?? r).catch(() => null),
+      utilitiesService.listTasks(tripId).then(r => r?.data ?? r).catch(() => []),
+      utilitiesService.listNotes(tripId).then(r => r?.data ?? r).catch(() => []),
+    ]);
+    setAccommodations(Array.isArray(accs) ? accs : []);
+    setChecklist(chk);
+    setTasks(Array.isArray(tsk) ? tsk : []);
+    setNotes(Array.isArray(nts) ? nts : []);
+  }, [tripId]);
 
   const loadAll = useCallback(async () => {
     setError('');
@@ -65,64 +117,48 @@ function TripWorkspaceContent({ tripId }) {
         plannedBudgetVnd: view.trip.plannedBudgetVnd || 0,
         status: view.trip.status || 'PLANNED',
       });
-      const collabs = await listCollaborators(tripId);
+      const collabs = await listCollaborators(tripId).catch(() => []);
       setCollaborators(Array.isArray(collabs) ? collabs : []);
       if (view.trip.myRole === 'OWNER') {
-        const invs = await listInvitations(tripId);
+        const invs = await listInvitations(tripId).catch(() => []);
         setInvitations(Array.isArray(invs) ? invs : []);
       }
+      await loadUtilities();
     } catch (e) {
       setError(errorText(e));
     } finally {
       setLoading(false);
     }
-  }, [tripId]);
+  }, [tripId, loadUtilities]);
 
   useEffect(() => {
     let active = true;
-    getTripItinerary(tripId)
-      .then(async view => {
-        if (!active) return;
-        setData(view);
-        setMetaForm({
-          title: view.trip.title || '',
-          description: view.trip.description || '',
-          plannedBudgetVnd: view.trip.plannedBudgetVnd || 0,
-          status: view.trip.status || 'PLANNED',
-        });
-        const collabs = await listCollaborators(tripId).catch(() => []);
-        if (active) setCollaborators(Array.isArray(collabs) ? collabs : []);
-        if (view.trip.myRole === 'OWNER') {
-          const invs = await listInvitations(tripId).catch(() => []);
-          if (active) setInvitations(Array.isArray(invs) ? invs : []);
-        }
-      })
-      .catch(e => {
-        if (active) setError(errorText(e));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    const id = setTimeout(() => {
+      if (active) loadAll();
+    }, 0);
     return () => {
       active = false;
+      clearTimeout(id);
     };
-  }, [tripId]);
+  }, [loadAll]);
 
   if (loading) {
     return (
-      <main className="flex-1 w-full max-w-[1280px] mx-auto p-gutter-lg">
-        <div className="h-48 rounded-xl border border-border bg-surface animate-pulse" />
+      <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="h-56 rounded-[24px] border border-[#E2E8F0] bg-white animate-pulse" />
       </main>
     );
   }
 
   if (!data) {
     return (
-      <main className="flex-1 w-full max-w-[1280px] mx-auto p-gutter-lg flex flex-col gap-4">
-        <div role="alert" className="rounded-xl border border-error bg-error-container p-4 text-sm text-on-error-container">
+      <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-4">
+        <div role="alert" className="rounded-2xl border border-error bg-error-container p-5 text-sm text-on-error-container">
           {error || 'Không tìm thấy chuyến đi hoặc bạn không có quyền truy cập.'}
         </div>
-        <Link href="/trips" className="text-xs font-label text-primary hover:underline">← Quay lại Chuyến đi của tôi</Link>
+        <Link href="/app/trips" className="text-xs font-label font-semibold text-[#087F73] hover:underline">
+          ← Quay lại Chuyến đi của tôi
+        </Link>
       </main>
     );
   }
@@ -132,28 +168,62 @@ function TripWorkspaceContent({ tripId }) {
   const isOwner = trip.myRole === 'OWNER';
   const activeDay = days.find(d => d.dayNumber === selectedDay) || days[0];
 
-  async function handleAddActivity(e) {
+  async function handleSaveActivity(e) {
     e.preventDefault();
     setError('');
     try {
-      const updated = await addTripActivity(trip.id, activeDay.dayNumber, {
-        date: activeDay.date,
-        title: actForm.title.trim(),
-        placeName: actForm.placeName.trim(),
-        startTime: actForm.startTime,
-        endTime: actForm.endTime,
-        category: actForm.category,
-        estimatedCostVnd: Math.max(0, Number(actForm.estimatedCostVnd) || 0),
-        notes: actForm.notes.trim(),
-        expectedVersion: trip.version,
-      });
+      let updated;
+      if (editingActId) {
+        const existing = (activeDay.activities || []).find(a => a.id === editingActId);
+        updated = await updateTripActivity(trip.id, editingActId, {
+          date: existing?.date || activeDay.date,
+          title: actForm.title.trim(),
+          placeName: actForm.placeName.trim(),
+          startTime: actForm.startTime,
+          endTime: actForm.endTime || undefined,
+          category: actForm.category,
+          estimatedCostVnd: Math.max(0, Number(actForm.estimatedCostVnd) || 0),
+          notes: actForm.notes.trim(),
+          locked: existing?.locked || false,
+          status: existing?.status || 'PLANNED',
+          expectedVersion: trip.version,
+        });
+        setBanner('Đã cập nhật hoạt động.');
+      } else {
+        updated = await addTripActivity(trip.id, activeDay.dayNumber, {
+          date: activeDay.date,
+          title: actForm.title.trim(),
+          placeName: actForm.placeName.trim(),
+          startTime: actForm.startTime,
+          endTime: actForm.endTime,
+          category: actForm.category,
+          estimatedCostVnd: Math.max(0, Number(actForm.estimatedCostVnd) || 0),
+          notes: actForm.notes.trim(),
+          expectedVersion: trip.version,
+        });
+        setBanner('Đã thêm hoạt động mới vào chuyến đi.');
+      }
       setData(updated);
       setShowAddAct(false);
+      setEditingActId(null);
       setActForm({ title: '', placeName: '', startTime: '09:00', endTime: '10:30', category: 'Tham quan', estimatedCostVnd: 0, notes: '' });
-      setBanner('Đã thêm hoạt động mới vào chuyến đi.');
     } catch (err) {
       setError(errorText(err));
     }
+  }
+
+  function startEditActivity(act) {
+    setEditingActId(act.id);
+    setActForm({
+      title: act.title || '',
+      placeName: act.placeName || '',
+      startTime: act.startTime || '09:00',
+      endTime: act.endTime || '10:30',
+      category: act.category || 'Tham quan',
+      estimatedCostVnd: act.estimatedCostVnd || 0,
+      notes: act.notes || '',
+    });
+    setShowAddAct(true);
   }
 
   async function handleToggleDone(act) {
@@ -248,76 +318,148 @@ function TripWorkspaceContent({ tripId }) {
     }
   }
 
+  async function handleCopyShareUrl() {
+    if (!shareToken) return;
+    const fullUrl = `${window.location.origin}/share/${shareToken}`;
+    try {
+      await navigator.clipboard.writeText(fullUrl);
+      setCopiedShare(true);
+      setTimeout(() => setCopiedShare(false), 2500);
+    } catch {
+      setBanner(`Đường dẫn chia sẻ: ${fullUrl}`);
+    }
+  }
+
+  async function handleLoadExport() {
+    setError('');
+    try {
+      const res = await utilitiesService.getExportPreview(trip.id, true);
+      setExportPreview(res?.data ?? res);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+
   return (
-    <main className="flex-1 w-full max-w-[1280px] mx-auto px-gutter-md lg:px-gutter-lg py-gutter-lg flex flex-col gap-6">
-      {/* Wanderlog-inspired Trip Cover & Unified Header */}
-      <section className="rounded-2xl border border-border bg-surface overflow-hidden shadow-sm flex flex-col">
-        <div className="relative h-48 sm:h-56 w-full bg-on-background">
+    <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6 tm-tab-panel">
+      {/* Shared Trip Header (UI-603) */}
+      <section className="rounded-[24px] border border-[#E2E8F0] bg-white overflow-hidden shadow-[0_12px_36px_-16px_rgba(16,61,53,0.14)] flex flex-col">
+        <div className="relative h-52 sm:h-60 w-full bg-[#103D35]">
           <TravelImage
+            destination={trip.destination}
             province={trip.destination}
+            allowRegionalFallback
             alt={trip.title}
             priority
             hoverZoom={false}
-            aspectClass="h-48 sm:h-56 w-full"
+            aspectClass="h-52 sm:h-60 w-full"
           >
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/20" />
-            <div className="absolute inset-0 p-5 sm:p-6 flex flex-col justify-between text-white">
+            <div className="absolute inset-0 bg-gradient-to-t from-[#103D35]/95 via-[#103D35]/55 to-black/20" />
+            <div className="absolute inset-0 p-5 sm:p-7 flex flex-col justify-between text-white">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     href="/app/trips"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/35 backdrop-blur-md border border-white/20 text-xs font-label text-white hover:bg-black/50 transition-colors"
+                    className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-xs font-label font-semibold text-white hover:bg-white/25 transition-colors"
                   >
                     ← Chuyến đi của tôi
                   </Link>
-                  <span className="px-2.5 py-1 rounded-full bg-primary text-white text-[11px] font-label font-semibold">
-                    {trip.status}
+                  <span className="px-3 py-1 rounded-full bg-[#DCEDE5] text-[#103D35] text-[11px] font-label font-bold">
+                    {STATUS_LABELS[trip.status] || trip.status}
                   </span>
                   {trip.sourceType === 'AI_GENERATED' && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-[11px] font-label font-semibold">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-md text-[#E5C992] text-[11px] font-label font-semibold">
                       <span className="material-symbols-outlined text-[13px]" aria-hidden="true">auto_awesome</span>
-                      <span>Tạo bởi AI Planner</span>
+                      AI Planner
                     </span>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const copy = await duplicateTrip(trip.id);
-                    router.push(`/app/trips/${copy.id}`);
-                  }}
-                  className="px-3 py-1.5 rounded-lg bg-white/15 backdrop-blur-md border border-white/25 text-white text-xs font-label font-semibold hover:bg-white/25 transition-colors"
-                >
-                  Sao chép chuyến đi
-                </button>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {isOwner && (
+                    <button
+                      type="button"
+                      onClick={() => setTab('settings')}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white text-xs font-label font-semibold transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[14px]" aria-hidden="true">edit</span>
+                      <span>Chỉnh sửa</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setTab('share')}
+                    className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#087F73] hover:bg-[#06665D] text-white text-xs font-label font-semibold transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">share</span>
+                    <span>Chia sẻ</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const copy = await duplicateTrip(trip.id);
+                      router.push(`/app/trips/${copy.id}`);
+                    }}
+                    className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white text-xs font-label font-semibold transition-colors"
+                  >
+                    Sao chép
+                  </button>
+                </div>
               </div>
 
-              <div className="flex flex-col gap-1">
-                <h1 className="font-headline text-2xl sm:text-3xl font-bold text-white drop-shadow-sm">
-                  {trip.title}
-                </h1>
-                <p className="text-xs sm:text-sm text-white/90 flex flex-wrap items-center gap-x-3 gap-y-1 tm-num">
-                  <span className="inline-flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">location_on</span>
-                    {trip.destination}
-                  </span>
-                  <span>• {viDate(trip.startDate)} → {viDate(trip.endDate)} ({trip.durationDays} ngày)</span>
-                  <span>• {trip.travelerCount} người</span>
-                  <span>• Ngân sách <strong className="text-white">{money(trip.plannedBudgetVnd)}</strong></span>
-                </p>
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                <div>
+                  <h1 className="font-headline text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                    {trip.title}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-white/90 flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 tm-num">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[15px]" aria-hidden="true">location_on</span>
+                      {trip.destination}
+                    </span>
+                    <span>• {viDate(trip.startDate)} → {viDate(trip.endDate)} ({trip.durationDays} ngày)</span>
+                    <span>• Ngân sách <strong className="text-white">{money(trip.plannedBudgetVnd)}</strong></span>
+                  </p>
+                </div>
+
+                {/* Member Avatar Stack */}
+                {collaborators.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setTab('members')}
+                    className="flex items-center -space-x-2 shrink-0 self-start sm:self-end"
+                    title="Xem thành viên chuyến đi"
+                  >
+                    {collaborators.slice(0, 4).map(c => (
+                      <span
+                        key={c.userId}
+                        className="w-8 h-8 rounded-full bg-[#DCEDE5] text-[#103D35] border-2 border-[#103D35] text-[11px] font-bold flex items-center justify-center shadow-xs"
+                      >
+                        {initialsOf(c.fullName)}
+                      </span>
+                    ))}
+                    {collaborators.length > 4 && (
+                      <span className="w-8 h-8 rounded-full bg-[#087F73] text-white border-2 border-[#103D35] text-[11px] font-bold flex items-center justify-center tm-num">
+                        +{collaborators.length - 4}
+                      </span>
+                    )}
+                  </button>
+                )}
               </div>
             </div>
           </TravelImage>
         </div>
 
-        {/* Wanderlog-inspired Unified Tab Bar */}
-        <div className="px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 bg-surface border-t border-border">
-          <div className="flex flex-wrap gap-1.5" role="tablist">
+        {/* Scrollable Unified Tab Bar (UI-603 + UI-609) */}
+        <div className="px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 bg-white border-t border-[#E2E8F0]">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 tm-scroll-thin" role="tablist">
             {[
+              ['overview', 'Tổng quan', 'dashboard'],
               ['itinerary', 'Lịch trình & Bản đồ', 'route'],
-              ['budget', 'Ngân sách', 'account_balance_wallet'],
+              ['notes', `Ghi chú & Việc (${tasks.length})`, 'task_alt'],
               ['members', `Thành viên (${collaborators.length})`, 'group'],
-              ['share', 'Chia sẻ', 'share'],
+              ['budget', 'Ngân sách', 'account_balance_wallet'],
+              ['share', 'Chia sẻ & Xuất', 'share'],
               ...(isOwner ? [['settings', 'Cài đặt', 'settings']] : []),
             ].map(([key, label, icon]) => (
               <button
@@ -326,26 +468,26 @@ function TripWorkspaceContent({ tripId }) {
                 role="tab"
                 aria-selected={tab === key}
                 onClick={() => setTab(key)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-label font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-label font-semibold shrink-0 transition-all ${
                   tab === key
-                    ? 'bg-primary text-on-primary shadow-xs'
-                    : 'bg-background text-on-surface-muted hover:text-primary'
+                    ? 'bg-[#103D35] text-white shadow-xs'
+                    : 'bg-[#F8F7F3] text-[#64748B] hover:text-[#142D29]'
                 }`}
               >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">{icon}</span>
+                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">{icon}</span>
                 <span>{label}</span>
               </button>
             ))}
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <Link href="/app/stays" className="px-2.5 py-1.5 rounded-lg border border-border text-on-surface-muted hover:text-primary hover:border-primary font-label transition-colors">
+            <Link href="/app/stays" className="px-3 py-1.5 rounded-full border border-[#E2E8F0] text-[#64748B] hover:text-[#103D35] hover:border-[#087F73] font-label font-semibold transition-colors">
               Chỗ ở
             </Link>
-            <Link href="/app/split" className="px-2.5 py-1.5 rounded-lg border border-border text-on-surface-muted hover:text-primary hover:border-primary font-label transition-colors">
+            <Link href="/app/split" className="px-3 py-1.5 rounded-full border border-[#E2E8F0] text-[#64748B] hover:text-[#103D35] hover:border-[#087F73] font-label font-semibold transition-colors">
               Chia tiền
             </Link>
-            <Link href="/app/checklist" className="px-2.5 py-1.5 rounded-lg border border-border text-on-surface-muted hover:text-primary hover:border-primary font-label transition-colors">
+            <Link href="/app/checklist" className="px-3 py-1.5 rounded-full border border-[#E2E8F0] text-[#64748B] hover:text-[#103D35] hover:border-[#087F73] font-label font-semibold transition-colors">
               Checklist
             </Link>
           </div>
@@ -353,261 +495,328 @@ function TripWorkspaceContent({ tripId }) {
       </section>
 
       {banner && (
-        <div role="status" className="rounded-lg border border-success/40 bg-success-container px-4 py-2.5 text-xs text-on-success-container flex justify-between">
+        <div role="status" className="rounded-xl border border-[#087F73]/30 bg-[#DCEDE5]/60 px-4 py-3 text-xs text-[#103D35] font-medium flex justify-between">
           <span>{banner}</span>
           <button type="button" onClick={() => setBanner('')} className="font-bold">×</button>
         </div>
       )}
       {error && (
-        <div role="alert" className="rounded-lg border border-error bg-error-container px-4 py-2.5 text-xs text-on-error-container flex justify-between">
+        <div role="alert" className="rounded-xl border border-error bg-error-container px-4 py-3 text-xs text-on-error-container flex justify-between">
           <span>{error}</span>
           <button type="button" onClick={() => setError('')} className="font-bold">×</button>
         </div>
       )}
 
-      {/* TAB: ITINERARY (Wanderlog Split Timeline + Map) */}
+      {/* TAB: OVERVIEW (UI-604) */}
+      {tab === 'overview' && (
+        <TripOverviewTab
+          trip={trip}
+          days={days}
+          totalActivitiesCostVnd={data.totalActivitiesCostVnd}
+          remainingBudgetVnd={data.remainingBudgetVnd}
+          collaborators={collaborators}
+          accommodations={accommodations}
+          checklist={checklist}
+          tasks={tasks}
+          onSwitchTab={setTab}
+        />
+      )}
+
+      {/* TAB: ITINERARY & MAP (UI-605) */}
       {tab === 'itinerary' && activeDay && (() => {
         const mapQuery = focusedPlace || activeDay.activities?.[0]?.placeName || trip.destination || 'Việt Nam';
         const embedSrc = `https://maps.google.com/maps?q=${encodeURIComponent(mapQuery + ', ' + (trip.destination || 'Vietnam'))}&t=&z=13&ie=UTF8&iwloc=&output=embed`;
         return (
-        <section className="flex flex-col gap-4 tm-tab-panel">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-2">
-              {days.map(d => (
-                <button
-                  key={d.dayNumber}
-                  type="button"
-                  onClick={() => {
-                    setSelectedDay(d.dayNumber);
-                    setFocusedPlace('');
-                  }}
-                  className={`px-3.5 py-1.5 rounded-xl border text-xs font-label font-semibold transition-colors tm-num ${
-                    d.dayNumber === activeDay.dayNumber
-                      ? 'border-primary bg-primary text-on-primary shadow-xs'
-                      : 'border-border bg-surface text-on-surface hover:border-primary'
-                  }`}
-                >
-                  Ngày {d.dayNumber} ({viDate(d.date)})
-                </button>
-              ))}
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="inline-flex lg:hidden p-0.5 rounded-lg bg-surface border border-border text-xs">
-                <button
-                  type="button"
-                  onClick={() => setMobileView('timeline')}
-                  className={`px-2.5 py-1 rounded-md font-label ${mobileView === 'timeline' ? 'bg-primary text-white' : 'text-on-surface-muted'}`}
-                >
-                  Timeline
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMobileView('map')}
-                  className={`px-2.5 py-1 rounded-md font-label ${mobileView === 'map' ? 'bg-primary text-white' : 'text-on-surface-muted'}`}
-                >
-                  Bản đồ
-                </button>
-              </div>
-              {canEdit && (
-                <button
-                  type="button"
-                  onClick={() => setShowAddAct(v => !v)}
-                  className="px-3.5 py-2 rounded-xl bg-primary text-on-primary text-xs font-label font-semibold hover:bg-primary-hover transition-colors"
-                >
-                  + Thêm hoạt động
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <div className={`lg:col-span-7 flex flex-col gap-4 ${mobileView === 'map' ? 'hidden lg:flex' : 'flex'}`}>
-
-          {showAddAct && canEdit && (
-            <form onSubmit={handleAddActivity} className="rounded-xl border border-primary/40 bg-surface p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
-              <input required placeholder="Tên hoạt động *" value={actForm.title} onChange={e => setActForm(f => ({ ...f, title: e.target.value }))} className="rounded border border-border bg-background px-3 py-2" />
-              <input required placeholder="Địa điểm *" value={actForm.placeName} onChange={e => setActForm(f => ({ ...f, placeName: e.target.value }))} className="rounded border border-border bg-background px-3 py-2" />
-              <input type="time" value={actForm.startTime} onChange={e => setActForm(f => ({ ...f, startTime: e.target.value }))} className="rounded border border-border bg-background px-3 py-2 font-mono" />
-              <input type="time" value={actForm.endTime} onChange={e => setActForm(f => ({ ...f, endTime: e.target.value }))} className="rounded border border-border bg-background px-3 py-2 font-mono" />
-              <input type="number" min={0} step={10000} placeholder="Chi phí VND" value={actForm.estimatedCostVnd} onChange={e => setActForm(f => ({ ...f, estimatedCostVnd: e.target.value }))} className="rounded border border-border bg-background px-3 py-2 font-mono" />
-              <div className="flex items-center gap-2">
-                <button type="submit" className="px-4 py-2 rounded bg-primary text-on-primary font-semibold">Lưu</button>
-                <button type="button" onClick={() => setShowAddAct(false)} className="px-3 py-2 rounded border border-border">Hủy</button>
-              </div>
-            </form>
-          )}
-
-          {aiSuggestions && (
-            <div className="rounded-xl border-2 border-primary bg-secondary/40 p-4 flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <strong className="font-title text-sm text-primary">
-                  Đề xuất AI thay thế cho &ldquo;{aiSuggestions.activity.title}&rdquo; (Áp dụng: 0 Credit)
-                </strong>
-                <button type="button" onClick={() => setAiSuggestions(null)} className="text-xs font-bold">Đóng ×</button>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                {aiSuggestions.items.map(sug => (
-                  <div key={sug.suggestionId} className="rounded-lg border border-border bg-surface p-3 flex flex-col justify-between gap-2 text-xs">
-                    <div>
-                      <strong className="text-on-surface">{sug.activityName}</strong>
-                      <p className="text-on-surface-muted mt-0.5">{sug.placeName} • {money(sug.estimatedCost)}</p>
-                      <p className="text-on-surface mt-1">{sug.recommendationReason}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleApplyAiSuggestionToTrip(aiSuggestions.activity, sug)}
-                      className="px-3 py-1.5 rounded bg-primary text-on-primary font-label font-semibold"
-                    >
-                      Áp dụng vào chuyến đi
-                    </button>
-                  </div>
+          <section className="flex flex-col gap-4 tm-tab-panel">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-2">
+                {days.map(d => (
+                  <button
+                    key={d.dayNumber}
+                    type="button"
+                    onClick={() => {
+                      setSelectedDay(d.dayNumber);
+                      setFocusedPlace('');
+                    }}
+                    className={`px-4 py-2 rounded-full border text-xs font-label font-semibold transition-all tm-num ${
+                      d.dayNumber === activeDay.dayNumber
+                        ? 'border-[#103D35] bg-[#103D35] text-white shadow-xs'
+                        : 'border-[#E2E8F0] bg-white text-[#142D29] hover:border-[#087F73]'
+                    }`}
+                  >
+                    Ngày {d.dayNumber} ({viDate(d.date)})
+                  </button>
                 ))}
               </div>
+              <div className="flex items-center gap-2">
+                <div className="inline-flex lg:hidden p-0.5 rounded-full bg-[#F8F7F3] border border-[#E2E8F0] text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setMobileView('timeline')}
+                    className={`px-3 py-1 rounded-full font-label font-semibold ${mobileView === 'timeline' ? 'bg-[#103D35] text-white' : 'text-[#64748B]'}`}
+                  >
+                    Timeline
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMobileView('map')}
+                    className={`px-3 py-1 rounded-full font-label font-semibold ${mobileView === 'map' ? 'bg-[#103D35] text-white' : 'text-[#64748B]'}`}
+                  >
+                    Bản đồ
+                  </button>
+                </div>
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingActId(null);
+                      setActForm({ title: '', placeName: '', startTime: '09:00', endTime: '10:30', category: 'Tham quan', estimatedCostVnd: 0, notes: '' });
+                      setShowAddAct(v => !v);
+                    }}
+                    className="px-4 py-2 rounded-full bg-[#087F73] hover:bg-[#06665D] text-white text-xs font-label font-semibold transition-colors"
+                  >
+                    + Thêm hoạt động
+                  </button>
+                )}
+              </div>
             </div>
-          )}
 
-          <div className="flex flex-col gap-3">
-            {(activeDay.activities || []).length === 0 ? (
-              <p className="rounded-xl border border-dashed border-border bg-surface p-6 text-center text-xs text-on-surface-muted">
-                Chưa có hoạt động nào trong Ngày {activeDay.dayNumber}.
-              </p>
-            ) : (
-              activeDay.activities.map(act => (
-                <div key={act.id} className="rounded-xl border border-border bg-surface p-4 flex flex-col gap-2 shadow-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-primary bg-secondary px-2 py-0.5 rounded">
-                        {act.startTime}{act.endTime ? ` – ${act.endTime}` : ''}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full bg-background border border-border text-[11px]">{act.category}</span>
-                      {act.locked && <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px]">🔒 Khóa</span>}
-                      {act.status === 'DONE' && <span className="px-2 py-0.5 rounded-full bg-success-container text-success text-[10px]">✓ Đã hoàn thành</span>}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <div className={`lg:col-span-7 flex flex-col gap-4 ${mobileView === 'map' ? 'hidden lg:flex' : 'flex'}`}>
+                {showAddAct && canEdit && (
+                  <form onSubmit={handleSaveActivity} className="rounded-[20px] border-2 border-[#087F73]/40 bg-white p-5 flex flex-col gap-3 text-xs shadow-xs tm-tab-panel">
+                    <strong className="font-headline text-sm text-[#142D29]">
+                      {editingActId ? 'Chỉnh sửa hoạt động' : `Thêm hoạt động cho Ngày ${activeDay.dayNumber}`}
+                    </strong>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <input required placeholder="Tên hoạt động *" value={actForm.title} onChange={e => setActForm(f => ({ ...f, title: e.target.value }))} className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3 py-2 text-sm" />
+                      <input required placeholder="Địa điểm *" value={actForm.placeName} onChange={e => setActForm(f => ({ ...f, placeName: e.target.value }))} className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3 py-2 text-sm" />
+                      <input type="time" value={actForm.startTime} onChange={e => setActForm(f => ({ ...f, startTime: e.target.value }))} className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3 py-2 text-sm tm-num" />
+                      <input type="time" value={actForm.endTime} onChange={e => setActForm(f => ({ ...f, endTime: e.target.value }))} className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3 py-2 text-sm tm-num" />
+                      <input type="number" min={0} step={10000} placeholder="Chi phí dự kiến (VND)" value={actForm.estimatedCostVnd} onChange={e => setActForm(f => ({ ...f, estimatedCostVnd: e.target.value }))} className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3 py-2 text-sm tm-num" />
+                      <input placeholder="Ghi chú hoạt động (tùy chọn)" value={actForm.notes} onChange={e => setActForm(f => ({ ...f, notes: e.target.value }))} className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3 py-2 text-sm" />
                     </div>
-                    <span className="font-mono text-xs font-semibold text-on-surface">{money(act.estimatedCostVnd)}</span>
+                    <div className="flex items-center justify-end gap-2">
+                      <button type="button" onClick={() => { setShowAddAct(false); setEditingActId(null); }} className="px-4 py-2 rounded-full border border-[#E2E8F0] font-label font-semibold">
+                        Hủy
+                      </button>
+                      <button type="submit" className="px-5 py-2 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white font-label font-semibold">
+                        {editingActId ? 'Lưu cập nhật' : 'Lưu hoạt động'}
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {aiSuggestions && (
+                  <div className="rounded-[20px] border-2 border-[#087F73] bg-[#DCEDE5]/40 p-5 flex flex-col gap-3 tm-tab-panel">
+                    <div className="flex items-center justify-between">
+                      <strong className="font-headline text-sm text-[#103D35]">
+                        Đề xuất AI thay thế cho &ldquo;{aiSuggestions.activity.title}&rdquo; (Áp dụng: 0 Credit)
+                      </strong>
+                      <button type="button" onClick={() => setAiSuggestions(null)} className="text-xs font-bold">Đóng ×</button>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      {aiSuggestions.items.map(sug => (
+                        <div key={sug.suggestionId} className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 flex flex-col justify-between gap-2 text-xs">
+                          <div>
+                            <strong className="text-[#142D29]">{sug.activityName}</strong>
+                            <p className="text-[#64748B] mt-0.5 tm-num">{sug.placeName} • {money(sug.estimatedCost)}</p>
+                            <p className="text-[#142D29] mt-1">{sug.recommendationReason}</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleApplyAiSuggestionToTrip(aiSuggestions.activity, sug)}
+                            className="px-3 py-1.5 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white font-label font-semibold"
+                          >
+                            Áp dụng
+                          </button>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                    <button
-                      type="button"
-                      onClick={() => setFocusedPlace(act.placeName || act.title)}
-                      className="text-left group"
-                    >
-                      <h3 className={`font-headline font-bold text-base group-hover:text-primary transition-colors ${act.status === 'DONE' ? 'line-through text-on-surface-muted' : 'text-on-surface'}`}>
-                        {act.title}
-                      </h3>
-                      <p className="text-xs text-on-surface-muted flex items-center gap-1 mt-0.5">
-                        <span className="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">location_on</span>
-                        <span>{act.placeName}{act.notes ? ` • ${act.notes}` : ''}</span>
-                      </p>
-                    </button>
-                  {canEdit && (
-                    <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-border text-[11px]">
-                      <button type="button" onClick={() => handleToggleDone(act)} className="px-2.5 py-1 rounded border border-border bg-background">
-                        {act.status === 'DONE' ? 'Bỏ hoàn thành' : 'Đánh dấu xong'}
-                      </button>
-                      <button type="button" onClick={() => handleToggleLock(act)} className="px-2.5 py-1 rounded border border-border bg-background">
-                        {act.locked ? 'Mở khóa' : 'Khóa'}
-                      </button>
-                      <button type="button" disabled={act.locked} onClick={() => handleAiSuggest(act)} className="px-2.5 py-1 rounded border border-primary/40 bg-secondary/50 text-primary disabled:opacity-40">
-                        AI gợi ý thay thế (1 Cr)
-                      </button>
-                      <button type="button" disabled={act.locked} onClick={() => handleDeleteAct(act.id)} className="px-2.5 py-1 rounded border border-error/40 text-error disabled:opacity-40 ml-auto">
-                        Xóa
-                      </button>
-                    </div>
+                )}
+
+                <div className="flex flex-col gap-3">
+                  {(activeDay.activities || []).length === 0 ? (
+                    <p className="rounded-[20px] border border-dashed border-[#E2E8F0] bg-white p-8 text-center text-xs text-[#64748B]">
+                      Chưa có hoạt động nào trong Ngày {activeDay.dayNumber}.
+                    </p>
+                  ) : (
+                    activeDay.activities.map(act => (
+                      <div key={act.id} className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 sm:p-5 flex flex-col gap-2.5 shadow-xs hover:border-[#087F73]/50 transition-all">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="tm-num text-xs font-bold text-[#103D35] bg-[#DCEDE5] px-2.5 py-0.5 rounded-full">
+                              {act.startTime}{act.endTime ? ` – ${act.endTime}` : ''}
+                            </span>
+                            <span className="px-2.5 py-0.5 rounded-full bg-[#F8F7F3] border border-[#E2E8F0] text-[11px] text-[#64748B]">
+                              {act.category}
+                            </span>
+                            {act.locked && <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold">Khóa</span>}
+                            {act.status === 'DONE' && <span className="px-2 py-0.5 rounded-full bg-[#DCEDE5] text-[#087F73] text-[10px] font-semibold">✓ Đã xong</span>}
+                          </div>
+                          <span className="tm-num text-xs font-bold text-[#142D29]">{money(act.estimatedCostVnd)}</span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setFocusedPlace(act.placeName || act.title)}
+                          className="text-left group"
+                        >
+                          <h3 className={`font-headline font-bold text-base group-hover:text-[#087F73] transition-colors ${act.status === 'DONE' ? 'line-through text-[#64748B]' : 'text-[#142D29]'}`}>
+                            {act.title}
+                          </h3>
+                          <p className="text-xs text-[#64748B] flex items-center gap-1 mt-0.5">
+                            <span className="material-symbols-outlined text-[14px] text-[#087F73]" aria-hidden="true">location_on</span>
+                            <span>{act.placeName}{act.notes ? ` • ${act.notes}` : ''}</span>
+                          </p>
+                        </button>
+
+                        {canEdit && (
+                          <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-[#E2E8F0] text-[11px]">
+                            <button type="button" onClick={() => startEditActivity(act)} className="px-2.5 py-1 rounded-full border border-[#E2E8F0] bg-[#F8F7F3] hover:border-[#087F73] font-label font-semibold">
+                              Sửa
+                            </button>
+                            <button type="button" onClick={() => handleToggleDone(act)} className="px-2.5 py-1 rounded-full border border-[#E2E8F0] bg-[#F8F7F3] hover:border-[#087F73] font-label font-semibold">
+                              {act.status === 'DONE' ? 'Bỏ xong' : 'Xong'}
+                            </button>
+                            <button type="button" onClick={() => handleToggleLock(act)} className="px-2.5 py-1 rounded-full border border-[#E2E8F0] bg-[#F8F7F3] hover:border-[#087F73] font-label font-semibold">
+                              {act.locked ? 'Mở khóa' : 'Khóa'}
+                            </button>
+                            <button type="button" disabled={act.locked} onClick={() => handleAiSuggest(act)} className="px-2.5 py-1 rounded-full border border-[#087F73]/40 bg-[#DCEDE5]/50 text-[#103D35] font-label font-semibold disabled:opacity-40">
+                              AI thay thế (1 Cr)
+                            </button>
+                            <button type="button" disabled={act.locked} onClick={() => handleDeleteAct(act.id)} className="px-2.5 py-1 rounded-full border border-error/40 text-error font-label font-semibold disabled:opacity-40 ml-auto">
+                              Xóa
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))
                   )}
                 </div>
-              ))
-            )}
-          </div>
-            </div>
-
-            {/* Right Column: Sticky Live Map Panel (Wanderlog Split) */}
-            <aside className={`lg:col-span-5 lg:sticky lg:top-20 rounded-2xl border border-border bg-surface overflow-hidden shadow-xs flex flex-col ${mobileView === 'timeline' ? 'hidden lg:flex' : 'flex'}`}>
-              <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-[11px] font-label uppercase tracking-wider text-primary font-semibold">Bản đồ ngày {activeDay.dayNumber}</p>
-                  <p className="text-xs font-semibold text-on-surface truncate">{mapQuery}</p>
-                </div>
-                <a
-                  href={mapSearchUrl(`${mapQuery}, ${trip.destination || 'Việt Nam'}`)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border text-[11px] font-label text-primary hover:border-primary shrink-0"
-                >
-                  <span>Google Maps</span>
-                  <span className="material-symbols-outlined text-[13px]" aria-hidden="true">open_in_new</span>
-                </a>
               </div>
-              <iframe
-                title={`Bản đồ ${mapQuery}`}
-                src={embedSrc}
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                className="w-full h-[380px] lg:h-[460px] border-0 bg-background"
-              />
-              <p className="px-4 py-2 text-[11px] text-on-surface-muted bg-background/70 border-t border-border">
-                Nhấn vào từng hoạt động bên trái để định vị nhanh trên bản đồ.
-              </p>
-            </aside>
-          </div>
-        </section>
+
+              {/* Sticky Live Map Panel */}
+              <aside className={`lg:col-span-5 lg:sticky lg:top-20 rounded-[22px] border border-[#E2E8F0] bg-white overflow-hidden shadow-xs flex flex-col ${mobileView === 'timeline' ? 'hidden lg:flex' : 'flex'}`}>
+                <div className="px-4 py-3.5 border-b border-[#E2E8F0] bg-[#F8F7F3] flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-label uppercase tracking-wider text-[#087F73] font-semibold">
+                      Bản đồ ngày {activeDay.dayNumber}
+                    </p>
+                    <p className="text-xs font-bold text-[#142D29] truncate">{mapQuery}</p>
+                  </div>
+                  <a
+                    href={mapSearchUrl(`${mapQuery}, ${trip.destination || 'Việt Nam'}`)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#103D35] text-white text-[11px] font-label font-semibold shrink-0"
+                  >
+                    <span>Google Maps ↗</span>
+                  </a>
+                </div>
+                <iframe
+                  title={`Bản đồ ${mapQuery}`}
+                  src={embedSrc}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  className="w-full h-[380px] lg:h-[460px] border-0 bg-[#DCEDE5]/30"
+                />
+                <p className="px-4 py-2.5 text-[11px] text-[#64748B] bg-white border-t border-[#E2E8F0]">
+                  Nhấn vào từng hoạt động bên trái để cập nhật vị trí trên bản đồ.
+                </p>
+              </aside>
+            </div>
+          </section>
         );
       })()}
 
+      {/* TAB: NOTES & TASKS (UI-607) */}
+      {tab === 'notes' && (
+        <TripNotesTasksTab
+          tripId={trip.id}
+          canEdit={canEdit}
+          collaborators={collaborators}
+          tasks={tasks}
+          notes={notes}
+          onRefresh={loadUtilities}
+        />
+      )}
+
       {/* TAB: BUDGET */}
       {tab === 'budget' && (
-        <section className="rounded-2xl border border-border bg-surface p-6 shadow-xs flex flex-col gap-4 tm-tab-panel">
+        <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-xs flex flex-col gap-5 tm-tab-panel">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="rounded-xl bg-background border border-border p-4">
-              <span className="text-xs text-on-surface-muted">Ngân sách kế hoạch</span>
-              <p className="font-headline text-xl font-bold text-on-surface tm-num mt-1">{money(trip.plannedBudgetVnd)}</p>
+            <div className="rounded-2xl bg-[#F8F7F3] border border-[#E2E8F0] p-4">
+              <span className="text-xs text-[#64748B]">Ngân sách kế hoạch</span>
+              <p className="font-headline text-2xl font-extrabold text-[#142D29] tm-num mt-1">{money(trip.plannedBudgetVnd)}</p>
             </div>
-            <div className="rounded-xl bg-background border border-border p-4">
-              <span className="text-xs text-on-surface-muted">Tổng dự toán hoạt động</span>
-              <p className="font-headline text-xl font-bold text-primary tm-num mt-1">{money(data.totalActivitiesCostVnd)}</p>
+            <div className="rounded-2xl bg-[#F8F7F3] border border-[#E2E8F0] p-4">
+              <span className="text-xs text-[#64748B]">Tổng dự toán hoạt động</span>
+              <p className="font-headline text-2xl font-extrabold text-[#087F73] tm-num mt-1">{money(data.totalActivitiesCostVnd)}</p>
             </div>
-            <div className="rounded-xl bg-background border border-border p-4">
-              <span className="text-xs text-on-surface-muted">Còn lại dự kiến</span>
-              <p className={`font-headline text-xl font-bold tm-num mt-1 ${data.remainingBudgetVnd < 0 ? 'text-error' : 'text-success'}`}>
+            <div className="rounded-2xl bg-[#F8F7F3] border border-[#E2E8F0] p-4">
+              <span className="text-xs text-[#64748B]">Còn lại dự kiến</span>
+              <p className={`font-headline text-2xl font-extrabold tm-num mt-1 ${data.remainingBudgetVnd < 0 ? 'text-error' : 'text-[#087F73]'}`}>
                 {money(data.remainingBudgetVnd)}
               </p>
             </div>
           </div>
-          <div className="flex flex-col gap-2 text-xs">
-            {Object.entries(data.categoryBreakdown || {}).map(([cat, amt]) => (
-              <div key={cat} className="flex justify-between py-2 border-b border-border">
-                <span className="font-medium text-on-surface">{cat}</span>
-                <span className="font-headline font-bold tm-num">{money(amt)}</span>
-              </div>
-            ))}
+          <div className="flex flex-col gap-2.5 text-xs">
+            {Object.entries(data.categoryBreakdown || {}).map(([cat, amt]) => {
+              const pct = data.totalActivitiesCostVnd > 0 ? Math.round((amt * 100) / data.totalActivitiesCostVnd) : 0;
+              return (
+                <div key={cat} className="flex flex-col gap-1">
+                  <div className="flex justify-between">
+                    <span className="font-semibold text-[#142D29]">{cat}</span>
+                    <span className="font-bold tm-num text-[#142D29]">{money(amt)} ({pct}%)</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-[#F8F7F3] overflow-hidden">
+                    <div className="h-full rounded-full bg-[#087F73]" style={{ width: `${Math.min(100, pct)}%` }} />
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </section>
       )}
 
-      {/* TAB: MEMBERS & COLLABORATION */}
+      {/* TAB: MEMBERS & COLLABORATION (UI-606) */}
       {tab === 'members' && (
-        <section className="flex flex-col gap-4">
-          <div className="rounded-xl border border-border bg-surface p-gutter-lg shadow-sm flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-headline text-title-lg text-on-surface">Thành viên chuyến đi</h2>
+        <section className="flex flex-col gap-5 tm-tab-panel">
+          <div className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-xs flex flex-col gap-4">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
+              <div>
+                <span className="text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#C5A46D]">
+                  Phân quyền cộng tác
+                </span>
+                <h2 className="font-headline text-lg font-bold text-[#142D29]">Thành viên chuyến đi ({collaborators.length})</h2>
+              </div>
               {!isOwner && (
                 <button
                   type="button"
                   onClick={async () => {
                     await leaveTrip(trip.id);
-                    router.push('/trips');
+                    router.push('/app/trips');
                   }}
-                  className="px-3 py-1.5 rounded border border-error text-error text-xs font-label"
+                  className="px-4 py-2 rounded-full border border-error text-error text-xs font-label font-semibold"
                 >
                   Rời chuyến đi
                 </button>
               )}
             </div>
-            <div className="flex flex-col gap-2">
+
+            <div className="flex flex-col gap-2.5">
               {collaborators.map(c => (
-                <div key={c.userId} className="rounded-lg border border-border bg-background p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div>
-                    <strong className="text-on-surface">{c.fullName}</strong>
-                    <span className="ml-2 text-on-surface-muted">{c.email}</span>
+                <div key={c.userId} className="rounded-2xl border border-[#E2E8F0] bg-[#F8F7F3]/60 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center gap-3">
+                    <span className="w-10 h-10 rounded-full bg-[#103D35] text-white font-bold text-xs flex items-center justify-center shrink-0">
+                      {initialsOf(c.fullName)}
+                    </span>
+                    <div>
+                      <strong className="font-headline text-sm text-[#142D29] block">{c.fullName}</strong>
+                      {isOwner && c.email && <span className="text-[11px] text-[#64748B]">{c.email}</span>}
+                    </div>
                   </div>
                   <div className="flex items-center gap-2">
                     {isOwner && c.role !== 'OWNER' ? (
@@ -618,10 +827,10 @@ function TripWorkspaceContent({ tripId }) {
                             await updateCollaboratorRole(trip.id, c.id, e.target.value);
                             loadAll();
                           }}
-                          className="rounded border border-border bg-surface px-2 py-1"
+                          className="rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#142D29]"
                         >
-                          <option value="EDITOR">EDITOR</option>
-                          <option value="VIEWER">VIEWER</option>
+                          <option value="EDITOR">Người chỉnh sửa</option>
+                          <option value="VIEWER">Người xem</option>
                         </select>
                         <button
                           type="button"
@@ -629,13 +838,15 @@ function TripWorkspaceContent({ tripId }) {
                             await removeCollaborator(trip.id, c.id);
                             loadAll();
                           }}
-                          className="text-error hover:underline"
+                          className="px-3 py-1.5 rounded-full border border-error/40 text-error hover:bg-error-container font-label font-semibold"
                         >
                           Xóa
                         </button>
                       </>
                     ) : (
-                      <span className="px-2 py-0.5 rounded-full bg-secondary text-on-secondary font-mono">{c.role}</span>
+                      <span className="px-3 py-1 rounded-full bg-[#DCEDE5] text-[#103D35] font-label font-semibold">
+                        {ROLE_LABELS[c.role] || c.role}
+                      </span>
                     )}
                   </div>
                 </div>
@@ -644,8 +855,8 @@ function TripWorkspaceContent({ tripId }) {
           </div>
 
           {isOwner && (
-            <div className="rounded-xl border border-border bg-surface p-gutter-lg shadow-sm flex flex-col gap-3">
-              <h3 className="font-headline text-title-md text-on-surface">Mời thành viên mới (0 Credit)</h3>
+            <div className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-xs flex flex-col gap-4">
+              <h3 className="font-headline text-base font-bold text-[#142D29]">Mời thành viên mới (0 Credit)</h3>
               <form
                 onSubmit={async e => {
                   e.preventDefault();
@@ -658,34 +869,39 @@ function TripWorkspaceContent({ tripId }) {
                   setInviteEmail('');
                   loadAll();
                 }}
-                className="flex flex-wrap gap-2 text-xs"
+                className="flex flex-wrap gap-2.5 text-xs"
               >
                 <input
                   type="email"
                   value={inviteEmail}
                   onChange={e => setInviteEmail(e.target.value)}
-                  placeholder="Email người nhận (để trống nếu muốn mời bất kỳ ai có mã)"
-                  className="flex-1 min-w-[220px] rounded border border-border bg-background px-3 py-2"
+                  placeholder="Email người nhận (hoặc để trống để tạo mã mời chung)"
+                  className="flex-1 min-w-[220px] rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm"
                 />
-                <select value={inviteRole} onChange={e => setInviteRole(e.target.value)} className="rounded border border-border bg-background px-3 py-2">
-                  <option value="EDITOR">EDITOR (Được sửa lịch trình)</option>
-                  <option value="VIEWER">VIEWER (Chỉ xem)</option>
+                <select value={inviteRole} onChange={e => setInviteRole(e.target.value)} className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-xs font-semibold">
+                  <option value="EDITOR">Người chỉnh sửa</option>
+                  <option value="VIEWER">Người xem</option>
                 </select>
-                <button type="submit" className="px-4 py-2 rounded bg-primary text-on-primary font-semibold">Tạo mã mời</button>
+                <button type="submit" className="px-5 py-2.5 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white font-label font-semibold">
+                  Tạo mã mời
+                </button>
               </form>
 
               {lastInviteToken && (
-                <div className="rounded-lg border border-primary/40 bg-secondary/50 p-3 text-xs flex flex-col gap-1">
-                  <strong className="text-primary">Mã lời mời (chỉ hiển thị 1 lần):</strong>
-                  <code className="font-mono break-all bg-surface p-2 rounded border border-border">{lastInviteToken}</code>
+                <div className="rounded-2xl border border-[#087F73]/30 bg-[#DCEDE5]/45 p-4 text-xs flex flex-col gap-1.5">
+                  <strong className="text-[#103D35]">Mã lời mời (chỉ hiển thị 1 lần):</strong>
+                  <code className="break-all bg-white p-2.5 rounded-xl border border-[#E2E8F0] text-[#142D29]">{lastInviteToken}</code>
                 </div>
               )}
 
               {invitations.length > 0 && (
-                <div className="flex flex-col gap-1.5 pt-2 border-t border-border text-xs">
+                <div className="flex flex-col gap-2 pt-3 border-t border-[#E2E8F0] text-xs">
+                  <span className="font-label font-semibold text-[#64748B]">Lời mời đã gửi</span>
                   {invitations.map(inv => (
-                    <div key={inv.invitationId} className="flex items-center justify-between py-1">
-                      <span>{inv.targetEmail || 'Mời qua mã'} • <strong>{inv.intendedRole}</strong> • {inv.status}</span>
+                    <div key={inv.invitationId} className="flex items-center justify-between py-1.5 px-3 rounded-xl bg-[#F8F7F3]">
+                      <span>
+                        {inv.targetEmail || 'Mời qua mã'} • <strong>{ROLE_LABELS[inv.intendedRole] || inv.intendedRole}</strong> • {inv.status}
+                      </span>
                       {inv.status === 'PENDING' && (
                         <button
                           type="button"
@@ -693,7 +909,7 @@ function TripWorkspaceContent({ tripId }) {
                             await revokeInvitation(trip.id, inv.invitationId);
                             loadAll();
                           }}
-                          className="text-error hover:underline"
+                          className="text-error hover:underline font-label font-semibold"
                         >
                           Thu hồi
                         </button>
@@ -707,60 +923,117 @@ function TripWorkspaceContent({ tripId }) {
         </section>
       )}
 
-      {/* TAB: SHARING */}
+      {/* TAB: SHARING & EXPORT (UI-608) */}
       {tab === 'share' && (
-        <section className="rounded-xl border border-border bg-surface p-gutter-lg shadow-sm flex flex-col gap-3 text-sm">
-          <h2 className="font-headline text-title-lg text-on-surface">Chia sẻ lịch trình chỉ đọc (Read-Only)</h2>
-          <p className="text-xs text-on-surface-muted">
-            Liên kết chia sẻ chỉ hiển thị tên chuyến đi, ngày đi và hoạt động công khai — không bao giờ lộ email, tài khoản hay ghi chú riêng tư.
-          </p>
-          {isOwner ? (
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={async () => {
-                  const res = await createShareLink(trip.id);
-                  setShareToken(res.shareToken);
-                  setBanner('Đã bật chia sẻ chỉ đọc.');
-                  loadAll();
-                }}
-                className="px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-label font-semibold"
-              >
-                Tạo liên kết chia sẻ mới
-              </button>
-              {data.hasActiveShareLink && (
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 tm-tab-panel">
+          <div className="lg:col-span-7 rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-xs flex flex-col gap-4 text-sm">
+            <div>
+              <span className="text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#C5A46D]">
+                Quyền riêng tư & Chia sẻ
+              </span>
+              <h2 className="font-headline text-lg font-bold text-[#142D29] mt-0.5">Chia sẻ lịch trình chỉ đọc</h2>
+              <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
+                Liên kết chia sẻ chỉ hiển thị tên chuyến đi, ngày đi và lịch trình công khai — tuyệt đối không công khai ngân sách cá nhân, công nợ, mã đặt phòng, email hay ghi chú riêng tư.
+              </p>
+            </div>
+
+            {isOwner ? (
+              <div className="flex flex-wrap gap-2.5">
                 <button
                   type="button"
                   onClick={async () => {
-                    await revokeShareLink(trip.id);
-                    setShareToken('');
-                    setBanner('Đã thu hồi liên kết chia sẻ và đưa chuyến đi về Riêng tư.');
+                    const res = await createShareLink(trip.id);
+                    setShareToken(res.shareToken);
+                    setBanner('Đã tạo liên kết chia sẻ chỉ đọc.');
                     loadAll();
                   }}
-                  className="px-4 py-2 rounded-lg border border-error text-error text-xs font-label"
+                  className="px-5 py-2.5 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white text-xs font-label font-semibold transition-colors"
                 >
-                  Tắt chia sẻ (PRIVATE)
+                  Tạo liên kết chia sẻ mới
                 </button>
-              )}
+                {data.hasActiveShareLink && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await revokeShareLink(trip.id);
+                      setShareToken('');
+                      setBanner('Đã thu hồi liên kết chia sẻ và đưa chuyến đi về Riêng tư.');
+                      loadAll();
+                    }}
+                    className="px-4 py-2.5 rounded-full border border-error text-error text-xs font-label font-semibold"
+                  >
+                    Thu hồi liên kết (Riêng tư)
+                  </button>
+                )}
+              </div>
+            ) : (
+              <p className="text-xs text-[#64748B]">Chỉ Chủ sở hữu chuyến đi mới có quyền bật hoặc thu hồi liên kết chia sẻ.</p>
+            )}
+
+            {shareToken && (
+              <div className="rounded-2xl border border-[#087F73]/30 bg-[#DCEDE5]/45 p-4 text-xs flex flex-col gap-2">
+                <strong className="text-[#103D35]">Đường dẫn chia sẻ chỉ đọc:</strong>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link href={`/share/${shareToken}`} className="text-[#087F73] font-semibold underline break-all flex-1">
+                    /share/{shareToken}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleCopyShareUrl}
+                    className="px-3.5 py-1.5 rounded-full bg-[#103D35] text-white font-label font-semibold shrink-0"
+                  >
+                    {copiedShare ? '✓ Đã sao chép' : 'Sao chép liên kết'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="lg:col-span-5 rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-xs flex flex-col gap-4">
+            <div>
+              <span className="text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#087F73]">
+                Xuất lịch trình
+              </span>
+              <h3 className="font-headline text-lg font-bold text-[#142D29] mt-0.5">Xem trước & In PDF</h3>
+              <p className="text-xs text-[#64748B] mt-1">
+                Tạo bản tóm tắt lịch trình gọn gàng để in hoặc lưu PDF cho cả nhóm (không bao gồm ghi chú riêng tư).
+              </p>
             </div>
-          ) : (
-            <p className="text-xs text-on-surface-muted">Chỉ Chủ sở hữu mới có quyền bật hoặc thu hồi liên kết chia sẻ.</p>
-          )}
-          {shareToken && (
-            <div className="rounded-lg border border-primary/40 bg-secondary/40 p-3 text-xs flex flex-col gap-1">
-              <strong className="text-primary">Đường dẫn chia sẻ chỉ đọc:</strong>
-              <Link href={`/share/${shareToken}`} className="font-mono text-primary underline break-all">
-                /share/{shareToken}
-              </Link>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleLoadExport}
+                className="px-4 py-2 rounded-full border border-[#087F73] bg-[#DCEDE5]/50 text-[#103D35] text-xs font-label font-semibold hover:bg-[#DCEDE5]"
+              >
+                Tạo bản xem trước
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="px-4 py-2 rounded-full bg-[#103D35] text-white text-xs font-label font-semibold"
+              >
+                In / Lưu PDF
+              </button>
             </div>
-          )}
+            {exportPreview && (
+              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] p-3.5 text-xs text-[#142D29] max-h-48 overflow-y-auto tm-scroll-thin">
+                <strong className="block mb-1">{exportPreview.title || trip.title}</strong>
+                <p className="text-[#64748B] tm-num">
+                  {exportPreview.destination || trip.destination} • {viDate(trip.startDate)} → {viDate(trip.endDate)}
+                </p>
+                <p className="text-[#64748B] mt-1">
+                  Số ngày: {days.length} • Hoạt động công khai đã sẵn sàng in.
+                </p>
+              </div>
+            )}
+          </div>
         </section>
       )}
 
       {/* TAB: SETTINGS (OWNER ONLY) */}
       {tab === 'settings' && isOwner && (
-        <section className="rounded-xl border border-border bg-surface p-gutter-lg shadow-sm flex flex-col gap-4 text-sm">
-          <h2 className="font-headline text-title-lg text-on-surface">Cài đặt chuyến đi</h2>
+        <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-xs flex flex-col gap-4 text-sm tm-tab-panel">
+          <h2 className="font-headline text-lg font-bold text-[#142D29]">Cài đặt chuyến đi</h2>
           <form
             onSubmit={async e => {
               e.preventDefault();
@@ -774,50 +1047,52 @@ function TripWorkspaceContent({ tripId }) {
               setBanner('Đã lưu cài đặt chuyến đi.');
               loadAll();
             }}
-            className="flex flex-col gap-3 max-w-xl"
+            className="flex flex-col gap-3.5 max-w-xl"
           >
             <label className="flex flex-col gap-1 text-xs">
-              <span>Tên chuyến đi</span>
-              <input value={metaForm.title} onChange={e => setMetaForm(m => ({ ...m, title: e.target.value }))} className="rounded border border-border bg-background px-3 py-2 text-sm" />
+              <span className="font-label font-semibold text-[#142D29]">Tên chuyến đi</span>
+              <input value={metaForm.title} onChange={e => setMetaForm(m => ({ ...m, title: e.target.value }))} className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm" />
             </label>
             <label className="flex flex-col gap-1 text-xs">
-              <span>Mô tả</span>
-              <textarea rows={2} value={metaForm.description} onChange={e => setMetaForm(m => ({ ...m, description: e.target.value }))} className="rounded border border-border bg-background px-3 py-2 text-sm" />
+              <span className="font-label font-semibold text-[#142D29]">Mô tả</span>
+              <textarea rows={2} value={metaForm.description} onChange={e => setMetaForm(m => ({ ...m, description: e.target.value }))} className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm" />
             </label>
             <div className="grid grid-cols-2 gap-3 text-xs">
               <label className="flex flex-col gap-1">
-                <span>Ngân sách kế hoạch (VND)</span>
-                <input type="number" min={0} value={metaForm.plannedBudgetVnd} onChange={e => setMetaForm(m => ({ ...m, plannedBudgetVnd: e.target.value }))} className="rounded border border-border bg-background px-3 py-2 font-mono text-sm" />
+                <span className="font-label font-semibold text-[#142D29]">Ngân sách kế hoạch (VND)</span>
+                <input type="number" min={0} value={metaForm.plannedBudgetVnd} onChange={e => setMetaForm(m => ({ ...m, plannedBudgetVnd: e.target.value }))} className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 tm-num text-sm" />
               </label>
               <label className="flex flex-col gap-1">
-                <span>Trạng thái</span>
-                <select value={metaForm.status} onChange={e => setMetaForm(m => ({ ...m, status: e.target.value }))} className="rounded border border-border bg-background px-3 py-2 text-sm">
-                  {['DRAFT', 'PLANNED', 'ONGOING', 'COMPLETED', 'CANCELLED', 'ARCHIVED'].map(s => (
-                    <option key={s} value={s}>{s}</option>
+                <span className="font-label font-semibold text-[#142D29]">Trạng thái</span>
+                <select value={metaForm.status} onChange={e => setMetaForm(m => ({ ...m, status: e.target.value }))} className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm">
+                  {Object.entries(STATUS_LABELS).map(([k, lbl]) => (
+                    <option key={k} value={k}>{lbl}</option>
                   ))}
                 </select>
               </label>
             </div>
-            <div className="flex flex-wrap gap-2 pt-2">
-              <button type="submit" className="px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold">Lưu cài đặt</button>
+            <div className="flex flex-wrap gap-2.5 pt-2">
+              <button type="submit" className="px-5 py-2.5 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white text-xs font-label font-semibold">
+                Lưu cài đặt
+              </button>
               <button
                 type="button"
                 onClick={async () => {
                   await archiveTrip(trip.id);
-                  router.push('/trips');
+                  router.push('/app/trips');
                 }}
-                className="px-4 py-2 rounded-lg border border-border text-xs"
+                className="px-4 py-2.5 rounded-full border border-[#E2E8F0] text-xs font-label font-semibold text-[#142D29]"
               >
-                Lưu trữ (Archive)
+                Lưu trữ
               </button>
               <button
                 type="button"
                 onClick={async () => {
                   if (!window.confirm('Xóa vĩnh viễn chuyến đi này?')) return;
                   await deleteTrip(trip.id);
-                  router.push('/trips');
+                  router.push('/app/trips');
                 }}
-                className="px-4 py-2 rounded-lg border border-error text-error text-xs ml-auto"
+                className="px-4 py-2.5 rounded-full border border-error text-error text-xs font-label font-semibold ml-auto"
               >
                 Xóa vĩnh viễn
               </button>
@@ -833,7 +1108,7 @@ export default function TripWorkspacePage() {
   const params = useParams();
   return (
     <ProtectedRoute>
-      <WorkspaceLayout title="Chi tiết chuyến đi">
+      <WorkspaceLayout title="Không gian chuyến đi">
         <TripWorkspaceContent tripId={params.tripId} />
       </WorkspaceLayout>
     </ProtectedRoute>

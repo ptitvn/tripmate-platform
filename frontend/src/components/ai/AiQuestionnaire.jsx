@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { useState } from 'react';
 import { money, tripDays, viDate } from '@/lib/api';
 
@@ -14,31 +14,52 @@ const STEPS = [
   { id: 9, label: 'Xác nhận' },
 ];
 
-const COMPANIONS = ['Một mình', 'Người yêu', 'Bạn bè', 'Gia đình', 'Đồng nghiệp', 'Khác'];
+const COMPANIONS = [
+  { value: 'Một mình', label: 'Du lịch một mình', icon: 'person', desc: 'Tự do lịch trình, ưu tiên an toàn & linh hoạt' },
+  { value: 'Người yêu', label: 'Cặp đôi', icon: 'favorite', desc: 'Không gian lãng mạn, quán đẹp & nghỉ dưỡng' },
+  { value: 'Bạn bè', label: 'Nhóm bạn', icon: 'groups', desc: 'Trải nghiệm sôi nổi, ẩm thực & hoạt động nhóm' },
+  { value: 'Gia đình', label: 'Gia đình', icon: 'family_restroom', desc: 'Thoải mái, tiện nghi và phù hợp nhiều lứa tuổi' },
+  { value: 'Đồng nghiệp', label: 'Đồng nghiệp', icon: 'work', desc: 'Gắn kết tập thể, di chuyển thuận tiện' },
+  { value: 'Khác', label: 'Khác', icon: 'diversity_3', desc: 'Tùy chỉnh linh hoạt theo nhu cầu riêng' },
+];
+
 const PERSONALITIES = [
-  'Hướng nội, ưu tiên yên tĩnh',
-  'Hướng ngoại, ưu tiên giao lưu và vui chơi',
-  'Linh hoạt',
-  'Tùy tâm trạng',
+  { value: 'Hướng nội, ưu tiên yên tĩnh', label: 'Yêu thích sự yên tĩnh', icon: 'spa', desc: 'Ưu tiên không gian thoáng, ít ồn ào, thư thả ngắm cảnh' },
+  { value: 'Hướng ngoại, ưu tiên giao lưu và vui chơi', label: 'Thích giao lưu & khám phá', icon: 'celebration', desc: 'Ưa thích điểm đến sôi động, trải nghiệm văn hóa địa phương' },
+  { value: 'Linh hoạt', label: 'Linh hoạt, tùy cảm hứng', icon: 'tune', desc: 'Cân bằng giữa tham quan nổi bật và nghỉ ngơi thoải mái' },
+  { value: 'Tùy tâm trạng', label: 'Chưa xác định / Tùy tâm trạng', icon: 'explore', desc: 'Để AI gợi ý đa dạng nhiều sắc thái khác nhau' },
 ];
+
 const INTERESTS = [
-  'Thiên nhiên',
-  'Biển và đảo',
-  'Núi rừng',
-  'Ẩm thực',
-  'Cafe',
-  'Check-in và chụp ảnh',
-  'Nghỉ dưỡng',
-  'Lịch sử và văn hóa',
-  'Mua sắm',
-  'Camping',
-  'Trekking',
-  'Hoạt động mạo hiểm',
-  'Công viên giải trí',
-  'Vui chơi về đêm',
-  'Khám phá địa phương',
+  { value: 'Thiên nhiên', icon: 'forest' },
+  { value: 'Biển và đảo', icon: 'beach_access' },
+  { value: 'Núi rừng', icon: 'landscape' },
+  { value: 'Ẩm thực', icon: 'restaurant' },
+  { value: 'Cafe', icon: 'local_cafe' },
+  { value: 'Check-in và chụp ảnh', icon: 'photo_camera' },
+  { value: 'Nghỉ dưỡng', icon: 'pool' },
+  { value: 'Lịch sử và văn hóa', icon: 'account_balance' },
+  { value: 'Mua sắm', icon: 'shopping_bag' },
+  { value: 'Camping', icon: 'camping' },
+  { value: 'Trekking', icon: 'hiking' },
+  { value: 'Hoạt động mạo hiểm', icon: 'paragliding' },
+  { value: 'Công viên giải trí', icon: 'attractions' },
+  { value: 'Vui chơi về đêm', icon: 'nightlife' },
+  { value: 'Khám phá địa phương', icon: 'local_activity' },
 ];
-const PACES = ['Thư giãn', 'Cân bằng', 'Năng động'];
+
+const PACES = [
+  { value: 'Thư giãn', label: 'Thư giãn', icon: 'self_improvement', desc: '2–3 điểm/ngày, nhiều thời gian nghỉ ngơi & cafe' },
+  { value: 'Cân bằng', label: 'Cân bằng', icon: 'balance', desc: '3–4 điểm/ngày, hài hòa tham quan và thư giãn' },
+  { value: 'Năng động', label: 'Khám phá nhiều', icon: 'directions_run', desc: 'Tối ưu thời gian để đi được nhiều điểm đặc sắc nhất' },
+];
+
+const BUDGET_PRESETS = [
+  { label: '3 triệu', value: 3000000 },
+  { label: '5 triệu', value: 5000000 },
+  { label: '10 triệu', value: 10000000 },
+  { label: '20 triệu', value: 20000000 },
+];
 const CROWDS = ['Yên tĩnh', 'Ít đông đúc', 'Náo nhiệt', 'Không có yêu cầu'];
 const SPENDING_STYLES = ['Tiết kiệm', 'Cân đối', 'Thoải mái', 'Cao cấp'];
 const PRIORITY_CATS = ['Lưu trú', 'Ẩm thực', 'Trải nghiệm & Vé tham quan', 'Di chuyển tiện nghi', 'Mua sắm'];
@@ -155,7 +176,8 @@ export default function AiQuestionnaire({
   }
 
   return (
-    <section className="bg-surface border border-border/80 rounded-2xl p-5 sm:p-7 lg:p-8 flex flex-col gap-6 shadow-sm">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <section className="lg:col-span-8 bg-white border border-[#E2E8F0]/90 rounded-[22px] p-5 sm:p-7 lg:p-8 flex flex-col gap-6 shadow-[0_8px_30px_-14px_rgba(16,61,53,0.1)]">
       {/* Mindtrip-inspired Progress Stepper */}
       <div className="flex flex-col gap-3.5 pb-4 border-b border-border/70">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -346,6 +368,29 @@ export default function AiQuestionnaire({
               </label>
             </div>
           </div>
+
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <span className="text-xs font-label text-[#64748B]">Chọn nhanh tổng ngân sách:</span>
+            {BUDGET_PRESETS.map(p => (
+              <button
+                key={p.value}
+                type="button"
+                onClick={() => updateTotalBudget(p.value)}
+                className={`px-3 py-1 rounded-full text-xs font-label font-semibold transition-colors tm-num ${
+                  Number(form.totalBudgetVnd) === p.value
+                    ? 'bg-[#103D35] text-white'
+                    : 'bg-[#F8F7F3] border border-[#E2E8F0] text-[#142D29] hover:border-[#087F73]'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+            {days > 0 && (
+              <span className="text-xs text-[#087F73] font-medium ml-auto tm-num">
+                {viDate(form.startDate)} → {viDate(form.endDate)} ({days} ngày)
+              </span>
+            )}
+          </div>
         </div>
       )}
 
@@ -358,21 +403,27 @@ export default function AiQuestionnaire({
               Giúp AI chọn loại chỗ ở, nhịp độ và hoạt động phù hợp với thành phần nhóm.
             </p>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {COMPANIONS.map(c => {
-              const active = form.companionType === c;
+              const active = form.companionType === c.value;
               return (
                 <button
-                  key={c}
+                  key={c.value}
                   type="button"
-                  onClick={() => setForm(p => ({ ...p, companionType: c }))}
-                  className={`p-4 rounded-xl border text-left font-label text-label-lg transition-colors ${
+                  onClick={() => setForm(p => ({ ...p, companionType: c.value }))}
+                  className={`p-4 rounded-2xl border text-left transition-all flex flex-col gap-2 tm-card-hover ${
                     active
-                      ? 'border-primary bg-secondary text-primary'
-                      : 'border-border bg-background text-on-surface hover:border-primary'
+                      ? 'border-[#087F73] bg-[#DCEDE5]/65 ring-1 ring-[#087F73]/25'
+                      : 'border-[#E2E8F0] bg-[#F8F7F3]/70 hover:border-[#087F73]/60 hover:bg-white'
                   }`}
                 >
-                  {c}
+                  <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${active ? 'bg-[#103D35] text-[#E5C992]' : 'bg-white text-[#087F73] border border-[#E2E8F0]'}`}>
+                    <span className="material-symbols-outlined text-[19px]" aria-hidden="true">{c.icon}</span>
+                  </span>
+                  <div>
+                    <p className={`font-label text-sm font-bold ${active ? 'text-[#103D35]' : 'text-[#142D29]'}`}>{c.label}</p>
+                    <p className="text-[11px] text-[#64748B] mt-0.5 leading-snug">{c.desc}</p>
+                  </div>
                 </button>
               );
             })}
@@ -425,21 +476,27 @@ export default function AiQuestionnaire({
               Bỏ qua →
             </button>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {PERSONALITIES.map(style => {
-              const active = form.personalityStyle === style;
+              const active = form.personalityStyle === style.value;
               return (
                 <button
-                  key={style}
+                  key={style.value}
                   type="button"
-                  onClick={() => setForm(p => ({ ...p, personalityStyle: style }))}
-                  className={`p-4 rounded-xl border text-left font-label text-label-lg transition-colors ${
+                  onClick={() => setForm(p => ({ ...p, personalityStyle: style.value }))}
+                  className={`p-4 rounded-2xl border text-left transition-all flex items-start gap-3.5 tm-card-hover ${
                     active
-                      ? 'border-primary bg-secondary text-primary'
-                      : 'border-border bg-background text-on-surface hover:border-primary'
+                      ? 'border-[#087F73] bg-[#DCEDE5]/65 ring-1 ring-[#087F73]/25'
+                      : 'border-[#E2E8F0] bg-[#F8F7F3]/70 hover:border-[#087F73]/60 hover:bg-white'
                   }`}
                 >
-                  {style}
+                  <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${active ? 'bg-[#103D35] text-[#E5C992]' : 'bg-white text-[#087F73] border border-[#E2E8F0]'}`}>
+                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">{style.icon}</span>
+                  </span>
+                  <div>
+                    <p className={`font-label text-sm font-bold ${active ? 'text-[#103D35]' : 'text-[#142D29]'}`}>{style.label}</p>
+                    <p className="text-xs text-[#64748B] mt-1 leading-relaxed">{style.desc}</p>
+                  </div>
                 </button>
               );
             })}
@@ -456,22 +513,32 @@ export default function AiQuestionnaire({
               Chọn nhiều sở thích để AI xây dựng 3 phương án thực sự khác biệt và đúng gu.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             {INTERESTS.map(item => {
-              const active = form.interests.includes(item);
+              const active = form.interests.includes(item.value);
               return (
                 <button
-                  key={item}
+                  key={item.value}
                   type="button"
-                  onClick={() => setForm(p => ({ ...p, interests: toggleInList(p.interests, item) }))}
-                  className={`px-3.5 py-2 rounded-full border font-label text-label-md transition-colors ${
+                  aria-pressed={active}
+                  onClick={() => setForm(p => ({ ...p, interests: toggleInList(p.interests, item.value) }))}
+                  className={`px-3.5 py-3 rounded-xl border font-label text-xs font-semibold transition-all flex items-center justify-between gap-2 text-left ${
                     active
-                      ? 'border-primary bg-primary text-on-primary'
-                      : 'border-border bg-background text-on-surface hover:border-primary'
+                      ? 'border-[#087F73] bg-[#103D35] text-white shadow-xs'
+                      : 'border-[#E2E8F0] bg-[#F8F7F3]/70 text-[#142D29] hover:border-[#087F73] hover:bg-white'
                   }`}
                 >
-                  {active ? '✓ ' : ''}
-                  {item}
+                  <span className="inline-flex items-center gap-2 min-w-0">
+                    <span className={`material-symbols-outlined text-[18px] shrink-0 ${active ? 'text-[#E5C992]' : 'text-[#087F73]'}`} aria-hidden="true">
+                      {item.icon}
+                    </span>
+                    <span className="truncate">{item.value}</span>
+                  </span>
+                  {active && (
+                    <span className="material-symbols-outlined text-[16px] text-[#E5C992] shrink-0" aria-hidden="true">
+                      check_circle
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -501,20 +568,29 @@ export default function AiQuestionnaire({
           <div className="flex flex-col gap-2">
             <span className="font-label text-label-md text-on-surface">Nhịp độ mong muốn</span>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {PACES.map(pace => (
-                <button
-                  key={pace}
-                  type="button"
-                  onClick={() => setForm(p => ({ ...p, pace }))}
-                  className={`p-3.5 rounded-xl border font-label text-label-lg transition-colors ${
-                    form.pace === pace
-                      ? 'border-primary bg-secondary text-primary'
-                      : 'border-border bg-background text-on-surface hover:border-primary'
-                  }`}
-                >
-                  {pace}
-                </button>
-              ))}
+              {PACES.map(pace => {
+                const active = form.pace === pace.value;
+                return (
+                  <button
+                    key={pace.value}
+                    type="button"
+                    onClick={() => setForm(p => ({ ...p, pace: pace.value }))}
+                    className={`p-4 rounded-2xl border text-left transition-all flex flex-col gap-2 tm-card-hover ${
+                      active
+                        ? 'border-[#087F73] bg-[#DCEDE5]/65 ring-1 ring-[#087F73]/25'
+                        : 'border-[#E2E8F0] bg-[#F8F7F3]/70 hover:border-[#087F73]/60 hover:bg-white'
+                    }`}
+                  >
+                    <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${active ? 'bg-[#103D35] text-[#E5C992]' : 'bg-white text-[#087F73] border border-[#E2E8F0]'}`}>
+                      <span className="material-symbols-outlined text-[19px]" aria-hidden="true">{pace.icon}</span>
+                    </span>
+                    <div>
+                      <p className={`font-label text-sm font-bold ${active ? 'text-[#103D35]' : 'text-[#142D29]'}`}>{pace.label}</p>
+                      <p className="text-[11px] text-[#64748B] mt-0.5 leading-snug">{pace.desc}</p>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
           <div className="flex flex-col gap-2">
@@ -784,99 +860,140 @@ export default function AiQuestionnaire({
       {step === 9 && (
         <div className="flex flex-col gap-5">
           <div>
-            <h2 className="font-headline text-headline-sm text-on-surface">Xác nhận thông tin trước khi tạo phương án</h2>
-            <p className="font-body text-body-md text-on-surface-muted mt-1">
-              Kiểm tra lại các lựa chọn. AI chỉ được gọi khi bạn nhấn nút xác nhận bên dưới.
+            <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#C5A46D]">
+              Bước cuối • Xem lại
+            </span>
+            <h2 className="font-headline text-xl font-bold text-[#142D29] mt-0.5">
+              Xác nhận thông tin trước khi tạo phương án
+            </h2>
+            <p className="font-body text-sm text-[#64748B] mt-1">
+              Kiểm tra lại các lựa chọn bên dưới. Bạn có thể nhấn <strong>Chỉnh sửa</strong> ở từng nhóm mà không mất dữ liệu đã điền.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            <div className="rounded-xl border border-border bg-background p-4 flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
-                <strong className="font-title text-title-md text-on-surface">1. Chuyến đi & Ngân sách</strong>
-                <button type="button" onClick={() => setStep(1)} className="text-xs font-label text-primary hover:underline">
-                  Sửa
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8F7F3]/70 p-4 flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E2E8F0]">
+                <strong className="font-headline text-sm font-bold text-[#142D29]">1. Chuyến đi & Ngân sách</strong>
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className="inline-flex items-center gap-1 text-xs font-label font-semibold text-[#087F73] hover:text-[#103D35] transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">edit</span>
+                  <span>Chỉnh sửa</span>
                 </button>
               </div>
-              <p className="text-sm text-on-surface-muted">
-                Điểm đến: <strong className="text-on-surface">{form.undecidedDestination ? 'AI đề xuất phù hợp' : form.destination}</strong>
+              {form.origin && (
+                <p className="text-xs text-[#64748B]">
+                  Xuất phát: <strong className="text-[#142D29]">{form.origin}</strong>
+                </p>
+              )}
+              <p className="text-xs text-[#64748B]">
+                Điểm đến: <strong className="text-[#142D29]">{form.undecidedDestination ? 'AI tự đề xuất phù hợp' : form.destination}</strong>
               </p>
-              <p className="text-sm text-on-surface-muted">
-                Thời gian: {viDate(form.startDate)} – {viDate(form.endDate)} ({days} ngày) • {form.travelerCount} người
+              <p className="text-xs text-[#64748B] tm-num">
+                Thời gian: <strong className="text-[#142D29]">{viDate(form.startDate)} – {viDate(form.endDate)}</strong> ({days} ngày) • {form.travelerCount} người
               </p>
-              <p className="text-sm text-on-surface-muted tm-num">
-                Tổng: {money(form.totalBudgetVnd)} ({money(form.budgetPerPersonVnd)}/người)
+              <p className="text-xs text-[#64748B] tm-num">
+                Ngân sách: <strong className="text-[#087F73]">{money(form.totalBudgetVnd)}</strong> ({money(form.budgetPerPersonVnd)}/người)
               </p>
             </div>
 
-            <div className="rounded-xl border border-border bg-background p-4 flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
-                <strong className="font-title text-title-md text-on-surface">2. Đồng hành & Phong cách</strong>
-                <button type="button" onClick={() => setStep(2)} className="text-xs font-label text-primary hover:underline">
-                  Sửa
+            <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8F7F3]/70 p-4 flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E2E8F0]">
+                <strong className="font-headline text-sm font-bold text-[#142D29]">2. Đồng hành & Phong cách</strong>
+                <button
+                  type="button"
+                  onClick={() => setStep(2)}
+                  className="inline-flex items-center gap-1 text-xs font-label font-semibold text-[#087F73] hover:text-[#103D35] transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">edit</span>
+                  <span>Chỉnh sửa</span>
                 </button>
               </div>
-              <p className="text-sm text-on-surface-muted">Nhóm: {form.companionType || 'Chưa chọn'}</p>
-              <p className="text-sm text-on-surface-muted">Phong cách: {form.personalityStyle || 'Linh hoạt'}</p>
-              <p className="text-sm text-on-surface-muted">
-                Nhịp độ: {form.pace} • Đông đúc: {form.crowdPreference}
+              <p className="text-xs text-[#64748B]">
+                Nhóm: <strong className="text-[#142D29]">{form.companionType || 'Chưa chọn'}</strong>
+              </p>
+              <p className="text-xs text-[#64748B]">
+                Phong cách: <strong className="text-[#142D29]">{form.personalityStyle || 'Linh hoạt'}</strong>
+              </p>
+              <p className="text-xs text-[#64748B]">
+                Nhịp độ: <strong className="text-[#142D29]">{form.pace}</strong> • Không khí: <strong className="text-[#142D29]">{form.crowdPreference}</strong>
               </p>
             </div>
 
-            <div className="rounded-xl border border-border bg-background p-4 flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
-                <strong className="font-title text-title-md text-on-surface">3. Sở thích & Lưu trú</strong>
-                <button type="button" onClick={() => setStep(4)} className="text-xs font-label text-primary hover:underline">
-                  Sửa
+            <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8F7F3]/70 p-4 flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E2E8F0]">
+                <strong className="font-headline text-sm font-bold text-[#142D29]">3. Sở thích & Lưu trú</strong>
+                <button
+                  type="button"
+                  onClick={() => setStep(4)}
+                  className="inline-flex items-center gap-1 text-xs font-label font-semibold text-[#087F73] hover:text-[#103D35] transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">edit</span>
+                  <span>Chỉnh sửa</span>
                 </button>
               </div>
-              <p className="text-sm text-on-surface-muted">
-                Sở thích: {form.interests.length ? form.interests.join(', ') : 'Mặc định cân bằng'}
+              <p className="text-xs text-[#64748B]">
+                Sở thích: <strong className="text-[#142D29]">{form.interests.length ? form.interests.join(', ') : 'Mặc định cân bằng'}</strong>
               </p>
-              <p className="text-sm text-on-surface-muted">
-                Lưu trú: {form.accommodationTypes.length ? form.accommodationTypes.join(', ') : 'Linh hoạt'}
+              <p className="text-xs text-[#64748B]">
+                Lưu trú: <strong className="text-[#142D29]">{form.accommodationTypes.length ? form.accommodationTypes.join(', ') : 'Linh hoạt'}</strong>
               </p>
-              <p className="text-sm text-on-surface-muted">
-                Phương tiện: {form.transportModes.length ? form.transportModes.join(', ') : 'Linh hoạt'}
+              <p className="text-xs text-[#64748B]">
+                Phương tiện: <strong className="text-[#142D29]">{form.transportModes.length ? form.transportModes.join(', ') : 'Linh hoạt'}</strong>
               </p>
             </div>
 
-            <div className="rounded-xl border border-border bg-background p-4 flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
-                <strong className="font-title text-title-md text-on-surface">4. Ăn uống & Ràng buộc</strong>
-                <button type="button" onClick={() => setStep(8)} className="text-xs font-label text-primary hover:underline">
-                  Sửa
+            <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8F7F3]/70 p-4 flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E2E8F0]">
+                <strong className="font-headline text-sm font-bold text-[#142D29]">4. Ẩm thực & Ràng buộc</strong>
+                <button
+                  type="button"
+                  onClick={() => setStep(8)}
+                  className="inline-flex items-center gap-1 text-xs font-label font-semibold text-[#087F73] hover:text-[#103D35] transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">edit</span>
+                  <span>Chỉnh sửa</span>
                 </button>
               </div>
-              <p className="text-sm text-on-surface-muted">
-                Muốn ghé: {form.mustVisitPlaces || 'Không bắt buộc'}
+              <p className="text-xs text-[#64748B]">
+                Muốn ghé: <strong className="text-[#142D29]">{form.mustVisitPlaces || 'Không bắt buộc'}</strong>
               </p>
-              <p className="text-sm text-on-surface-muted">
-                Cần tránh: {form.avoidPlaces || 'Không có'}
+              <p className="text-xs text-[#64748B]">
+                Cần tránh: <strong className="text-[#142D29]">{form.avoidPlaces || 'Không có'}</strong>
               </p>
-              <p className="text-sm text-on-surface-muted">
-                Ăn chay: {form.vegetarian ? 'Có' : 'Không'}
+              <p className="text-xs text-[#64748B]">
+                Ăn chay: <strong className="text-[#142D29]">{form.vegetarian ? 'Ưu tiên quán chay' : 'Không yêu cầu'}</strong>
               </p>
             </div>
           </div>
 
-          <div className="rounded-xl border border-primary/30 bg-primary-container/50 p-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 text-sm text-on-surface">
-              <span className="material-symbols-outlined text-[22px] text-primary">bolt</span>
-              <span>
-                Dự kiến tiêu tốn <strong>1 AI Credit</strong> • Bạn còn{' '}
-                <strong className="tm-num text-primary">{quota?.creditsRemaining ?? '…'}</strong> credits
-                {quota ? ` (hôm nay đã dùng ${quota.dailyRequestsUsed}/${quota.dailyRequestLimit} lượt)` : ''}.
-              </span>
+          <div className="rounded-2xl bg-[#103D35] text-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+            <div className="flex flex-col gap-1.5">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="px-2.5 py-0.5 rounded-full bg-white/15 text-[#E5C992] font-label font-semibold">
+                  Khảo sát: Miễn phí
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-white/15 text-white font-label font-semibold">
+                  Tạo 3 phương án: 1 AI Credit
+                </span>
+              </div>
+              <p className="text-xs text-white/80 tm-num">
+                Số dư hiện tại:{' '}
+                <strong className="text-white">{quota?.creditsRemaining ?? '…'} Credits</strong>
+                {quota ? ` • Hôm nay đã dùng ${quota.dailyRequestsUsed}/${quota.dailyRequestLimit} lượt` : ''}
+              </p>
             </div>
             <button
               type="button"
               disabled={submitting}
               onClick={handleFinalSubmit}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-primary text-on-primary hover:bg-primary-hover disabled:opacity-50 font-label text-label-lg transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#087F73] hover:bg-[#06665D] disabled:opacity-50 text-white font-label text-sm font-semibold transition-all shadow-md shrink-0"
             >
-              <span className="material-symbols-outlined text-[20px]">auto_awesome</span>
-              <span>{submitting ? 'Đang gửi yêu cầu AI…' : 'Tạo 3 phương án du lịch dành riêng cho tôi'}</span>
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">auto_awesome</span>
+              <span>{submitting ? 'Đang tạo 3 phương án…' : 'Tạo 3 phương án du lịch dành riêng cho tôi'}</span>
             </button>
           </div>
         </div>
@@ -899,13 +1016,103 @@ export default function AiQuestionnaire({
           <button
             type="button"
             onClick={nextStep}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md"
+            className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white font-label text-xs font-semibold transition-colors shadow-xs"
           >
             <span>Tiếp tục</span>
-            <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+            <span className="material-symbols-outlined text-[17px]" aria-hidden="true">arrow_forward</span>
           </button>
         )}
       </div>
-    </section>
+      </section>
+
+      {/* Right Column: Live Trip Summary Panel (Desktop Sticky) */}
+      <aside className="hidden lg:flex lg:col-span-4 lg:sticky lg:top-20 flex-col gap-4 rounded-[22px] bg-white border border-[#E2E8F0]/90 p-6 shadow-[0_8px_30px_-14px_rgba(16,61,53,0.1)]">
+        <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
+          <div>
+            <span className="text-[10px] font-label font-semibold uppercase tracking-[0.16em] text-[#C5A46D]">
+              Bản nháp trực tiếp
+            </span>
+            <h3 className="font-headline text-base font-bold text-[#142D29]">Tóm tắt chuyến đi</h3>
+          </div>
+          <span className="px-2.5 py-0.5 rounded-full bg-[#DCEDE5] text-[#103D35] text-[11px] font-label font-bold tm-num">
+            {step}/9
+          </span>
+        </div>
+
+        <dl className="flex flex-col gap-3 text-xs">
+          <div className="flex items-start justify-between gap-2">
+            <dt className="text-[#64748B]">Điểm đến</dt>
+            <dd className="font-semibold text-[#142D29] text-right">
+              {form.undecidedDestination ? 'AI tự đề xuất phù hợp' : form.destination || 'Chưa nhập'}
+            </dd>
+          </div>
+          <div className="flex items-start justify-between gap-2">
+            <dt className="text-[#64748B]">Thời gian</dt>
+            <dd className="font-semibold text-[#142D29] text-right tm-num">
+              {form.startDate && form.endDate
+                ? `${viDate(form.startDate)} → ${viDate(form.endDate)}${days > 0 ? ` (${days} ngày)` : ''}`
+                : 'Chưa chọn'}
+            </dd>
+          </div>
+          <div className="flex items-start justify-between gap-2">
+            <dt className="text-[#64748B]">Thành viên</dt>
+            <dd className="font-semibold text-[#142D29] text-right tm-num">
+              {form.travelerCount} người • {form.companionType || '—'}
+            </dd>
+          </div>
+          <div className="flex items-start justify-between gap-2">
+            <dt className="text-[#64748B]">Tổng ngân sách</dt>
+            <dd className="font-headline font-bold text-[#087F73] text-right tm-num">
+              {money(form.totalBudgetVnd)}
+            </dd>
+          </div>
+          <div className="flex items-start justify-between gap-2">
+            <dt className="text-[#64748B]">Bình quân / người</dt>
+            <dd className="font-semibold text-[#142D29] text-right tm-num">
+              {money(form.budgetPerPersonVnd)}
+            </dd>
+          </div>
+          <div className="flex items-start justify-between gap-2">
+            <dt className="text-[#64748B]">Nhịp độ</dt>
+            <dd className="font-semibold text-[#142D29] text-right">{form.pace || 'Cân bằng'}</dd>
+          </div>
+        </dl>
+
+        {form.interests.length > 0 && (
+          <div className="pt-3 border-t border-[#E2E8F0] flex flex-col gap-2">
+            <span className="text-[11px] font-label text-[#64748B]">
+              Sở thích đã chọn ({form.interests.length})
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {form.interests.slice(0, 6).map(i => (
+                <span key={i} className="px-2.5 py-0.5 rounded-full bg-[#F8F7F3] border border-[#E2E8F0] text-[11px] font-medium text-[#142D29]">
+                  {i}
+                </span>
+              ))}
+              {form.interests.length > 6 && (
+                <span className="text-[11px] text-[#087F73] font-semibold">+{form.interests.length - 6}</span>
+              )}
+            </div>
+          </div>
+        )}
+
+        <div className="pt-3 border-t border-[#E2E8F0] rounded-xl bg-[#F8F7F3] p-3.5 text-[11px] text-[#64748B] flex flex-col gap-1">
+          <div className="flex items-center justify-between">
+            <span>Khảo sát 9 bước</span>
+            <strong className="text-[#087F73]">Miễn phí (0 Cr)</strong>
+          </div>
+          <div className="flex items-center justify-between">
+            <span>Tạo 3 phương án AI</span>
+            <strong className="text-[#142D29] tm-num">1 Credit</strong>
+          </div>
+          {quota && (
+            <div className="flex items-center justify-between pt-1 border-t border-[#E2E8F0] mt-1">
+              <span>Số dư hiện tại</span>
+              <strong className="text-[#087F73] tm-num">{quota.creditsRemaining} Credits</strong>
+            </div>
+          )}
+        </div>
+      </aside>
+    </div>
   );
 }

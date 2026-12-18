@@ -13,6 +13,20 @@ import {
   paymentMethodLabel,
 } from '@/services/finance.service';
 
+const SETTLEMENT_STATUS_LABELS = {
+  CONFIRMED: 'Đã xác nhận',
+  PENDING: 'Chờ xác nhận',
+  REJECTED: 'Đã từ chối',
+  CANCELLED: 'Đã hủy',
+};
+
+function initialsOf(name = '') {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'TM';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
 export default function SplitBillPage() {
   const [trips, setTrips] = useState([]);
   const [selectedTripId, setSelectedTripId] = useState('');
@@ -267,20 +281,20 @@ export default function SplitBillPage() {
 
   return (
     <WorkspaceLayout>
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-border pb-4">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6 tm-tab-panel">
+        <div className="rounded-[24px] bg-[#103D35] text-white p-6 sm:p-8 shadow-[0_14px_38px_-16px_rgba(16,61,53,0.4)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-              Chia tiền nhóm &amp; Công nợ minh bạch
+            <p className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#E5C992]">
+              Chia tiền nhóm &amp; Công nợ minh bạch • 0 AI Credit
             </p>
-            <h1 className="text-2xl font-bold text-on-surface mt-1">
+            <h1 className="font-headline text-2xl sm:text-3xl font-extrabold text-white mt-1">
               Chia tiền &amp; Thanh toán công nợ
             </h1>
-            <p className="text-sm text-on-surface-muted mt-1">
-              Tính toán chính xác đến từng đồng VND bằng thuật toán Java (0 AI Credit, không giữ tiền người dùng).
+            <p className="text-xs sm:text-sm text-white/80 mt-1">
+              Tính toán chính xác đến từng đồng VND (không dùng AI để tính tiền, không giữ tiền người dùng).
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             {trips.length > 0 && (
               <select
                 value={selectedTripId}
@@ -288,19 +302,19 @@ export default function SplitBillPage() {
                   setPreview(null);
                   setSelectedTripId(e.target.value);
                 }}
-                className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-on-surface"
+                className="rounded-full border border-white/25 bg-white/15 backdrop-blur-md px-4 py-2 text-xs sm:text-sm text-white font-medium"
                 aria-label="Chọn chuyến đi"
               >
                 {trips.map((t) => (
-                  <option key={t.id} value={t.id}>
+                  <option key={t.id} value={t.id} className="text-[#142D29]">
                     {t.title} ({t.destination})
                   </option>
                 ))}
               </select>
             )}
             <Link
-              href="/budget"
-              className="rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-on-surface hover:bg-surface-muted"
+              href="/app/budget"
+              className="rounded-full bg-[#087F73] hover:bg-[#06665D] px-4 py-2 text-xs sm:text-sm font-label font-semibold text-white transition-colors"
             >
               Ngân sách chuyến đi
             </Link>
@@ -321,7 +335,7 @@ export default function SplitBillPage() {
         {!loading && trips.length === 0 && (
           <div className="rounded-2xl border border-border bg-surface p-8 text-center space-y-3">
             <h2 className="text-lg font-semibold text-on-surface">Chưa có chuyến đi nào</h2>
-            <Link href="/trips" className="inline-block rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary">
+            <Link href="/app/trips" className="inline-block rounded-full bg-[#103D35] px-5 py-2 text-xs font-label font-semibold text-white">
               Tạo chuyến đi mới
             </Link>
           </div>
@@ -526,11 +540,18 @@ export default function SplitBillPage() {
                       <tbody className="divide-y divide-border">
                         {members.map((m) => (
                           <tr key={m.memberId}>
-                            <td className="py-2 pr-2 font-medium text-on-surface">{m.memberName}</td>
-                            <td className="py-2 pr-2 text-right">{formatVnd(m.totalPaidVnd)}</td>
-                            <td className="py-2 pr-2 text-right">{formatVnd(m.totalOwedVnd)}</td>
-                            <td className={`py-2 text-right font-bold ${
-                              m.netBalanceVnd > 0 ? 'text-emerald-700' :
+                            <td className="py-2.5 pr-2 font-medium text-on-surface">
+                              <span className="inline-flex items-center gap-2">
+                                <span className="w-7 h-7 rounded-full bg-[#103D35] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                                  {initialsOf(m.memberName)}
+                                </span>
+                                <span>{m.memberName}</span>
+                              </span>
+                            </td>
+                            <td className="py-2.5 pr-2 text-right tm-num">{formatVnd(m.totalPaidVnd)}</td>
+                            <td className="py-2.5 pr-2 text-right tm-num">{formatVnd(m.totalOwedVnd)}</td>
+                            <td className={`py-2.5 text-right font-bold tm-num ${
+                              m.netBalanceVnd > 0 ? 'text-[#087F73]' :
                               m.netBalanceVnd < 0 ? 'text-red-600' : 'text-on-surface-muted'
                             }`}>
                               {m.netBalanceVnd > 0 ? `+${formatVnd(m.netBalanceVnd)}` : formatVnd(m.netBalanceVnd)}
@@ -677,18 +698,19 @@ export default function SplitBillPage() {
                         </div>
                         <div className="flex items-center gap-2">
                           <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                            s.status === 'CONFIRMED' ? 'bg-emerald-100 text-emerald-800' :
+                            s.status === 'CONFIRMED' ? 'bg-[#DCEDE5] text-[#103D35]' :
                             s.status === 'PENDING' ? 'bg-amber-100 text-amber-800' :
                             'bg-slate-100 text-slate-600'
                           }`}>
-                            {s.status}
+                            {SETTLEMENT_STATUS_LABELS[s.status] || s.status}
                           </span>
                           {s.status === 'PENDING' && (
                             <>
                               <button
                                 type="button"
+                                disabled={submitting}
                                 onClick={() => handleSettlementAction(s.id, 'confirm')}
-                                className="rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white"
+                                className="rounded-full bg-[#087F73] hover:bg-[#06665D] px-3 py-1 text-[11px] font-semibold text-white disabled:opacity-50"
                               >
                                 Xác nhận
                               </button>

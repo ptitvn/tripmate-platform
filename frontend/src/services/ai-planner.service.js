@@ -161,3 +161,57 @@ export async function restoreItineraryVersion(itineraryId, versionNumber) {
   );
   return res?.data ?? res;
 }
+
+// ---- Conversational AI Assistant for 3-Option Refinement ----
+
+export async function loadOptionChatWorkspace(generationId) {
+  const res = await api(`/ai/options/${encodeURIComponent(generationId)}/chat`);
+  return res?.data ?? res;
+}
+
+export async function sendOptionChatMessage(generationId, payload) {
+  const res = await api(`/ai/options/${encodeURIComponent(generationId)}/chat/messages`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return res?.data ?? res;
+}
+
+export async function applyOptionChatProposal(generationId, proposalId, payload) {
+  const res = await api(
+    `/ai/options/${encodeURIComponent(generationId)}/chat/proposals/${encodeURIComponent(proposalId)}/apply`,
+    { method: 'POST', body: JSON.stringify(payload) }
+  );
+  return res?.data ?? res;
+}
+
+export async function discardOptionChatProposal(generationId, proposalId) {
+  const res = await api(
+    `/ai/options/${encodeURIComponent(generationId)}/chat/proposals/${encodeURIComponent(proposalId)}/discard`,
+    { method: 'POST' }
+  );
+  return res?.data ?? res;
+}
+
+export async function undoOptionChatApply(generationId, payload) {
+  const res = await api(`/ai/options/${encodeURIComponent(generationId)}/chat/undo`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return res?.data ?? res;
+}
+
+export async function clearOptionChatHistory(generationId) {
+  const res = await api(`/ai/options/${encodeURIComponent(generationId)}/chat`, {
+    method: 'DELETE',
+  });
+  return res?.data ?? res;
+}
+
+export async function restoreOriginalAiOption(generationId, optionId) {
+  const res = await api(
+    `/ai/options/${encodeURIComponent(generationId)}/options/${encodeURIComponent(optionId)}/restore-original`,
+    { method: 'POST' }
+  );
+  return res?.data ?? res;
+}

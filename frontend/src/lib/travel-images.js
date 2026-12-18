@@ -80,6 +80,7 @@ export function resolveTravelImage({
   destination,
   imageUrl,
   allowRegionalFallback = false,
+  variantIndex = 0,
 } = {}) {
   if (slug && BY_SLUG.has(slug)) {
     const entry = BY_SLUG.get(slug);
@@ -113,11 +114,12 @@ export function resolveTravelImage({
   if (allowRegionalFallback) {
     const query = stripVietnamese([destination, province, name].filter(Boolean).join(' '));
     if (query) {
-      const regional = DESTINATION_IMAGE_MANIFEST.find(
+      const matches = DESTINATION_IMAGE_MANIFEST.filter(
         item =>
           item.localUrl &&
           (query.includes(stripVietnamese(item.province)) || query.includes(item.provinceSlug.replace(/-/g, ' ')))
       );
+      const regional = matches.length > 0 ? matches[Math.abs(variantIndex) % matches.length] : null;
       if (regional) {
         return {
           url: regional.localUrl,
@@ -143,4 +145,19 @@ export function resolveTravelImage({
     isRegionalIllustration: false,
     fallbackUrl: FALLBACK_TRAVEL_SVG,
   };
+}
+
+/**
+ * Tìm ảnh xác minh chính xác cho tên địa điểm trong hoạt động lịch trình.
+ * Chỉ trả về khi khớp chính xác tên địa danh trong manifest (không fallback sai địa danh).
+ */
+export function findVerifiedActivityImage(placeName = '') {
+  const q = stripVietnamese(placeName);
+  if (!q || q.length < 4) return null;
+  const hit = DESTINATION_IMAGE_MANIFEST.find(item => {
+    if (!item.localUrl) return false;
+    const itemName = stripVietnamese(item.name);
+    return itemName === q || (itemName.length >= 6 && (q.includes(itemName) || itemName.includes(q)));
+  });
+  return hit || null;
 }

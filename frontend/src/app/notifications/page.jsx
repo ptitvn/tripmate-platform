@@ -4,8 +4,32 @@ import { useEffect, useState } from 'react';
 import WorkspaceLayout from '@/components/layouts/WorkspaceLayout';
 import { utilitiesService } from '@/services/utilities.service';
 
+const NOTIF_FILTERS = [
+  ['ALL', 'Tất cả'],
+  ['UNREAD', 'Chưa đọc'],
+  ['TRIP', 'Chuyến đi'],
+  ['INVITE', 'Lời mời'],
+  ['TASK', 'Công việc'],
+  ['FINANCE', 'Tài chính'],
+  ['SYSTEM', 'Hệ thống'],
+];
+
+function classifyNotif(type = '') {
+  const t = String(type || '').toUpperCase();
+  if (t.includes('INVIT')) return { group: 'INVITE', icon: 'mail', label: 'Lời mời' };
+  if (t.includes('TASK') || t.includes('CHECKLIST')) return { group: 'TASK', icon: 'task_alt', label: 'Công việc' };
+  if (t.includes('EXPENSE') || t.includes('SETTLE') || t.includes('BUDGET') || t.includes('FINANCE')) {
+    return { group: 'FINANCE', icon: 'payments', label: 'Tài chính' };
+  }
+  if (t.includes('TRIP') || t.includes('DEPARTURE') || t.includes('ITINERARY')) {
+    return { group: 'TRIP', icon: 'luggage', label: 'Chuyến đi' };
+  }
+  return { group: 'SYSTEM', icon: 'notifications', label: 'Hệ thống' };
+}
+
 export default function NotificationsPage() {
   const [items, setItems] = useState([]);
+  const [filter, setFilter] = useState('ALL');
   const [prefs, setPrefs] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -96,14 +120,21 @@ export default function NotificationsPage() {
   }
 
   const unreadCount = items.filter((n) => !n.read).length;
+  const filteredItems = items.filter((n) => {
+    if (filter === 'ALL') return true;
+    if (filter === 'UNREAD') return !n.read;
+    return classifyNotif(n.type).group === filter;
+  });
 
   return (
-    <WorkspaceLayout>
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-border pb-4">
+    <WorkspaceLayout title="Trung tâm thông báo">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6 tm-tab-panel">
+        <div className="rounded-[24px] bg-[#103D35] text-white p-6 sm:p-8 shadow-[0_14px_38px_-16px_rgba(16,61,53,0.4)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">Trung tâm thông báo</p>
-            <h1 className="text-2xl font-bold text-on-surface mt-1">
+            <p className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#E5C992]">
+              Trung tâm thông báo
+            </p>
+            <h1 className="font-headline text-2xl sm:text-3xl font-extrabold text-white mt-1 tm-num">
               Thông báo &amp; Nhắc nhở ({unreadCount} chưa đọc)
             </h1>
           </div>
@@ -111,11 +142,29 @@ export default function NotificationsPage() {
             <button
               type="button"
               onClick={handleReadAll}
-              className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-on-primary"
+              className="rounded-full bg-[#087F73] hover:bg-[#06665D] px-5 py-2.5 text-xs font-label font-semibold text-white transition-colors shrink-0"
             >
               Đánh dấu tất cả đã đọc
             </button>
           )}
+        </div>
+
+        {/* Filter Pills (UI-805) */}
+        <div className="flex flex-wrap gap-1.5">
+          {NOTIF_FILTERS.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setFilter(key)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-label font-semibold border transition-all ${
+                filter === key
+                  ? 'border-[#103D35] bg-[#103D35] text-white'
+                  : 'border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#087F73] hover:text-[#142D29]'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
         {error && (
@@ -143,20 +192,29 @@ export default function NotificationsPage() {
               <p className="p-8 text-center text-xs text-red-600">
                 Không thể hiển thị danh sách thông báo do lỗi tải dữ liệu. Vui lòng nhấn &ldquo;Thử lại&rdquo; ở phía trên.
               </p>
-            ) : items.length === 0 ? (
+            ) : filteredItems.length === 0 ? (
               <p className="p-8 text-center text-xs text-on-surface-muted">
-                Chưa có thông báo nào. Thông báo sẽ tự động xuất hiện khi bạn có công việc được giao, chuyến đi sắp khởi hành hoặc giao dịch nhóm.
+                Không có thông báo nào trong mục này. Thông báo sẽ tự động xuất hiện khi bạn có công việc được giao, chuyến đi sắp khởi hành hoặc giao dịch nhóm.
               </p>
             ) : (
-              items.map((n) => (
-                <div key={n.id} className={`p-4 flex items-start justify-between gap-3 ${n.read ? '' : 'bg-emerald-50/40'}`}>
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      {!n.read && <span className="h-2 w-2 rounded-full bg-primary" />}
-                      <p className="text-sm font-semibold text-on-surface">{n.title}</p>
+              filteredItems.map((n) => {
+                const meta = classifyNotif(n.type);
+                return (
+                <div key={n.id} className={`p-4 flex items-start justify-between gap-3 ${n.read ? '' : 'bg-[#DCEDE5]/35'}`}>
+                  <div className="flex items-start gap-3">
+                    <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${n.read ? 'bg-[#F8F7F3] text-[#64748B]' : 'bg-[#103D35] text-[#E5C992]'}`}>
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{meta.icon}</span>
+                    </span>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        {!n.read && <span className="h-2 w-2 rounded-full bg-[#087F73]" />}
+                        <p className="text-sm font-semibold text-[#142D29]">{n.title}</p>
+                      </div>
+                      <p className="text-xs text-[#64748B]">{n.message}</p>
+                      <p className="text-[11px] text-[#64748B] tm-num">
+                        {meta.label}{n.createdAt ? ` · ${new Date(n.createdAt).toLocaleString('vi-VN')}` : ''}
+                      </p>
                     </div>
-                    <p className="text-xs text-on-surface-muted">{n.message}</p>
-                    <p className="text-[11px] text-on-surface-muted">{n.type}</p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0 text-xs">
                     {!n.read && (
@@ -169,7 +227,8 @@ export default function NotificationsPage() {
                     </button>
                   </div>
                 </div>
-              ))
+                );
+              })
             )}
           </div>
 

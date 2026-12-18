@@ -23,6 +23,9 @@ public class AiProperties {
     private volatile int globalDailyLimit;
     private final int defaultCredits;
     private volatile int maxTripDays;
+    private volatile boolean chatEnabled;
+    private volatile int chatCreditCost;
+    private volatile int chatDailyLimit;
 
     public AiProperties(
         @Value("${AI_PROVIDER:gemini}") String provider,
@@ -35,7 +38,10 @@ public class AiProperties {
         @Value("${AI_DAILY_REQUEST_LIMIT:10}") int dailyRequestLimit,
         @Value("${AI_GLOBAL_DAILY_LIMIT:200}") int globalDailyLimit,
         @Value("${AI_DEFAULT_CREDITS:10}") int defaultCredits,
-        @Value("${AI_MAX_TRIP_DAYS:14}") int maxTripDays
+        @Value("${AI_MAX_TRIP_DAYS:14}") int maxTripDays,
+        @Value("${AI_CHAT_ENABLED:true}") boolean chatEnabled,
+        @Value("${AI_CHAT_CREDIT_COST:0}") int chatCreditCost,
+        @Value("${AI_CHAT_DAILY_LIMIT:25}") int chatDailyLimit
     ) {
         this.provider = provider;
         this.apiKey = apiKey;
@@ -48,6 +54,9 @@ public class AiProperties {
         this.globalDailyLimit = Math.max(1, globalDailyLimit);
         this.defaultCredits = Math.max(1, defaultCredits);
         this.maxTripDays = Math.max(1, Math.min(maxTripDays, 30));
+        this.chatEnabled = chatEnabled;
+        this.chatCreditCost = Math.max(0, Math.min(chatCreditCost, 5));
+        this.chatDailyLimit = Math.max(1, Math.min(chatDailyLimit, 200));
     }
 
     private static Map<String, String> loadDotEnv() {
@@ -111,8 +120,14 @@ public class AiProperties {
     public int getGlobalDailyLimit() { return globalDailyLimit; }
     public int getDefaultCredits() { return defaultCredits; }
     public int getMaxTripDays() { return maxTripDays; }
+    public boolean isChatEnabled() { return chatEnabled; }
+    public int getChatCreditCost() { return chatCreditCost; }
+    public int getChatDailyLimit() { return chatDailyLimit; }
 
     public void setEnabledRuntime(boolean enabled) { this.enabled = enabled; }
+    public void setChatEnabledRuntime(boolean chatEnabled) { this.chatEnabled = chatEnabled; }
+    public void setChatCreditCostRuntime(int chatCreditCost) { this.chatCreditCost = Math.max(0, Math.min(chatCreditCost, 5)); }
+    public void setChatDailyLimitRuntime(int chatDailyLimit) { this.chatDailyLimit = Math.max(1, Math.min(chatDailyLimit, 200)); }
     public void setMaxOutputTokensRuntime(int maxOutputTokens) {
         this.maxOutputTokens = Math.max(1024, Math.min(maxOutputTokens, 8192));
     }

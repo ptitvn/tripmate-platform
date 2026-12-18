@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import TravelImage from '@/components/ui/TravelImage';
@@ -13,6 +13,14 @@ import {
   searchDestinations,
 } from '@/services/explore.service';
 
+const BUDGET_PRESETS = [
+  ['', 'Mọi mức chi phí'],
+  ['0', 'Miễn phí'],
+  ['150000', 'Dưới 150.000 ₫'],
+  ['500000', 'Dưới 500.000 ₫'],
+  ['1000000', 'Dưới 1.000.000 ₫'],
+];
+
 export default function ExploreContent({ inWorkspace = false } = {}) {
   const { user } = useAuth();
   const [query, setQuery] = useState('');
@@ -20,6 +28,7 @@ export default function ExploreContent({ inWorkspace = false } = {}) {
   const [category, setCategory] = useState('ALL');
   const [province, setProvince] = useState('ALL');
   const [region, setRegion] = useState('ALL');
+  const [maxBudget, setMaxBudget] = useState('');
   const [sort, setSort] = useState('name');
   const [page, setPage] = useState(0);
   const [viewMode, setViewMode] = useState('grid');
@@ -68,7 +77,7 @@ export default function ExploreContent({ inWorkspace = false } = {}) {
 
   useEffect(() => {
     let active = true;
-    searchDestinations({ q: debouncedQuery, category, province, region, sort, page, size: 12 })
+    searchDestinations({ q: debouncedQuery, category, province, region, maxBudget, sort, page, size: 12 })
       .then(data => {
         if (active) setResult(data);
       })
@@ -81,7 +90,7 @@ export default function ExploreContent({ inWorkspace = false } = {}) {
     return () => {
       active = false;
     };
-  }, [debouncedQuery, category, province, region, sort, page]);
+  }, [debouncedQuery, category, province, region, maxBudget, sort, page]);
 
   async function handleToggleFavorite(slug) {
     if (!user) {
@@ -95,182 +104,386 @@ export default function ExploreContent({ inWorkspace = false } = {}) {
       if (exists) await removeFavorite(slug);
       else await addFavorite(slug);
     } catch (e) {
-      setFavSlugs(prev); // Rollback optimistic update on failure
+      setFavSlugs(prev);
       setError(errorText(e));
     }
   }
 
+  const hasFilters = Boolean(query.trim() || category !== 'ALL' || province !== 'ALL' || region !== 'ALL' || maxBudget !== '');
+  const mapHref = inWorkspace ? '/app/map' : '/map';
+  const plannerBase = inWorkspace ? '/app/ai-planner' : '/ai-planner';
+
+  function clearFilters() {
+    setQuery('');
+    setDebouncedQuery('');
+    setCategory('ALL');
+    setProvince('ALL');
+    setRegion('ALL');
+    setMaxBudget('');
+    setSort('name');
+    setPage(0);
+  }
+
   return (
-    <>
-      <main className="w-full max-w-[1280px] mx-auto px-gutter-md lg:px-gutter-lg py-gutter-xl flex flex-col gap-6">
-        <section className="rounded-xl border border-border bg-surface p-gutter-lg shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <span className="px-2.5 py-0.5 rounded-full bg-primary-container text-primary text-xs font-label">
-              Khám phá Việt Nam • Dữ liệu thực từ Database
-            </span>
-            <h1 className="font-headline text-headline-md text-on-surface mt-1.5">
-              Khám phá địa điểm du lịch nổi bật
-            </h1>
-            <p className="text-sm text-on-surface-muted mt-0.5">
-              Tìm kiếm tiếng Việt có dấu/không dấu, lọc theo tỉnh thành & danh mục, lưu yêu thích hoặc đưa thẳng vào AI Travel Planner.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2 shrink-0">
-            <Link href={inWorkspace ? '/app/map' : '/map'} className="px-3.5 py-2 rounded-lg border border-border bg-surface text-xs font-label hover:border-primary">
-              Xem trên Bản đồ
-            </Link>
-            <Link href={inWorkspace ? '/app/ai-planner' : '/ai-planner'} className="px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-label font-semibold">
-              Lập lịch trình bằng AI
-            </Link>
-          </div>
-        </section>
+    <main className="w-full max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 flex flex-col gap-6 tm-tab-panel">
+      {/* Editorial Hero Banner (UI-501) */}
+      <section className="relative rounded-[26px] overflow-hidden bg-[#103D35] text-white shadow-[0_16px_42px_-16px_rgba(16,61,53,0.4)]">
+        <img
+          src="/images/destinations/ha-long/vinh-ha-long.webp"
+          alt="Vịnh Hạ Long — Khám phá Việt Nam"
+          className="absolute inset-0 w-full h-full object-cover opacity-35"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#103D35]/95 via-[#103D35]/80 to-[#087F73]/55" />
 
-        {error && (
-          <div role="alert" className="rounded-lg border border-error bg-error-container px-4 py-2.5 text-xs text-on-error-container flex justify-between">
-            <span>{error}</span>
-            <button type="button" onClick={() => setError('')} className="font-bold">×</button>
+        <div className="relative z-10 p-6 sm:p-8 lg:p-10 flex flex-col gap-6">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#E5C992]">
+                Khám phá Việt Nam • Ảnh địa danh xác minh
+              </span>
+              <h1 className="font-headline text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight mt-2.5">
+                Tìm điểm đến tiếp theo cho hành trình của bạn.
+              </h1>
+              <p className="text-xs sm:text-sm text-white/85 mt-2 leading-relaxed">
+                Khám phá các địa danh chọn lọc trên khắp ba miền, lọc theo tỉnh thành, loại hình trải nghiệm và chi phí tham khảo thực tế.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <Link
+                href={mapHref}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white text-xs font-label font-semibold transition-colors"
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">map</span>
+                <span>Mở bản đồ</span>
+              </Link>
+              <Link
+                href={plannerBase}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#087F73] hover:bg-[#06665D] text-white text-xs font-label font-bold shadow-md transition-colors"
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
+                <span>Lập lịch trình bằng AI</span>
+              </Link>
+            </div>
           </div>
-        )}
 
-        {/* Filter Bar */}
-        <section className="rounded-xl border border-border bg-surface p-4 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
-          <input
-            type="text"
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            placeholder="Tìm địa điểm (ví dụ: Da Lat, Ho Guom)…"
-            className="lg:col-span-2 rounded-md border border-border bg-background px-3 py-2 text-sm"
-          />
-          <select value={province} onChange={e => { setProvince(e.target.value); setPage(0); }} className="rounded-md border border-border bg-background px-3 py-2">
-            <option value="ALL">Tất cả tỉnh/thành</option>
-            {provinces.map(p => <option key={p} value={p}>{p}</option>)}
-          </select>
-          <select value={category} onChange={e => { setCategory(e.target.value); setPage(0); }} className="rounded-md border border-border bg-background px-3 py-2">
-            <option value="ALL">Tất cả danh mục</option>
-            {categories.map(c => <option key={c} value={c}>{c}</option>)}
-          </select>
-          <select value={region} onChange={e => { setRegion(e.target.value); setPage(0); }} className="rounded-md border border-border bg-background px-3 py-2">
-            <option value="ALL">Tất cả vùng miền</option>
-            <option value="Miền Bắc">Miền Bắc</option>
-            <option value="Miền Trung">Miền Trung</option>
-            <option value="Miền Nam">Miền Nam</option>
-          </select>
-          <select value={sort} onChange={e => setSort(e.target.value)} className="rounded-md border border-border bg-background px-3 py-2">
-            <option value="name">Sắp xếp: Tên A–Z</option>
-            <option value="cost_asc">Chi phí tham khảo tăng dần</option>
-            <option value="cost_desc">Chi phí tham khảo giảm dần</option>
-            <option value="duration">Thời lượng ngắn nhất</option>
-          </select>
-        </section>
-
-        <div className="flex items-center justify-between text-xs text-on-surface-muted">
-          <span>Tìm thấy <strong className="text-on-surface">{result.totalItems}</strong> địa điểm</span>
-          <div className="inline-flex rounded-md border border-border bg-surface p-0.5">
-            <button type="button" onClick={() => setViewMode('grid')} className={`px-2.5 py-1 rounded ${viewMode === 'grid' ? 'bg-primary text-on-primary' : ''}`}>Lưới</button>
-            <button type="button" onClick={() => setViewMode('list')} className={`px-2.5 py-1 rounded ${viewMode === 'list' ? 'bg-primary text-on-primary' : ''}`}>Danh sách</button>
+          {/* Integrated Large Search Bar */}
+          <div className="rounded-2xl bg-white p-2 sm:p-2.5 shadow-lg flex flex-col md:flex-row items-stretch md:items-center gap-2 text-[#142D29]">
+            <div className="relative flex-1 flex items-center">
+              <span className="material-symbols-outlined text-[20px] text-[#087F73] absolute left-3.5" aria-hidden="true">
+                search
+              </span>
+              <input
+                type="text"
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                placeholder="Tìm địa danh, tỉnh thành (ví dụ: Đà Lạt, Phố cổ Hội An, Vịnh Hạ Long)…"
+                aria-label="Tìm kiếm địa điểm du lịch"
+                className="w-full border-0 bg-transparent pl-11 pr-9 py-2.5 text-sm text-[#142D29] placeholder:text-[#64748B] focus:ring-0"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  aria-label="Xóa từ khóa"
+                  className="absolute right-2.5 text-[#64748B] hover:text-[#142D29]"
+                >
+                  <span className="material-symbols-outlined text-[18px]">close</span>
+                </button>
+              )}
+            </div>
+            <div className="hidden md:block w-px h-7 bg-[#E2E8F0]" />
+            <select
+              value={province}
+              onChange={e => { setProvince(e.target.value); setPage(0); }}
+              aria-label="Lọc theo tỉnh thành"
+              className="border-0 bg-[#F8F7F3] md:bg-transparent rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium text-[#142D29] focus:ring-0 md:w-48"
+            >
+              <option value="ALL">Tất cả tỉnh / thành</option>
+              {provinces.map(p => (
+                <option key={p} value={p}>{p}</option>
+              ))}
+            </select>
+            <div className="hidden md:block w-px h-7 bg-[#E2E8F0]" />
+            <select
+              value={maxBudget}
+              onChange={e => { setMaxBudget(e.target.value); setPage(0); }}
+              aria-label="Lọc theo chi phí tham khảo"
+              className="border-0 bg-[#F8F7F3] md:bg-transparent rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium text-[#142D29] focus:ring-0 md:w-44"
+            >
+              {BUDGET_PRESETS.map(([val, label]) => (
+                <option key={val || 'all'} value={val}>{label}</option>
+              ))}
+            </select>
           </div>
         </div>
+      </section>
 
-        {/* Results */}
-        {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {[1, 2, 3, 4, 5, 6].map(i => (
-              <div key={i} className="h-52 rounded-xl border border-border bg-surface animate-pulse" />
-            ))}
+      {error && (
+        <div role="alert" className="rounded-xl border border-error bg-error-container px-4 py-3 text-xs text-on-error-container flex items-center justify-between gap-2">
+          <span>{error}</span>
+          <button type="button" onClick={() => setError('')} className="font-bold">×</button>
+        </div>
+      )}
+
+      {/* Compact Experience Category Pills + Secondary Filters */}
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 tm-scroll-thin">
+          <button
+            type="button"
+            onClick={() => { setCategory('ALL'); setPage(0); }}
+            className={`px-4 py-2 rounded-full text-xs font-label font-semibold shrink-0 border transition-all ${
+              category === 'ALL'
+                ? 'bg-[#103D35] text-white border-[#103D35] shadow-xs'
+                : 'bg-white text-[#64748B] border-[#E2E8F0] hover:border-[#087F73] hover:text-[#142D29]'
+            }`}
+          >
+            Tất cả trải nghiệm
+          </button>
+          {categories.map(c => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => { setCategory(c); setPage(0); }}
+              className={`px-4 py-2 rounded-full text-xs font-label font-semibold shrink-0 border transition-all ${
+                category === c
+                  ? 'bg-[#103D35] text-white border-[#103D35] shadow-xs'
+                  : 'bg-white text-[#64748B] border-[#E2E8F0] hover:border-[#087F73] hover:text-[#142D29]'
+              }`}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+
+        {/* Results Count + Region / Sort / View Mode Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#64748B]">
+            <span>
+              Hiển thị <strong className="text-[#142D29] tm-num">{result.totalItems}</strong> địa điểm thực tế
+            </span>
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#DCEDE5] text-[#103D35] font-label font-semibold hover:bg-[#087F73] hover:text-white transition-colors"
+              >
+                <span>Xóa bộ lọc</span>
+                <span aria-hidden="true">×</span>
+              </button>
+            )}
           </div>
-        ) : result.items.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border bg-surface p-10 text-center text-sm text-on-surface-muted">
-            Không tìm thấy địa điểm nào phù hợp bộ lọc hiện tại.
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={region}
+              onChange={e => { setRegion(e.target.value); setPage(0); }}
+              aria-label="Lọc theo vùng miền"
+              className="rounded-full border border-[#E2E8F0] bg-white px-3.5 py-1.5 text-xs text-[#142D29] font-medium"
+            >
+              <option value="ALL">Cả nước</option>
+              <option value="Miền Bắc">Miền Bắc</option>
+              <option value="Miền Trung">Miền Trung</option>
+              <option value="Miền Nam">Miền Nam</option>
+            </select>
+            <select
+              value={sort}
+              onChange={e => setSort(e.target.value)}
+              aria-label="Sắp xếp kết quả"
+              className="rounded-full border border-[#E2E8F0] bg-white px-3.5 py-1.5 text-xs text-[#142D29] font-medium"
+            >
+              <option value="name">Sắp xếp: Tên A–Z</option>
+              <option value="cost_asc">Chi phí tham khảo tăng dần</option>
+              <option value="cost_desc">Chi phí tham khảo giảm dần</option>
+              <option value="duration">Thời lượng ngắn nhất</option>
+            </select>
+            <div className="inline-flex rounded-full border border-[#E2E8F0] bg-[#F8F7F3] p-0.5">
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-label font-semibold transition-all ${
+                  viewMode === 'grid' ? 'bg-[#103D35] text-white' : 'text-[#64748B] hover:text-[#142D29]'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">grid_view</span>
+                <span>Lưới</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-label font-semibold transition-all ${
+                  viewMode === 'list' ? 'bg-[#103D35] text-white' : 'text-[#64748B] hover:text-[#142D29]'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">view_list</span>
+                <span>Danh sách</span>
+              </button>
+            </div>
           </div>
-        ) : (
-          <div className={viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'flex flex-col gap-3'}>
-            {result.items.map(d => {
-              const isFav = favSlugs.includes(d.slug);
-              return (
-                <article
-                  key={d.id}
-                  className={`group rounded-xl border border-border bg-surface overflow-hidden shadow-sm flex ${
-                    viewMode === 'list' ? 'flex-col sm:flex-row' : 'flex-col justify-between'
-                  } hover:border-primary/60 tm-card-hover`}
-                >
-                  <Link
-                    href={`/explore/${d.slug}`}
-                    className={viewMode === 'list' ? 'sm:w-56 shrink-0 block' : 'block'}
-                  >
+        </div>
+      </section>
+
+      {/* Destination Cards (UI-502) */}
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[1, 2, 3, 4, 5, 6].map(i => (
+            <div key={i} className="rounded-[22px] border border-[#E2E8F0] bg-white overflow-hidden">
+              <div className="aspect-[16/10] bg-[#DCEDE5]/60 animate-pulse" />
+              <div className="p-5 flex flex-col gap-2.5">
+                <div className="h-4 w-1/3 rounded bg-[#E2E8F0]/70 animate-pulse" />
+                <div className="h-5 w-3/4 rounded bg-[#E2E8F0] animate-pulse" />
+                <div className="h-3.5 w-full rounded bg-[#E2E8F0]/60 animate-pulse" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : result.items.length === 0 ? (
+        <div className="rounded-[22px] border border-dashed border-[#E2E8F0] bg-white p-12 text-center flex flex-col items-center gap-3">
+          <span className="w-12 h-12 rounded-2xl bg-[#F8F7F3] text-[#64748B] flex items-center justify-center">
+            <span className="material-symbols-outlined text-[26px]">explore_off</span>
+          </span>
+          <p className="font-headline text-base font-bold text-[#142D29]">Không tìm thấy địa điểm phù hợp</p>
+          <p className="text-xs text-[#64748B] max-w-md">
+            Thử đổi từ khóa hoặc xóa bớt bộ lọc, hoặc chuyển sang Bản đồ để tìm trực tiếp bất kỳ địa danh nào trên toàn quốc.
+          </p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="px-4 py-2 rounded-full bg-[#103D35] text-white text-xs font-label font-semibold"
+              >
+                Đặt lại bộ lọc
+              </button>
+            )}
+            <Link
+              href={mapHref}
+              className="px-4 py-2 rounded-full border border-[#E2E8F0] bg-white text-xs font-label font-semibold text-[#142D29] hover:border-[#087F73]"
+            >
+              Tìm trên Bản đồ
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <div className={viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6' : 'flex flex-col gap-4'}>
+          {result.items.map((d, idx) => {
+            const isFav = favSlugs.includes(d.slug);
+            const detailHref = inWorkspace ? `/explore/${d.slug}?from=workspace` : `/explore/${d.slug}`;
+            return (
+              <article
+                key={d.id}
+                style={{ animationDelay: `${Math.min(idx, 6) * 45}ms` }}
+                className={`group rounded-[22px] border border-[#E2E8F0] bg-white overflow-hidden shadow-[0_8px_24px_-14px_rgba(16,61,53,0.1)] hover:border-[#087F73]/60 tm-card-hover tm-slide-up flex ${
+                  viewMode === 'list' ? 'flex-col sm:flex-row' : 'flex-col justify-between'
+                }`}
+              >
+                <div className={`relative ${viewMode === 'list' ? 'sm:w-64 shrink-0' : ''}`}>
+                  <Link href={detailHref} className="block h-full">
                     <TravelImage
                       slug={d.slug}
                       province={d.province}
                       name={d.name}
-                      category={d.category}
                       imageUrl={d.imageUrl}
                       aspectClass={viewMode === 'list' ? 'aspect-[16/10] sm:h-full sm:aspect-auto' : 'aspect-[16/10]'}
-                    />
+                    >
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/15" />
+                      <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-sm text-[#103D35] text-[11px] font-label font-bold shadow-xs">
+                        {d.province}
+                      </span>
+                      <span className="absolute bottom-3 left-3 px-2.5 py-0.5 rounded-full bg-[#103D35]/85 backdrop-blur-sm text-[#E5C992] text-[10px] font-label font-semibold">
+                        {d.category}
+                      </span>
+                    </TravelImage>
                   </Link>
-                  <div className="p-4 flex flex-col justify-between gap-3 flex-1">
-                    <div className="flex flex-col gap-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex flex-wrap gap-1.5">
-                          <span className="px-2 py-0.5 rounded-full bg-secondary text-on-secondary text-[11px] font-label">{d.province}</span>
-                          <span className="px-2 py-0.5 rounded-full bg-background border border-border text-[11px]">{d.category}</span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleFavorite(d.slug)}
-                          aria-label={isFav ? 'Bỏ yêu thích' : 'Lưu yêu thích'}
-                          className={`text-sm px-2 py-0.5 rounded-full border transition-colors ${isFav ? 'border-error bg-error-container text-error' : 'border-border text-on-surface-muted hover:border-error hover:text-error'}`}
-                        >
-                          {isFav ? '♥' : '♡'}
-                        </button>
-                      </div>
-                      <Link href={`/explore/${d.slug}`} className="font-headline text-title-lg text-on-surface hover:text-primary transition-colors">
-                        {d.name}
-                      </Link>
-                      <p className="text-xs text-on-surface-muted line-clamp-2">{d.shortDescription}</p>
-                      <p className="text-[11px] text-on-surface-muted">
-                        Thời lượng gợi ý: ~{d.suggestedDurationMinutes} phút •{' '}
+                  <button
+                    type="button"
+                    onClick={() => handleToggleFavorite(d.slug)}
+                    aria-label={isFav ? 'Bỏ yêu thích' : 'Lưu yêu thích'}
+                    className={`absolute top-3 right-3 w-8 h-8 rounded-full backdrop-blur-md flex items-center justify-center transition-all shadow-xs ${
+                      isFav
+                        ? 'bg-rose-500 text-white'
+                        : 'bg-white/90 text-[#142D29] hover:bg-white hover:text-rose-500'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                      {isFav ? 'favorite' : 'favorite_border'}
+                    </span>
+                  </button>
+                </div>
+
+                <div className="p-5 flex flex-col justify-between gap-4 flex-1">
+                  <div className="flex flex-col gap-2">
+                    <Link
+                      href={detailHref}
+                      className="font-headline text-lg font-bold text-[#142D29] group-hover:text-[#087F73] transition-colors leading-snug"
+                    >
+                      {d.name}
+                    </Link>
+                    <p className="text-xs sm:text-sm text-[#64748B] line-clamp-2 leading-relaxed">
+                      {d.shortDescription}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#64748B] pt-1">
+                      <span className="inline-flex items-center gap-1 tm-num">
+                        <span className="material-symbols-outlined text-[14px] text-[#087F73]" aria-hidden="true">schedule</span>
+                        ~{d.suggestedDurationMinutes} phút
+                      </span>
+                      <span className="inline-flex items-center gap-1 tm-num font-semibold text-[#142D29]">
+                        <span className="material-symbols-outlined text-[14px] text-[#C5A46D]" aria-hidden="true">payments</span>
                         {d.estimatedMaxCostVnd != null
-                          ? `Tham khảo: ${money(d.estimatedMinCostVnd)} – ${money(d.estimatedMaxCostVnd)}`
-                          : 'Chưa có thông tin chi phí'}
-                      </p>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-border text-xs">
-                      <Link href={`/explore/${d.slug}`} className="font-label text-primary font-semibold hover:underline">
-                        Xem chi tiết →
-                      </Link>
-                      <Link href={`${inWorkspace ? '/app/ai-planner' : '/ai-planner'}?destination=${encodeURIComponent(d.province)}`} className="px-2.5 py-1 rounded bg-secondary text-primary font-label hover:bg-primary hover:text-on-primary transition-colors">
-                        Lập lịch AI
-                      </Link>
+                          ? d.estimatedMaxCostVnd === 0
+                            ? 'Miễn phí tham khảo'
+                            : `${money(d.estimatedMinCostVnd)} – ${money(d.estimatedMaxCostVnd)}`
+                          : 'Chi phí tham khảo tại chỗ'}
+                      </span>
                     </div>
                   </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
 
-        {/* Pagination */}
-        {result.totalPages > 1 && (
-          <div className="flex items-center justify-center gap-2 pt-2 text-xs">
-            <button
-              type="button"
-              disabled={page <= 0}
-              onClick={() => setPage(p => Math.max(0, p - 1))}
-              className="px-3 py-1.5 rounded border border-border bg-surface disabled:opacity-40"
-            >
-              ← Trang trước
-            </button>
-            <span className="tm-num">Trang {page + 1} / {result.totalPages}</span>
-            <button
-              type="button"
-              disabled={page + 1 >= result.totalPages}
-              onClick={() => setPage(p => p + 1)}
-              className="px-3 py-1.5 rounded border border-border bg-surface disabled:opacity-40"
-            >
-              Trang sau →
-            </button>
-          </div>
-        )}
-      </main>
-    </>
+                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#E2E8F0] text-xs">
+                    <Link
+                      href={detailHref}
+                      className="inline-flex items-center gap-1 font-label font-semibold text-[#103D35] hover:text-[#087F73] transition-colors"
+                    >
+                      <span>Xem chi tiết</span>
+                      <span className="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
+                    </Link>
+                    <Link
+                      href={`${plannerBase}?destination=${encodeURIComponent(d.province)}`}
+                      className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#DCEDE5] text-[#103D35] hover:bg-[#103D35] hover:text-white font-label font-semibold transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[14px]" aria-hidden="true">auto_awesome</span>
+                      <span>Lập lịch AI</span>
+                    </Link>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Pagination */}
+      {result.totalPages > 1 && (
+        <div className="flex items-center justify-center gap-3 pt-2 text-xs">
+          <button
+            type="button"
+            disabled={page <= 0}
+            onClick={() => setPage(p => Math.max(0, p - 1))}
+            className="px-4 py-2 rounded-full border border-[#E2E8F0] bg-white hover:border-[#087F73] font-label font-semibold text-[#142D29] disabled:opacity-40 transition-colors"
+          >
+            ← Trang trước
+          </button>
+          <span className="tm-num font-semibold text-[#64748B]">
+            Trang {page + 1} / {result.totalPages}
+          </span>
+          <button
+            type="button"
+            disabled={page + 1 >= result.totalPages}
+            onClick={() => setPage(p => p + 1)}
+            className="px-4 py-2 rounded-full border border-[#E2E8F0] bg-white hover:border-[#087F73] font-label font-semibold text-[#142D29] disabled:opacity-40 transition-colors"
+          >
+            Trang sau →
+          </button>
+        </div>
+      )}
+    </main>
   );
 }

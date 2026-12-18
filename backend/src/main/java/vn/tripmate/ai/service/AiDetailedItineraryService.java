@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 import vn.tripmate.ai.config.AiProperties;
 import vn.tripmate.ai.dto.*;
@@ -20,7 +21,9 @@ import vn.tripmate.destination.service.DestinationService;
 import vn.tripmate.exception.BusinessException;
 
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -80,10 +83,12 @@ public class AiDetailedItineraryService {
             );
         }
 
-        // 2. Tải TravelPreferencesRequest và TravelOptionDto đã lưu từ Database
+        // 2. Tải TravelPreferencesRequest và TravelOptionDto đã lưu từ Database (gồm cả 3 bản gốc và bản tùy chỉnh)
         TravelPreferencesRequest prefs = readPreferences(generation);
         StoredOptionsPayload savedOptions = readSavedOptions(generation);
-        TravelOptionDto selectedOption = savedOptions.options().stream()
+        List<TravelOptionDto> allAvailableOptions = new ArrayList<>(savedOptions.options());
+        allAvailableOptions.addAll(readCustomOptions(generation));
+        TravelOptionDto selectedOption = allAvailableOptions.stream()
             .filter(o -> optionId.equals(o.optionId()))
             .findFirst()
             .orElseThrow(() -> new BusinessException(
@@ -91,6 +96,8 @@ public class AiDetailedItineraryService {
                 "INVALID_OPTION_ID",
                 "Phương án \"" + optionId + "\" không tồn tại trong phiên tạo phương án này."
             ));
+        int currentOptionVersion = Math.max(1, generation.getOptionsVersion());
+        List<String> confirmedConstraints = readOptionConstraints(generation, optionId);
 
         // 3. Idempotency check (0 Credit)
         String idemKey = normalizeIdempotencyKey(req.idempotencyKey());
@@ -101,11 +108,11 @@ public class AiDetailedItineraryService {
             }
         }
 
-        // 4. Tái sử dụng lịch trình đã có nếu cùng (userId, generationId, optionId) và chưa yêu cầu regenerate (0 Credit)
+        // 4. Tái sử dụng lịch trình đã có nếu cùng (userId, generationId, optionId, optionVersion) và chưa yêu cầu regenerate (0 Credit)
         if (!Boolean.TRUE.equals(req.regenerate())) {
             Optional<AiItinerary> existing = itineraryRepo
-                .findFirstByUserIdAndGenerationIdAndSelectedOptionIdAndStatusOrderByCreatedAtDesc(
-                    userId, generationId, optionId, "SUCCEEDED"
+                .findFirstByUserIdAndGenerationIdAndSelectedOptionIdAndOptionVersionAndStatusOrderByCreatedAtDesc(
+                    userId, generationId, optionId, currentOptionVersion, "SUCCEEDED"
                 );
             if (existing.isPresent()) {
                 return toResponse(existing.get(), usageService.getQuotaStatus(userId).creditsRemaining(), true);
@@ -150,6 +157,7 @@ public class AiDetailedItineraryService {
             props.getModel(),
             creditCost
         );
+        entity.setOptionVersion(currentOptionVersion);
         itineraryRepo.saveAndFlush(entity);
 
         long startMs = System.currentTimeMillis();
@@ -158,7 +166,9 @@ public class AiDetailedItineraryService {
             String groundingBlock = destinationService.buildGroundingPromptBlock(
                 resolvedDestination, prefs.interests(), prefs.avoidPlaces(), prefs.budgetPerPersonVnd()
             );
-            String userPrompt = promptBuilder.buildDetailedItineraryUserPrompt(prefs, selectedOption, resolvedDestination) + groundingBlock;
+            String userPrompt = promptBuilder.buildDetailedItineraryUserPrompt(
+                prefs, selectedOption, resolvedDestination, confirmedConstraints
+            ) + groundingBlock;
 
             LlmCompletionResult llmResult = llmClient.generateJson(systemPrompt, userPrompt);
             ItineraryValidationService.ValidatedItinerary validated = validateWithOneRepair(
@@ -287,6 +297,34 @@ public class AiDetailedItineraryService {
         }
     }
 
+    private List<TravelOptionDto> readCustomOptions(AiOptionGeneration generation) {
+        if (generation.getCustomOptionsJson() == null || generation.getCustomOptionsJson().isBlank()) return List.of();
+        try {
+            List<TravelOptionDto> list = objectMapper.readValue(
+                generation.getCustomOptionsJson(),
+                new TypeReference<List<TravelOptionDto>>() {}
+            );
+            return list != null ? list : List.of();
+        } catch (Exception e) {
+            return List.of();
+        }
+    }
+
+    private List<String> readOptionConstraints(AiOptionGeneration generation, String optionId) {
+        if (generation.getOptionConstraintsJson() == null || generation.getOptionConstraintsJson().isBlank()) return List.of();
+        try {
+            Map<String, List<String>> map = objectMapper.readValue(
+                generation.getOptionConstraintsJson(),
+                new TypeReference<Map<String, List<String>>>() {}
+            );
+            if (map == null) return List.of();
+            List<String> list = map.get(optionId);
+            return list != null ? list : List.of();
+        } catch (Exception e) {
+            return List.of();
+        }
+    }
+
     private AiItineraryResponse toResponse(AiItinerary entity, Integer creditsRemaining, boolean reused) {
         ItineraryValidationService.ValidatedItinerary payload;
         try {
@@ -335,7 +373,8 @@ public class AiDetailedItineraryService {
             reused,
             entity.getVersionNumber(),
             entity.getCreatedAt(),
-            entity.getUpdatedAt()
+            entity.getUpdatedAt(),
+            entity.getOptionVersion()
         );
     }
 

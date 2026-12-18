@@ -36,8 +36,9 @@ export const PUBLIC_FOOTER_LINKS = {
 
 export const USER_SIDEBAR_GROUPS = [
   {
-    id: 'overview',
-    label: 'TỔNG QUAN',
+    id: 'workspace',
+    label: 'KHÔNG GIAN LÀM VIỆC',
+    defaultOpen: true,
     items: [
       {
         href: '/app/dashboard',
@@ -45,36 +46,6 @@ export const USER_SIDEBAR_GROUPS = [
         icon: 'dashboard',
         matchExact: ['/app', '/app/dashboard', '/dashboard'],
       },
-    ],
-  },
-  {
-    id: 'discover',
-    label: 'KHÁM PHÁ',
-    items: [
-      {
-        href: '/app/explore',
-        label: 'Khám phá địa điểm',
-        icon: 'travel_explore',
-        matchPrefixes: ['/app/explore', '/explore'],
-      },
-      {
-        href: '/app/map',
-        label: 'Bản đồ du lịch',
-        icon: 'map',
-        matchPrefixes: ['/app/map', '/map'],
-      },
-      {
-        href: '/app/stays',
-        label: 'Tìm chỗ ở',
-        icon: 'hotel',
-        matchPrefixes: ['/app/stays', '/stays'],
-      },
-    ],
-  },
-  {
-    id: 'planning',
-    label: 'LẬP KẾ HOẠCH',
-    items: [
       {
         href: '/app/trips',
         label: 'Chuyến đi của tôi',
@@ -87,6 +58,31 @@ export const USER_SIDEBAR_GROUPS = [
         icon: 'auto_awesome',
         matchPrefixes: ['/app/ai-planner', '/ai-planner', '/ai-history', '/preferences'],
       },
+    ],
+  },
+  {
+    id: 'discover',
+    label: 'KHÁM PHÁ',
+    defaultOpen: true,
+    items: [
+      {
+        href: '/app/explore',
+        label: 'Khám phá địa điểm',
+        icon: 'travel_explore',
+        matchPrefixes: ['/app/explore', '/explore'],
+      },
+      {
+        href: '/app/map',
+        label: 'Bản đồ',
+        icon: 'map',
+        matchPrefixes: ['/app/map', '/map'],
+      },
+      {
+        href: '/app/stays',
+        label: 'Tìm chỗ ở',
+        icon: 'hotel',
+        matchPrefixes: ['/app/stays', '/stays'],
+      },
       {
         href: '/app/favorites',
         label: 'Địa điểm yêu thích',
@@ -98,6 +94,7 @@ export const USER_SIDEBAR_GROUPS = [
   {
     id: 'management',
     label: 'QUẢN LÝ CHUYẾN ĐI',
+    defaultOpen: true,
     items: [
       {
         href: '/app/budget',
@@ -122,6 +119,7 @@ export const USER_SIDEBAR_GROUPS = [
   {
     id: 'community',
     label: 'CỘNG ĐỒNG',
+    defaultOpen: true,
     items: [
       {
         href: '/app/community',
@@ -132,8 +130,9 @@ export const USER_SIDEBAR_GROUPS = [
     ],
   },
   {
-    id: 'billing',
-    label: 'GÓI DỊCH VỤ',
+    id: 'account',
+    label: 'TÀI KHOẢN',
+    defaultOpen: true,
     items: [
       {
         href: '/app/pricing',
@@ -147,12 +146,6 @@ export const USER_SIDEBAR_GROUPS = [
         icon: 'toll',
         matchExact: ['/app/billing', '/app/billing/credits', '/app/billing/history', '/ai-credits'],
       },
-    ],
-  },
-  {
-    id: 'account',
-    label: 'TÀI KHOẢN',
-    items: [
       {
         href: '/app/notifications',
         label: 'Thông báo',

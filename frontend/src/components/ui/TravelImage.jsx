@@ -10,6 +10,7 @@ export default function TravelImage({
   imageUrl,
   alt,
   allowRegionalFallback = false,
+  variantIndex = 0,
   showAttribution = false,
   className = '',
   imgClassName = '',
@@ -25,6 +26,7 @@ export default function TravelImage({
     destination,
     imageUrl,
     allowRegionalFallback,
+    variantIndex,
   });
   const [src, setSrc] = useState(resolved.url);
   const [loaded, setLoaded] = useState(!resolved.hasImage);

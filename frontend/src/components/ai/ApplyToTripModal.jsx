@@ -13,6 +13,7 @@ export default function ApplyToTripModal({ itinerary, onClose }) {
   const [replaceExistingUnlocked, setReplaceExistingUnlocked] = useState(false);
   const [existingTrips, setExistingTrips] = useState([]);
   const [submitting, setSubmitting] = useState(false);
+  const [savedTripId, setSavedTripId] = useState(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -32,7 +33,7 @@ export default function ApplyToTripModal({ itinerary, onClose }) {
 
   async function handleConfirm(e) {
     e.preventDefault();
-    if (submitting) return;
+    if (submitting || savedTripId) return;
     if (mode === 'APPLY_TO_EXISTING' && !targetTripId) {
       setError('Vui lòng chọn chuyến đi hiện có để áp dụng.');
       return;
@@ -53,8 +54,7 @@ export default function ApplyToTripModal({ itinerary, onClose }) {
         replaceExistingUnlocked,
         idempotencyKey,
       });
-      onClose();
-      router.push(`/trips/${res.tripId}`);
+      setSavedTripId(res.tripId);
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -65,148 +65,199 @@ export default function ApplyToTripModal({ itinerary, onClose }) {
   const totalActivities = (itinerary?.days || []).reduce((s, d) => s + (d.activities?.length || 0), 0);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl border border-border bg-surface p-6 shadow-xl flex flex-col gap-4">
-        <div className="flex items-start justify-between gap-2 border-b border-border pb-3">
+    <div className="fixed inset-0 z-50 bg-[#103D35]/55 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true">
+      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-[24px] border border-[#E2E8F0] bg-white p-6 sm:p-7 shadow-2xl flex flex-col gap-5 tm-tab-panel">
+        <div className="flex items-start justify-between gap-3 border-b border-[#E2E8F0] pb-4">
           <div>
-            <span className="px-2 py-0.5 rounded-full bg-primary-container text-primary text-[11px] font-label">
-              AI → Active Trip • 0 AI Credit
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#DCEDE5] text-[#103D35] text-[11px] font-label font-semibold">
+              Lưu thành Chuyến đi • Miễn phí (0 Credit)
             </span>
-            <h3 className="font-headline text-title-lg text-on-surface mt-1">
-              Xác nhận chuyển lịch trình AI thành Chuyến đi thực tế
+            <h3 className="font-headline text-xl font-bold text-[#142D29] mt-1.5">
+              {savedTripId ? 'Đã lưu chuyến đi thành công!' : 'Chuyển lịch trình AI thành Chuyến đi thực tế'}
             </h3>
-            <p className="text-xs text-on-surface-muted">
-              Lịch trình AI gốc được giữ nguyên độc lập. Chuyến đi mới mặc định ở chế độ Riêng tư (PRIVATE).
+            <p className="text-xs text-[#64748B] mt-0.5">
+              {savedTripId
+                ? 'Bạn có thể mở ngay Trip Workspace để mời bạn bè, quản lý chi tiêu và theo dõi hành lý.'
+                : 'Lịch trình AI gốc luôn được giữ nguyên độc lập. Chuyến đi mới mặc định ở chế độ Riêng tư.'}
             </p>
           </div>
-          <button type="button" onClick={onClose} className="text-xl font-bold text-on-surface-muted px-2">×</button>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Đóng hộp thoại"
+            className="w-8 h-8 rounded-full hover:bg-[#F8F7F3] flex items-center justify-center text-lg font-bold text-[#64748B]"
+          >
+            ×
+          </button>
         </div>
 
-        {/* Final Review Summary */}
-        <div className="rounded-lg border border-border bg-background p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-          <div>
-            <span className="text-on-surface-muted block">Điểm đến</span>
-            <strong className="text-on-surface">{itinerary.destination}</strong>
-          </div>
-          <div>
-            <span className="text-on-surface-muted block">Thời gian</span>
-            <strong className="font-mono text-on-surface">
-              {viDate(itinerary.startDate)} → {viDate(itinerary.endDate)} ({itinerary.durationDays} ngày)
-            </strong>
-          </div>
-          <div>
-            <span className="text-on-surface-muted block">Số người & Hoạt động</span>
-            <strong className="text-on-surface">{itinerary.travelerCount} người • {totalActivities} hoạt động</strong>
-          </div>
-          <div>
-            <span className="text-on-surface-muted block">Dự toán tổng</span>
-            <strong className="font-mono text-primary">{money(itinerary.estimatedTotalCost)}</strong>
-          </div>
-          <div>
-            <span className="text-on-surface-muted block">Mỗi người</span>
-            <strong className="font-mono text-on-surface">{money(itinerary.estimatedCostPerPerson)}</strong>
-          </div>
-          <div>
-            <span className="text-on-surface-muted block">Phong cách</span>
-            <strong className="text-on-surface">{itinerary.travelStyle || 'Cân bằng'}</strong>
-          </div>
-        </div>
-
-        {error && (
-          <div role="alert" className="rounded-lg border border-error bg-error-container p-3 text-xs text-on-error-container">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleConfirm} className="flex flex-col gap-3.5 text-sm">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            {[
-              ['CREATE_NEW', 'Tạo chuyến đi mới', 'Lưu ở trạng thái Đã lên kế hoạch'],
-              ['SAVE_AS_DRAFT', 'Lưu dạng bản nháp', 'Chỉnh sửa thêm trước khi chốt'],
-              ['APPLY_TO_EXISTING', 'Áp dụng vào chuyến có sẵn', 'Giữ nguyên hoạt động đã khóa'],
-            ].map(([val, label, sub]) => (
-              <button
-                key={val}
-                type="button"
-                onClick={() => setMode(val)}
-                className={`p-3 rounded-lg border text-left transition-colors ${
-                  mode === val ? 'border-primary bg-secondary/60' : 'border-border bg-background hover:border-primary'
-                }`}
-              >
-                <div className="font-title text-xs font-semibold text-on-surface">{label}</div>
-                <div className="text-[11px] text-on-surface-muted mt-0.5">{sub}</div>
-              </button>
-            ))}
-          </div>
-
-          {mode !== 'APPLY_TO_EXISTING' ? (
-            <>
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-xs text-on-surface-muted">Tên chuyến đi *</span>
-                <input
-                  type="text"
-                  required
-                  value={title}
-                  onChange={e => setTitle(e.target.value)}
-                  className="rounded-md border border-border bg-background px-3 py-2 text-sm"
-                />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-xs text-on-surface-muted">Mô tả chuyến đi</span>
-                <textarea
-                  rows={2}
-                  value={description}
-                  onChange={e => setDescription(e.target.value)}
-                  className="rounded-md border border-border bg-background px-3 py-2 text-sm"
-                />
-              </label>
-            </>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-xs text-on-surface-muted">Chọn chuyến đi đích</span>
-                <select
-                  value={targetTripId}
-                  onChange={e => setTargetTripId(e.target.value)}
-                  className="rounded-md border border-border bg-background px-3 py-2 text-sm"
-                >
-                  {existingTrips.length === 0 && <option value="">Chưa có chuyến đi nào</option>}
-                  {existingTrips.map(t => (
-                    <option key={t.id} value={t.id}>
-                      {t.title} ({t.destination} • {viDate(t.startDate)})
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="inline-flex items-center gap-2 text-xs text-on-surface">
-                <input
-                  type="checkbox"
-                  checked={replaceExistingUnlocked}
-                  onChange={e => setReplaceExistingUnlocked(e.target.checked)}
-                />
-                <span>Thay thế các hoạt động chưa khóa hiện có (các hoạt động đã khóa luôn được giữ nguyên)</span>
-              </label>
+        {savedTripId ? (
+          <div className="flex flex-col items-center text-center gap-4 py-4">
+            <span className="w-16 h-16 rounded-2xl bg-[#DCEDE5] text-[#087F73] flex items-center justify-center">
+              <span className="material-symbols-outlined text-[34px]">check_circle</span>
+            </span>
+            <div>
+              <p className="font-headline text-lg font-bold text-[#142D29]">{title.trim() || itinerary.title}</p>
+              <p className="text-xs text-[#64748B] mt-1 tm-num">
+                {itinerary.destination} • {viDate(itinerary.startDate)} → {viDate(itinerary.endDate)} • {totalActivities} hoạt động
+              </p>
             </div>
-          )}
-
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={onClose}
-              className="px-4 py-2 rounded-md border border-border text-xs font-label"
-            >
-              Quay lại chỉnh sửa
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="px-4 py-2 rounded-md bg-primary text-on-primary text-xs font-label font-semibold disabled:opacity-50"
-            >
-              {submitting ? 'Đang lưu vào Database…' : 'Xác nhận lưu Chuyến đi (0 Credit)'}
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-5 py-2.5 rounded-full border border-[#E2E8F0] bg-white hover:border-[#087F73] text-xs font-label font-semibold text-[#142D29]"
+              >
+                Ở lại lịch trình AI
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  router.push(`/app/trips/${savedTripId}`);
+                }}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white text-xs sm:text-sm font-label font-semibold shadow-sm transition-colors"
+              >
+                <span>Mở Trip Workspace ngay</span>
+                <span className="material-symbols-outlined text-[17px]" aria-hidden="true">arrow_forward</span>
+              </button>
+            </div>
           </div>
-        </form>
+        ) : (
+          <>
+            {/* Final Review Summary */}
+            <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8F7F3] p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+              <div>
+                <span className="text-[#64748B] block">Điểm đến</span>
+                <strong className="text-[#142D29]">{itinerary.destination}</strong>
+              </div>
+              <div>
+                <span className="text-[#64748B] block">Thời gian</span>
+                <strong className="tm-num text-[#142D29]">
+                  {viDate(itinerary.startDate)} → {viDate(itinerary.endDate)} ({itinerary.durationDays} ngày)
+                </strong>
+              </div>
+              <div>
+                <span className="text-[#64748B] block">Quy mô</span>
+                <strong className="tm-num text-[#142D29]">{itinerary.travelerCount} người • {totalActivities} hoạt động</strong>
+              </div>
+              <div>
+                <span className="text-[#64748B] block">Dự toán tổng</span>
+                <strong className="tm-num text-[#087F73]">{money(itinerary.estimatedTotalCost)}</strong>
+              </div>
+              <div>
+                <span className="text-[#64748B] block">Mỗi người</span>
+                <strong className="tm-num text-[#142D29]">{money(itinerary.estimatedCostPerPerson)}</strong>
+              </div>
+              <div>
+                <span className="text-[#64748B] block">Phong cách</span>
+                <strong className="text-[#142D29]">{itinerary.travelStyle || 'Cân bằng'}</strong>
+              </div>
+            </div>
+
+            {error && (
+              <div role="alert" className="rounded-xl border border-error bg-error-container p-3 text-xs text-on-error-container">
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleConfirm} className="flex flex-col gap-4 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {[
+                  ['CREATE_NEW', 'Tạo chuyến đi mới', 'Lưu ở trạng thái Đã lên kế hoạch'],
+                  ['SAVE_AS_DRAFT', 'Lưu dạng bản nháp', 'Chỉnh sửa thêm trước khi chốt'],
+                  ['APPLY_TO_EXISTING', 'Áp dụng vào chuyến có sẵn', 'Giữ nguyên hoạt động đã khóa'],
+                ].map(([val, label, sub]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => setMode(val)}
+                    className={`p-3.5 rounded-2xl border-2 text-left transition-all ${
+                      mode === val
+                        ? 'border-[#103D35] bg-[#DCEDE5]/45'
+                        : 'border-[#E2E8F0] bg-white hover:border-[#087F73]/50'
+                    }`}
+                  >
+                    <div className="font-headline text-xs font-bold text-[#142D29]">{label}</div>
+                    <div className="text-[11px] text-[#64748B] mt-0.5">{sub}</div>
+                  </button>
+                ))}
+              </div>
+
+              {mode !== 'APPLY_TO_EXISTING' ? (
+                <>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-label text-xs font-semibold text-[#142D29]">Tên chuyến đi *</span>
+                    <input
+                      type="text"
+                      required
+                      value={title}
+                      onChange={e => setTitle(e.target.value)}
+                      className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#142D29] focus:border-[#087F73] focus:bg-white"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-label text-xs font-semibold text-[#142D29]">Mô tả chuyến đi</span>
+                    <textarea
+                      rows={2}
+                      value={description}
+                      onChange={e => setDescription(e.target.value)}
+                      className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#142D29] focus:border-[#087F73] focus:bg-white"
+                    />
+                  </label>
+                </>
+              ) : (
+                <div className="flex flex-col gap-2.5">
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-label text-xs font-semibold text-[#142D29]">Chọn chuyến đi đích</span>
+                    <select
+                      value={targetTripId}
+                      onChange={e => setTargetTripId(e.target.value)}
+                      className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#142D29]"
+                    >
+                      {existingTrips.length === 0 && <option value="">Chưa có chuyến đi nào</option>}
+                      {existingTrips.map(t => (
+                        <option key={t.id} value={t.id}>
+                          {t.title} ({t.destination} • {viDate(t.startDate)})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="inline-flex items-center gap-2 text-xs text-[#142D29]">
+                    <input
+                      type="checkbox"
+                      checked={replaceExistingUnlocked}
+                      onChange={e => setReplaceExistingUnlocked(e.target.checked)}
+                      className="rounded border-[#E2E8F0] text-[#087F73] focus:ring-[#087F73]"
+                    />
+                    <span>Thay thế các hoạt động chưa khóa hiện có (các hoạt động đã khóa luôn được giữ nguyên)</span>
+                  </label>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#E2E8F0]">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={onClose}
+                  className="px-4 py-2.5 rounded-full border border-[#E2E8F0] text-xs font-label font-semibold text-[#142D29] hover:border-[#087F73]"
+                >
+                  Quay lại
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white text-xs font-label font-semibold disabled:opacity-50 transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    {submitting ? 'progress_activity' : 'luggage'}
+                  </span>
+                  <span>{submitting ? 'Đang lưu chuyến đi…' : 'Xác nhận lưu Chuyến đi (0 Credit)'}</span>
+                </button>
+              </div>
+            </form>
+          </>
+        )}
       </div>
     </div>
   );

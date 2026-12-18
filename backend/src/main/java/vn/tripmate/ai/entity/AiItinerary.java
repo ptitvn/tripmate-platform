@@ -17,6 +17,9 @@ public class AiItinerary {
     @Column(name = "selected_option_id", nullable = false, length = 64)
     private String selectedOptionId;
 
+    @Column(name = "option_version", nullable = false)
+    private int optionVersion = 1;
+
     @Column(name = "user_id", nullable = false)
     private Long userId;
 
@@ -259,6 +262,8 @@ public class AiItinerary {
     }
 
     public int getVersionNumber() { return versionNumber; }
+    public int getOptionVersion() { return optionVersion; }
+    public void setOptionVersion(int optionVersion) { this.optionVersion = Math.max(1, optionVersion); }
     public String getErrorCode() { return errorCode; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

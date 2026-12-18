@@ -22,6 +22,7 @@ export default function ChecklistAndUtilitiesPage() {
   const [itemQty, setItemQty] = useState('1');
   const [itemPriority, setItemPriority] = useState('RECOMMENDED');
   const [itemVisibility, setItemVisibility] = useState('SHARED');
+  const [statusFilter, setStatusFilter] = useState('ALL'); // ALL | PENDING | DONE
   const [aiSuggestions, setAiSuggestions] = useState(null);
   const [selectedAiTitles, setSelectedAiTitles] = useState([]);
   const [aiLoading, setAiLoading] = useState(false);
@@ -280,17 +281,17 @@ export default function ChecklistAndUtilitiesPage() {
 
   return (
     <WorkspaceLayout>
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-border pb-4 print:hidden">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6 tm-tab-panel">
+        <div className="rounded-[24px] bg-[#103D35] text-white p-6 sm:p-8 shadow-[0_14px_38px_-16px_rgba(16,61,53,0.4)] flex flex-col lg:flex-row lg:items-center justify-between gap-4 print:hidden">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-              Tiện ích chuyến đi &amp; Cộng tác
+            <p className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#E5C992]">
+              Tiện ích chuyến đi &amp; Chuẩn bị hành lý
             </p>
-            <h1 className="text-2xl font-bold text-on-surface mt-1">
-              Checklist, Công việc, Ghi chú &amp; Xuất lịch trình
+            <h1 className="font-headline text-2xl sm:text-3xl font-extrabold text-white mt-1">
+              Checklist, Công việc &amp; Ghi chú
             </h1>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             {trips.length > 0 && (
               <select
                 value={selectedTripId}
@@ -298,17 +299,17 @@ export default function ChecklistAndUtilitiesPage() {
                   setAiSuggestions(null);
                   setSelectedTripId(e.target.value);
                 }}
-                className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-on-surface"
+                className="rounded-full border border-white/25 bg-white/15 backdrop-blur-md px-4 py-2 text-xs sm:text-sm text-white font-medium"
                 aria-label="Chọn chuyến đi"
               >
                 {trips.map((t) => (
-                  <option key={t.id} value={t.id}>
+                  <option key={t.id} value={t.id} className="text-[#142D29]">
                     {t.title} ({t.destination})
                   </option>
                 ))}
               </select>
             )}
-            <Link href="/notifications" className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-on-surface">
+            <Link href="/app/notifications" className="rounded-full border border-white/25 bg-white/15 hover:bg-white/25 px-4 py-2 text-xs font-label font-semibold text-white transition-colors">
               Thông báo
             </Link>
           </div>
@@ -328,7 +329,7 @@ export default function ChecklistAndUtilitiesPage() {
         {!loading && trips.length === 0 && (
           <div className="rounded-2xl border border-border bg-surface p-8 text-center space-y-3">
             <h2 className="text-lg font-semibold text-on-surface">Chưa có chuyến đi nào</h2>
-            <Link href="/trips" className="inline-block rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary">
+            <Link href="/app/trips" className="inline-block rounded-full bg-[#103D35] px-5 py-2 text-xs font-label font-semibold text-white">
               Đi tới Chuyến đi của tôi
             </Link>
           </div>
@@ -479,36 +480,66 @@ export default function ChecklistAndUtilitiesPage() {
                   </button>
                 </form>
 
+                {/* Status Filter Bar (UI-708) */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex rounded-full border border-[#E2E8F0] bg-[#F8F7F3] p-0.5 text-xs">
+                    {[
+                      ['ALL', 'Tất cả'],
+                      ['PENDING', 'Chưa chuẩn bị'],
+                      ['DONE', 'Đã hoàn thành'],
+                    ].map(([k, lbl]) => (
+                      <button
+                        key={k}
+                        type="button"
+                        onClick={() => setStatusFilter(k)}
+                        className={`px-3.5 py-1.5 rounded-full font-label font-semibold transition-all ${
+                          statusFilter === k ? 'bg-[#103D35] text-white' : 'text-[#64748B] hover:text-[#142D29]'
+                        }`}
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 {/* Items List */}
-                <div className="rounded-2xl border border-border bg-surface divide-y divide-border">
-                  {!board?.items?.length ? (
-                    <p className="p-6 text-center text-xs text-on-surface-muted">
-                      Chưa có vật dụng nào. Hãy thêm thủ công hoặc dùng AI Smart Checklist.
-                    </p>
-                  ) : (
-                    board.items.map((item) => (
-                      <div key={item.id} className="flex items-center justify-between gap-3 px-4 py-3 text-xs">
+                <div className="rounded-[22px] border border-[#E2E8F0] bg-white divide-y divide-[#E2E8F0] shadow-xs">
+                  {(() => {
+                    const filteredItems = (board?.items || []).filter((item) =>
+                      statusFilter === 'ALL' ? true : statusFilter === 'DONE' ? item.completed : !item.completed
+                    );
+                    if (filteredItems.length === 0) {
+                      return (
+                        <p className="p-8 text-center text-xs text-[#64748B]">
+                          Không có vật dụng nào trong mục này. Hãy thêm thủ công hoặc dùng AI Smart Checklist.
+                        </p>
+                      );
+                    }
+                    const PRIORITY_LABELS = { ESSENTIAL: 'Thiết yếu', RECOMMENDED: 'Nên mang', OPTIONAL: 'Tùy chọn' };
+                    return filteredItems.map((item) => (
+                      <div key={item.id} className="flex items-center justify-between gap-3 px-5 py-3.5 text-xs hover:bg-[#F8F7F3]/50 transition-colors">
                         <label className="flex items-center gap-3 cursor-pointer">
                           <input
                             type="checkbox"
                             checked={item.completed}
                             onChange={() => handleToggleItem(item.id)}
+                            className="rounded border-[#E2E8F0] text-[#087F73] focus:ring-[#087F73]"
                           />
                           <div>
-                            <p className={`font-semibold ${item.completed ? 'line-through text-on-surface-muted' : 'text-on-surface'}`}>
-                              {item.title} <span className="font-normal text-on-surface-muted">×{item.quantity}</span>
+                            <p className={`font-semibold ${item.completed ? 'line-through text-[#64748B]' : 'text-[#142D29]'}`}>
+                              {item.title} <span className="font-normal text-[#64748B] tm-num">×{item.quantity}</span>
                             </p>
-                            <p className="text-[11px] text-on-surface-muted">
-                              {item.category} · {item.priority} · {item.visibility === 'PERSONAL' ? 'Cá nhân' : 'Dùng chung'}
+                            <p className="text-[11px] text-[#64748B]">
+                              {item.category} · {PRIORITY_LABELS[item.priority] || item.priority} · {item.visibility === 'PERSONAL' ? 'Cá nhân' : 'Dùng chung'}
                             </p>
                           </div>
                         </label>
-                        <button type="button" onClick={() => handleDeleteItem(item.id)} className="text-red-600 hover:underline">
+                        <button type="button" onClick={() => handleDeleteItem(item.id)} className="text-red-600 hover:underline font-label font-semibold">
                           Xóa
                         </button>
                       </div>
-                    ))
-                  )}
+                    ));
+                  })()}
                 </div>
               </div>
             )}

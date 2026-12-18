@@ -91,8 +91,8 @@ export default function GoogleSignInButton({ mode = 'login' }) {
       {!status.loading && !status.configured && (
         <p className="text-[11px] text-on-surface-muted text-center leading-relaxed">
           {!status.backendReachable
-            ? 'Đăng nhập bằng Google chưa khả dụng trên bản xem trước không có máy chủ Backend.'
-            : 'Đăng nhập bằng Google chưa được kích hoạt (chưa cấu hình GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET trên máy chủ).'}
+            ? 'Đăng nhập bằng Google tạm thời chưa khả dụng khi máy chủ chưa kết nối.'
+            : 'Đăng nhập bằng Google hiện đang tạm bảo trì. Bạn vẫn có thể đăng nhập bằng email và mật khẩu.'}
         </p>
       )}
     </div>

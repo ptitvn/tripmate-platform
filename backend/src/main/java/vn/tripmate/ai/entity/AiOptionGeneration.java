@@ -48,6 +48,18 @@ public class AiOptionGeneration {
     @Column(name = "result_json", columnDefinition = "TEXT")
     private String resultJson;
 
+    @Column(name = "original_result_json", columnDefinition = "TEXT")
+    private String originalResultJson;
+
+    @Column(name = "custom_options_json", columnDefinition = "TEXT")
+    private String customOptionsJson;
+
+    @Column(name = "option_constraints_json", columnDefinition = "TEXT")
+    private String optionConstraintsJson;
+
+    @Column(name = "options_version", nullable = false)
+    private int optionsVersion = 1;
+
     @Column(name = "selected_option_id", length = 60)
     private String selectedOptionId;
 
@@ -149,6 +161,23 @@ public class AiOptionGeneration {
         this.updatedAt = Instant.now();
     }
 
+    public void ensureOriginalSnapshot() {
+        if (this.originalResultJson == null && this.resultJson != null) {
+            this.originalResultJson = this.resultJson;
+        }
+    }
+
+    public void updateOptionsState(String newResultJson, String newCustomOptionsJson, String newConstraintsJson) {
+        ensureOriginalSnapshot();
+        if (newResultJson != null) {
+            this.resultJson = newResultJson;
+        }
+        this.customOptionsJson = newCustomOptionsJson;
+        this.optionConstraintsJson = newConstraintsJson;
+        this.optionsVersion = this.optionsVersion + 1;
+        this.updatedAt = Instant.now();
+    }
+
     public String getId() { return id; }
     public Long getUserId() { return userId; }
     public String getIdempotencyKey() { return idempotencyKey; }
@@ -160,6 +189,10 @@ public class AiOptionGeneration {
     public long getRequestedBudgetVnd() { return requestedBudgetVnd; }
     public String getPreferencesJson() { return preferencesJson; }
     public String getResultJson() { return resultJson; }
+    public String getOriginalResultJson() { return originalResultJson; }
+    public String getCustomOptionsJson() { return customOptionsJson; }
+    public String getOptionConstraintsJson() { return optionConstraintsJson; }
+    public int getOptionsVersion() { return optionsVersion; }
     public String getSelectedOptionId() { return selectedOptionId; }
     public String getPromptVersion() { return promptVersion; }
     public String getProvider() { return provider; }

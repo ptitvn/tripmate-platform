@@ -20,6 +20,14 @@ public interface AiItineraryRepository extends JpaRepository<AiItinerary, String
         String status
     );
 
+    Optional<AiItinerary> findFirstByUserIdAndGenerationIdAndSelectedOptionIdAndOptionVersionAndStatusOrderByCreatedAtDesc(
+        Long userId,
+        String generationId,
+        String selectedOptionId,
+        int optionVersion,
+        String status
+    );
+
     List<AiItinerary> findByUserIdAndGenerationIdAndStatusOrderByCreatedAtDesc(
         Long userId,
         String generationId,

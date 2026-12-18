@@ -77,16 +77,29 @@ docker compose up -d postgres
 ```
 
 ### Bước 2: Chạy Backend Spring Boot (Cổng `8080`)
+
+**Cách 1 — Chạy bằng IntelliJ IDEA (khuyến nghị):**
+1. Đảm bảo đã có file `TripMate/.env` với `DB_PASSWORD`, `AI_API_KEY` và nhóm biến `GOOGLE_OAUTH_ENABLED=true`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI=http://localhost:8080/login/oauth2/code/google`.
+2. Mở class `vn.tripmate.TripMateApplication` và nhấn **Run** (sử dụng JDK 21+).
+3. `application.yml` tự động nạp `TripMate/.env` từ cả 3 thư mục làm việc (`TripMate-source/`, `TripMate/`, `TripMate/backend/`) và in log xác nhận:
+   `Google OAuth2 status: ENABLED (redirectUri=http://localhost:8080/login/oauth2/code/google)` (không bao giờ in Client Secret).
+
+**Cách 2 — Chạy bằng script hoặc Maven CLI:**
 ```powershell
+# Chạy nhanh bằng script tại thư mục TripMate/
+.\start-backend.bat
+
+# Hoặc chạy trực tiếp bằng Maven trong TripMate/backend/
 cd backend
-$env:SPRING_PROFILES_ACTIVE="postgres"
-$env:DB_URL="jdbc:postgresql://localhost:5432/tripmate"
-$env:DB_USERNAME="tripmate"
-$env:DB_PASSWORD="change-this-local-password"
-mvn spring-boot:run
+mvn spring-boot:run -Dspring-boot.run.profiles=postgres
 ```
-> Khi khởi động, **Flyway** tự động thực thi `V1__init_week01_foundation_schema.sql` và **Hibernate** kiểm chứng khớp schema (`ddl-auto: validate`).
-> Kiểm tra Health Check API tại: **http://localhost:8080/api/v1/health**
+
+**Cách 3 — Chạy toàn bộ bằng Docker Compose:**
+```powershell
+docker compose up -d
+```
+> `compose.yml` tự động đọc `TripMate/.env` và truyền đầy đủ biến PostgreSQL, Gemini AI và Google OAuth2 vào container `backend`.
+> Kiểm tra Health Check API tại: **http://localhost:8080/api/health** và trạng thái OAuth tại **http://localhost:8080/api/auth/providers**.
 
 ### Bước 3: Chạy Frontend Next.js (Cổng `3000`)
 Mở terminal thứ hai:

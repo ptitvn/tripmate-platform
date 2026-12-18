@@ -1,31 +1,29 @@
-﻿'use client';
+'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { getWorkspaceBreadcrumb } from '@/config/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { useWorkspaceShell } from '@/components/layouts/WorkspaceLayout';
 import UserAvatar from '@/components/auth/UserAvatar';
 import { utilitiesService } from '@/services/utilities.service';
 import Breadcrumb from './Breadcrumb';
 import MobileNavigation from './MobileNavigation';
 
-function initialsOf(name) {
-  if (!name) return '?';
-  const parts = name.trim().split(/\s+/);
-  return parts.length >= 2
-    ? `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
-    : name.slice(0, 2).toUpperCase();
-}
-
 export default function WorkspaceTopbar({ title }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logoutUser } = useAuth();
+  const { collapsed, toggleCollapsed } = useWorkspaceShell();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [recentNotifs, setRecentNotifs] = useState([]);
+  const [loadingNotifs, setLoadingNotifs] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [query, setQuery] = useState('');
   const menuRef = useRef(null);
+  const notifRef = useRef(null);
 
   useEffect(() => {
     if (!user) return undefined;
@@ -55,12 +53,16 @@ export default function WorkspaceTopbar({ title }) {
   const breadcrumbs = getWorkspaceBreadcrumb(pathname, title);
 
   useEffect(() => {
-    if (!accountOpen) return undefined;
+    if (!accountOpen && !notifOpen) return undefined;
     const onOutside = e => {
       if (menuRef.current && !menuRef.current.contains(e.target)) setAccountOpen(false);
+      if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false);
     };
     const onKey = e => {
-      if (e.key === 'Escape') setAccountOpen(false);
+      if (e.key === 'Escape') {
+        setAccountOpen(false);
+        setNotifOpen(false);
+      }
     };
     document.addEventListener('mousedown', onOutside);
     window.addEventListener('keydown', onKey);
@@ -68,7 +70,35 @@ export default function WorkspaceTopbar({ title }) {
       document.removeEventListener('mousedown', onOutside);
       window.removeEventListener('keydown', onKey);
     };
-  }, [accountOpen]);
+  }, [accountOpen, notifOpen]);
+
+  async function toggleNotifDropdown() {
+    const next = !notifOpen;
+    setNotifOpen(next);
+    setAccountOpen(false);
+    if (next && user) {
+      setLoadingNotifs(true);
+      try {
+        const res = await utilitiesService.listNotifications();
+        setRecentNotifs((res?.data || []).slice(0, 5));
+      } catch {
+        setRecentNotifs([]);
+      } finally {
+        setLoadingNotifs(false);
+      }
+    }
+  }
+
+  async function handleQuickMarkRead(id) {
+    try {
+      await utilitiesService.markNotificationRead(id);
+      setRecentNotifs(prev => prev.map(n => (n.id === id ? { ...n, read: true } : n)));
+      setUnreadCount(c => Math.max(0, c - 1));
+      window.dispatchEvent(new Event('tripmate:notifications-changed'));
+    } catch {
+      // ignore
+    }
+  }
 
   function handleSearch(e) {
     e.preventDefault();
@@ -78,25 +108,41 @@ export default function WorkspaceTopbar({ title }) {
 
   return (
     <>
-      <header className="no-print sticky top-0 z-20 h-16 bg-surface border-b border-border px-gutter-md lg:px-gutter-lg flex items-center justify-between gap-gutter-md shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
+      <header className="no-print sticky top-0 z-20 h-16 bg-white/90 backdrop-blur-md border-b border-[#E2E8F0]/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          {/* Mobile Drawer Trigger */}
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label="Mở menu không gian làm việc"
-            className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-md border border-border text-on-surface hover:bg-secondary shrink-0"
+            className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[#E2E8F0] text-[#142D29] hover:bg-[#DCEDE5]/50 shrink-0 transition-colors"
           >
-            <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               menu
             </span>
           </button>
+
+          {/* Desktop Sidebar Expand/Collapse Trigger */}
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-label={collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+            title={collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+            className="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-xl text-[#64748B] hover:bg-[#F8F7F3] hover:text-[#142D29] shrink-0 transition-colors"
+          >
+            <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
+              {collapsed ? 'left_panel_open' : 'left_panel_close'}
+            </span>
+          </button>
+
           <Breadcrumb items={breadcrumbs} />
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">
+          {/* Real Global Search */}
           <form onSubmit={handleSearch} className="hidden md:flex items-center relative">
             <span
-              className="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3 pointer-events-none"
+              className="material-symbols-outlined text-[18px] text-[#64748B] absolute left-3 pointer-events-none"
               aria-hidden="true"
             >
               search
@@ -105,16 +151,17 @@ export default function WorkspaceTopbar({ title }) {
               type="search"
               value={query}
               onChange={e => setQuery(e.target.value)}
-              placeholder="Tìm chuyến đi, địa điểm..."
-              aria-label="Tìm kiếm toàn cục"
-              className="w-56 xl:w-72 pl-9 pr-3 py-1.5 rounded-md border border-border bg-background text-body-md text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+              placeholder="Tìm địa điểm Việt Nam..."
+              aria-label="Tìm kiếm địa điểm"
+              className="w-56 xl:w-72 pl-9 pr-3.5 py-2 rounded-full border border-[#E2E8F0] bg-[#F8F7F3] text-xs font-medium text-[#142D29] placeholder:text-[#64748B] focus:bg-white focus:border-[#087F73] focus:ring-2 focus:ring-[#087F73]/15 focus:outline-none transition-all"
             />
           </form>
 
+          {/* Public Home Link */}
           <Link
             href="/"
-            title="Xem trang chủ công khai"
-            className="hidden xl:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-border bg-surface text-xs font-label text-on-surface-muted hover:text-primary hover:border-primary transition-colors"
+            title="Trang chủ công khai"
+            className="hidden xl:inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-[#E2E8F0] bg-white text-xs font-label font-medium text-[#64748B] hover:text-[#103D35] hover:border-[#087F73] transition-colors"
           >
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
               public
@@ -122,106 +169,132 @@ export default function WorkspaceTopbar({ title }) {
             <span>Trang chủ</span>
           </Link>
 
-          <Link
-            href="/app/notifications"
-            aria-label={`Trung tâm thông báo${unreadCount > 0 ? ` (${unreadCount} chưa đọc)` : ''}`}
-            className="relative w-9 h-9 rounded-md border border-border bg-surface text-on-surface-muted hover:text-primary hover:border-primary inline-flex items-center justify-center transition-colors duration-state-change"
-          >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              notifications
-            </span>
-            {unreadCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-error text-white text-[10px] tm-num font-bold flex items-center justify-center">
-                {unreadCount > 99 ? '99+' : unreadCount}
+          {/* Live Notification Dropdown (UI-806) */}
+          <div ref={notifRef} className="relative">
+            <button
+              type="button"
+              onClick={toggleNotifDropdown}
+              aria-label={`Thông báo${unreadCount > 0 ? ` (${unreadCount} chưa đọc)` : ''}`}
+              aria-expanded={notifOpen}
+              className="relative w-9 h-9 rounded-full border border-[#E2E8F0] bg-white text-[#64748B] hover:text-[#087F73] hover:border-[#087F73] inline-flex items-center justify-center transition-colors"
+            >
+              <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
+                notifications
               </span>
-            )}
-          </Link>
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-error text-white text-[10px] font-bold tm-num flex items-center justify-center shadow-xs">
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </span>
+              )}
+            </button>
 
+            {notifOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 mt-2.5 w-80 sm:w-96 rounded-2xl border border-[#E2E8F0] bg-white shadow-xl z-40 overflow-hidden tm-fade-in"
+              >
+                <div className="px-4 py-3 border-b border-[#E2E8F0] bg-[#F8F7F3] flex items-center justify-between">
+                  <strong className="font-headline text-xs font-bold text-[#142D29] tm-num">
+                    Thông báo ({unreadCount} chưa đọc)
+                  </strong>
+                  <Link
+                    href="/app/notifications"
+                    onClick={() => setNotifOpen(false)}
+                    className="text-[11px] font-label font-semibold text-[#087F73] hover:underline"
+                  >
+                    Xem tất cả →
+                  </Link>
+                </div>
+                <div className="max-h-72 overflow-y-auto divide-y divide-[#E2E8F0] tm-scroll-thin">
+                  {loadingNotifs ? (
+                    <p className="p-4 text-xs text-[#64748B] text-center">Đang tải…</p>
+                  ) : recentNotifs.length === 0 ? (
+                    <p className="p-5 text-xs text-[#64748B] text-center">Chưa có thông báo mới.</p>
+                  ) : (
+                    recentNotifs.map(n => (
+                      <div key={n.id} className={`px-4 py-3 text-xs flex items-start justify-between gap-2 ${n.read ? '' : 'bg-[#DCEDE5]/35'}`}>
+                        <div className="min-w-0">
+                          <p className="font-semibold text-[#142D29] truncate">{n.title}</p>
+                          <p className="text-[11px] text-[#64748B] line-clamp-2 mt-0.5">{n.message}</p>
+                        </div>
+                        {!n.read && (
+                          <button
+                            type="button"
+                            onClick={() => handleQuickMarkRead(n.id)}
+                            className="text-[10px] font-label font-semibold text-[#087F73] hover:underline shrink-0"
+                          >
+                            Đã đọc
+                          </button>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Account Avatar Dropdown */}
           <div ref={menuRef} className="relative">
             <button
               type="button"
               onClick={() => setAccountOpen(v => !v)}
               aria-label="Menu tài khoản"
               aria-expanded={accountOpen}
-              className="rounded-full hover:ring-2 hover:ring-primary/30 transition-all"
+              className="inline-flex items-center gap-2 p-0.5 pr-2 rounded-full border border-[#E2E8F0] bg-white hover:border-[#087F73] transition-all"
             >
-              <UserAvatar user={user} sizeClass="w-9 h-9" textClass="text-label-lg" />
+              <UserAvatar user={user} sizeClass="w-8 h-8" textClass="text-xs" />
+              <span className="hidden sm:inline max-w-[110px] truncate font-label text-xs font-semibold text-[#142D29]">
+                {user ? user.fullName || user.name : 'Tài khoản'}
+              </span>
             </button>
+
             {accountOpen && (
               <div
                 role="menu"
-                className="absolute right-0 mt-2 w-60 rounded-lg border border-border bg-surface py-1.5 shadow-md z-40"
+                className="absolute right-0 mt-2.5 w-60 rounded-2xl border border-[#E2E8F0] bg-white py-2 shadow-xl z-40 tm-fade-in"
               >
                 {user ? (
                   <>
-                    <div className="px-3.5 py-2 border-b border-border mb-1">
-                      <p className="font-label text-label-md text-on-surface truncate">{user.fullName || user.name}</p>
-                      <p className="font-body text-[11px] text-on-surface-muted truncate">{user.email}</p>
+                    <div className="px-4 py-2 border-b border-[#E2E8F0] mb-1">
+                      <p className="font-label text-xs font-bold text-[#142D29] truncate">
+                        {user.fullName || user.name}
+                      </p>
+                      <p className="text-[11px] text-[#64748B] truncate mt-0.5">{user.email}</p>
                     </div>
-                    <Link
-                      href="/app/dashboard"
-                      onClick={() => setAccountOpen(false)}
-                      className="flex items-center gap-2 px-3.5 py-2 text-body-md text-on-surface hover:bg-background"
-                    >
-                      <span className="material-symbols-outlined text-[18px]">dashboard</span>
-                      <span>Về Dashboard</span>
-                    </Link>
-                    <Link
-                      href="/app/profile"
-                      onClick={() => setAccountOpen(false)}
-                      className="flex items-center gap-2 px-3.5 py-2 text-body-md text-on-surface hover:bg-background"
-                    >
-                      <span className="material-symbols-outlined text-[18px]">person</span>
-                      <span>Hồ sơ cá nhân</span>
-                    </Link>
-                    <Link
-                      href="/app/settings"
-                      onClick={() => setAccountOpen(false)}
-                      className="flex items-center gap-2 px-3.5 py-2 text-body-md text-on-surface hover:bg-background"
-                    >
-                      <span className="material-symbols-outlined text-[18px]">settings</span>
-                      <span>Cài đặt</span>
-                    </Link>
-                    <Link
-                      href="/app/ai-planner"
-                      onClick={() => setAccountOpen(false)}
-                      className="flex items-center gap-2 px-3.5 py-2 text-body-md text-on-surface hover:bg-background"
-                    >
-                      <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
-                      <span>AI Travel Planner</span>
-                    </Link>
-                    <Link
-                      href="/"
-                      onClick={() => setAccountOpen(false)}
-                      className="flex items-center gap-2 px-3.5 py-2 text-body-md text-on-surface hover:bg-background"
-                    >
-                      <span className="material-symbols-outlined text-[18px]">public</span>
-                      <span>Xem trang chủ công khai</span>
-                    </Link>
+                    {[
+                      ['/app/profile', 'person', 'Hồ sơ của tôi'],
+                      ['/app/settings', 'settings', 'Cài đặt'],
+                      ['/app/billing/credits', 'toll', 'Quản lý AI Credits'],
+                      ['/', 'public', 'Trang chủ'],
+                    ].map(([href, icon, label]) => (
+                      <Link
+                        key={href}
+                        href={href}
+                        onClick={() => setAccountOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-[#142D29] hover:bg-[#DCEDE5]/45 transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[17px] text-[#087F73]">{icon}</span>
+                        <span>{label}</span>
+                      </Link>
+                    ))}
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="w-full flex items-center gap-2 px-3.5 py-2 text-body-md text-error hover:bg-error-container/50 border-t border-border mt-1 text-left"
+                      className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-error hover:bg-error-container/50 border-t border-[#E2E8F0] mt-1 pt-2 text-left transition-colors"
                     >
-                      <span className="material-symbols-outlined text-[18px]">logout</span>
+                      <span className="material-symbols-outlined text-[17px]">logout</span>
                       <span>Đăng xuất</span>
                     </button>
                   </>
                 ) : (
-                  <div className="p-2 flex flex-col gap-1.5">
+                  <div className="p-2.5 flex flex-col gap-1.5">
                     <Link
                       href="/login"
                       onClick={() => setAccountOpen(false)}
-                      className="px-3 py-2 rounded-md bg-primary text-on-primary text-center font-label text-label-md"
+                      className="px-3 py-2 rounded-xl bg-[#103D35] text-white text-center font-label text-xs font-semibold"
                     >
                       Đăng nhập
-                    </Link>
-                    <Link
-                      href="/register"
-                      onClick={() => setAccountOpen(false)}
-                      className="px-3 py-2 rounded-md border border-border text-on-surface text-center font-label text-label-md"
-                    >
-                      Đăng ký
                     </Link>
                   </div>
                 )}

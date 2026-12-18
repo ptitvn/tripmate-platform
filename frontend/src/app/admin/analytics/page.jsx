@@ -86,22 +86,25 @@ function AdminAnalyticsContent() {
   }, [days]);
 
   return (
-    <main className="flex-1 w-full max-w-[1280px] mx-auto px-gutter-md lg:px-gutter-lg py-gutter-lg flex flex-col gap-6 tm-fade-in">
-      <section className="rounded-xl border border-border bg-surface p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6 tm-tab-panel">
+      <section className="rounded-[24px] bg-[#103D35] text-white p-6 sm:p-8 shadow-[0_14px_38px_-16px_rgba(16,61,53,0.4)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="font-headline text-headline-sm text-on-surface">Phân tích &amp; Thống kê (Real-Time Analytics)</h1>
-          <p className="text-xs text-on-surface-muted mt-1">
-            Số liệu tổng hợp trực tiếp từ PostgreSQL (Users, Active Heartbeat, Trips, AI Usage, Credit Ledger &amp; Product Events — không có KPI giả).
+          <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#E5C992]">
+            Product Analytics • PostgreSQL Real-Time
+          </span>
+          <h1 className="font-headline text-2xl sm:text-3xl font-extrabold text-white mt-1">Phân tích &amp; Thống kê hệ thống</h1>
+          <p className="text-xs text-white/80 mt-1">
+            Phân biệt rõ tài khoản hoạt động (DAU/WAU/MAU), phiên truy cập và khách ẩn danh — không dùng số liệu giả.
           </p>
         </div>
-        <div className="inline-flex rounded-lg border border-border bg-background p-1 text-xs">
+        <div className="inline-flex rounded-full bg-white/15 border border-white/20 p-1 text-xs shrink-0">
           {RANGE_OPTIONS.map(opt => (
             <button
               key={opt.days}
               type="button"
               onClick={() => setDays(opt.days)}
-              className={`px-3 py-1.5 rounded-md font-label transition-colors ${
-                days === opt.days ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-muted hover:text-on-surface'
+              className={`px-3.5 py-1.5 rounded-full font-label font-semibold transition-all ${
+                days === opt.days ? 'bg-white text-[#103D35] shadow-xs' : 'text-white/85 hover:text-white'
               }`}
             >
               {opt.label}
@@ -111,70 +114,77 @@ function AdminAnalyticsContent() {
       </section>
 
       {error && (
-        <div role="alert" className="rounded-xl border border-error bg-error-container p-4 text-xs text-on-error-container">
-          {error}
+        <div role="alert" className="rounded-2xl border border-error bg-error-container p-5 text-xs text-on-error-container flex items-center justify-between gap-3">
+          <span>Không thể tải dữ liệu Analytics: {error}. Hệ thống không hiển thị số 0 giả khi API gặp lỗi.</span>
+          <button
+            type="button"
+            onClick={() => setDays(d => d)}
+            className="px-3.5 py-1.5 rounded-full bg-[#103D35] text-white font-label font-semibold shrink-0"
+          >
+            Tải lại
+          </button>
         </div>
       )}
 
       {loading ? (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4, 5, 6, 7, 8].map(i => (
-            <div key={i} className="h-24 rounded-xl border border-border bg-surface animate-pulse" />
+            <div key={i} className="h-24 rounded-2xl border border-[#E2E8F0] bg-white animate-pulse" />
           ))}
         </div>
-      ) : (
+      ) : error ? null : (
         <>
-          {/* Real-Time Active Users & Core KPIs */}
+          {/* Real-Time Active Users & Core KPIs (UI-904 Tabular Numerals) */}
           <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-sm">
-              <span className="text-xs text-on-surface-muted">Đang hoạt động (5 phút gần nhất)</span>
-              <p className="font-mono text-headline-sm font-bold text-primary mt-1">{activeUsers?.onlineLast5Minutes ?? 0}</p>
-              <span className="text-[11px] text-on-surface-muted">Tài khoản đăng nhập có heartbeat</span>
+            <div className="rounded-[20px] border border-[#087F73]/30 bg-[#DCEDE5]/35 p-4 shadow-xs">
+              <span className="text-xs text-[#103D35] font-medium">Hoạt động (5 phút gần nhất)</span>
+              <p className="font-headline text-2xl font-extrabold text-[#087F73] tm-num mt-1">{activeUsers?.onlineLast5Minutes ?? 0}</p>
+              <span className="text-[11px] text-[#64748B]">Tài khoản đăng nhập có heartbeat</span>
             </div>
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-sm">
-              <span className="text-xs text-on-surface-muted">DAU / WAU / MAU</span>
-              <p className="font-mono text-headline-sm font-bold text-on-surface mt-1">
+            <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
+              <span className="text-xs text-[#64748B]">DAU / WAU / MAU</span>
+              <p className="font-headline text-2xl font-extrabold text-[#142D29] tm-num mt-1">
                 {activeUsers?.activeTodayDau ?? 0} / {activeUsers?.activeLast7DaysWau ?? 0} / {activeUsers?.activeLast30DaysMau ?? 0}
               </p>
-              <span className="text-[11px] text-on-surface-muted">Phiên khách ẩn danh hôm nay: {activeUsers?.anonymousVisitorSessionsToday ?? 0}</span>
+              <span className="text-[11px] text-[#64748B] tm-num">Phiên khách ẩn danh hôm nay: {activeUsers?.anonymousVisitorSessionsToday ?? 0}</span>
             </div>
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-sm">
-              <span className="text-xs text-on-surface-muted">Tổng tài khoản / Mới hôm nay</span>
-              <p className="font-mono text-headline-sm font-bold text-on-surface mt-1">
+            <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
+              <span className="text-xs text-[#64748B]">Tổng tài khoản / Mới hôm nay</span>
+              <p className="font-headline text-2xl font-extrabold text-[#142D29] tm-num mt-1">
                 {overview?.totalUsers ?? 0} / +{overview?.newUsersToday ?? 0}
               </p>
-              <span className="text-[11px] text-on-surface-muted">Mới trong {days} ngày: +{overview?.newUsersInRange ?? 0}</span>
+              <span className="text-[11px] text-[#64748B] tm-num">Mới trong {days} ngày: +{overview?.newUsersInRange ?? 0}</span>
             </div>
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-sm">
-              <span className="text-xs text-on-surface-muted">Tổng Chuyến đi / Mới ({days}d)</span>
-              <p className="font-mono text-headline-sm font-bold text-on-surface mt-1">
+            <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
+              <span className="text-xs text-[#64748B]">Tổng Chuyến đi / Mới ({days}d)</span>
+              <p className="font-headline text-2xl font-extrabold text-[#142D29] tm-num mt-1">
                 {overview?.totalTrips ?? 0} / +{overview?.newTripsInRange ?? 0}
               </p>
-              <span className="text-[11px] text-on-surface-muted">Lịch trình AI đã tạo: {overview?.totalAiItineraries ?? 0}</span>
+              <span className="text-[11px] text-[#64748B] tm-num">Lịch trình AI đã tạo: {overview?.totalAiItineraries ?? 0}</span>
             </div>
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-sm">
-              <span className="text-xs text-on-surface-muted">Lượt AI Thành công / Thất bại</span>
-              <p className="font-mono text-headline-sm font-bold text-on-surface mt-1">
+            <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
+              <span className="text-xs text-[#64748B]">Lượt AI Thành công / Thất bại</span>
+              <p className="font-headline text-2xl font-extrabold text-[#142D29] tm-num mt-1">
                 {overview?.aiSuccessCount ?? 0} / {overview?.aiFailedCount ?? 0}
               </p>
-              <span className="text-[11px] text-on-surface-muted">Trong {days} ngày gần nhất</span>
+              <span className="text-[11px] text-[#64748B]">Trong {days} ngày gần nhất</span>
             </div>
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-sm">
-              <span className="text-xs text-on-surface-muted">AI Credits đã tiêu hao</span>
-              <p className="font-mono text-headline-sm font-bold text-primary mt-1">{overview?.creditsUsedInRange ?? 0} Cr</p>
-              <span className="text-[11px] text-on-surface-muted">Theo sổ Credit Ledger</span>
+            <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
+              <span className="text-xs text-[#64748B]">AI Credits đã tiêu hao</span>
+              <p className="font-headline text-2xl font-extrabold text-[#087F73] tm-num mt-1">{overview?.creditsUsedInRange ?? 0} Cr</p>
+              <span className="text-[11px] text-[#64748B]">Theo sổ Credit Ledger</span>
             </div>
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-sm">
-              <span className="text-xs text-on-surface-muted">Tổng Token AI</span>
-              <p className="font-mono text-headline-sm font-bold text-on-surface mt-1">
+            <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
+              <span className="text-xs text-[#64748B]">Tổng Token AI</span>
+              <p className="font-headline text-2xl font-extrabold text-[#142D29] tm-num mt-1">
                 {(overview?.totalTokensInRange ?? 0).toLocaleString('vi-VN')}
               </p>
-              <span className="text-[11px] text-on-surface-muted">Ước tính: ${overview?.estimatedAiCostUsd ?? 0}</span>
+              <span className="text-[11px] text-[#64748B] tm-num">Ước tính: ${overview?.estimatedAiCostUsd ?? 0}</span>
             </div>
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-sm">
-              <span className="text-xs text-on-surface-muted">Phiên khách ẩn danh ({days}d)</span>
-              <p className="font-mono text-headline-sm font-bold text-on-surface mt-1">{overview?.anonymousSessionsInRange ?? 0}</p>
-              <span className="text-[11px] text-on-surface-muted">Không gom chung với tài khoản</span>
+            <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
+              <span className="text-xs text-[#64748B]">Phiên khách ẩn danh ({days}d)</span>
+              <p className="font-headline text-2xl font-extrabold text-[#142D29] tm-num mt-1">{overview?.anonymousSessionsInRange ?? 0}</p>
+              <span className="text-[11px] text-[#64748B]">Không gom chung với tài khoản</span>
             </div>
           </section>
 

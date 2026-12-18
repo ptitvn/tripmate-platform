@@ -1,14 +1,29 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import AdminLayout from '@/components/layouts/AdminLayout';
 import { adminService } from '@/services/admin.service';
 
-export default function AdminConsolePage() {
+const VALID_TABS = new Set(['dashboard', 'users', 'destinations', 'moderation', 'ai', 'credits', 'system', 'audit']);
+
+function AdminConsoleInner() {
+  const searchParams = useSearchParams();
+  const urlTab = searchParams.get('tab');
   const [authState, setAuthState] = useState('checking'); // checking | authorized | unauthenticated | forbidden
-  const [tab, setTab] = useState('dashboard');
+  const [tab, setTab] = useState(() => (urlTab && VALID_TABS.has(urlTab) ? (urlTab === 'credits' ? 'users' : urlTab === 'audit' ? 'system' : urlTab) : 'dashboard'));
   const [days, setDays] = useState(30);
+
+  useEffect(() => {
+    if (urlTab && VALID_TABS.has(urlTab)) {
+      const id = setTimeout(() => {
+        setTab(urlTab === 'credits' ? 'users' : urlTab === 'audit' ? 'system' : urlTab);
+      }, 0);
+      return () => clearTimeout(id);
+    }
+    return undefined;
+  }, [urlTab]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -114,6 +129,10 @@ export default function AdminConsolePage() {
 
   async function handleToggleUserStatus(u) {
     const next = u.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
+    const actionLabel = next === 'SUSPENDED' ? 'tạm khóa' : 'mở khóa';
+    if (!window.confirm(`Xác nhận ${actionLabel} tài khoản ${u.fullName || u.email} (#${u.id})? Thao tác sẽ được ghi vào Audit Log.`)) {
+      return;
+    }
     setError('');
     setNotice('');
     try {
@@ -232,7 +251,7 @@ export default function AdminConsolePage() {
           <p className="text-xs text-on-surface-muted">
             Tài khoản hiện tại không có vai trò ADMIN. Mọi truy cập trái phép vào Admin API đều bị chặn ở Backend.
           </p>
-          <Link href="/dashboard" className="inline-block rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-on-primary">
+          <Link href="/app/dashboard" className="inline-block rounded-full bg-[#103D35] px-5 py-2 text-xs font-semibold text-white">
             Quay về Workspace người dùng
           </Link>
         </div>
@@ -242,38 +261,64 @@ export default function AdminConsolePage() {
 
   return (
     <AdminLayout title="Quản trị hệ thống TripMate AI">
-      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-          <div className="flex flex-wrap gap-2">
-            {[
-              { id: 'dashboard', label: 'Tổng quan' },
-              { id: 'users', label: `Người dùng (${users.length})` },
-              { id: 'destinations', label: `Địa điểm (${destinations.length})` },
-              { id: 'moderation', label: `Kiểm duyệt (${reports.length})` },
-              { id: 'ai', label: 'Quản trị AI & Prompt' },
-              { id: 'system', label: 'Hệ thống & Audit Log' },
-            ].map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id)}
-                className={`rounded-lg px-3.5 py-2 text-xs font-semibold border ${
-                  tab === t.id ? 'border-primary bg-primary text-on-primary' : 'border-border bg-surface text-on-surface-muted'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
+      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 space-y-6 tm-tab-panel">
+        <div className="rounded-[24px] bg-[#103D35] text-white p-6 shadow-[0_14px_38px_-16px_rgba(16,61,53,0.4)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#E5C992]">
+              Admin Control Center • PostgreSQL &amp; Audit Log
+            </span>
+            <h1 className="font-headline text-2xl font-extrabold text-white mt-0.5">
+              Quản trị hệ thống TripMate AI
+            </h1>
           </div>
-          <select
-            value={days}
-            onChange={(e) => setDays(Number(e.target.value))}
-            className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs"
-            aria-label="Khoảng thời gian thống kê"
-          >
-            <option value={7}>7 ngày gần nhất</option>
-            <option value={30}>30 ngày gần nhất</option>
-          </select>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/admin/analytics"
+              className="px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-label font-semibold transition-colors"
+            >
+              Product Analytics
+            </Link>
+            <Link
+              href="/admin/images"
+              className="px-4 py-2 rounded-full bg-[#087F73] hover:bg-[#06665D] text-white text-xs font-label font-semibold transition-colors"
+            >
+              Kiểm duyệt ảnh
+            </Link>
+            <select
+              value={days}
+              onChange={(e) => setDays(Number(e.target.value))}
+              className="rounded-full border border-white/25 bg-white/15 px-3.5 py-2 text-xs text-white font-semibold"
+              aria-label="Khoảng thời gian thống kê"
+            >
+              <option value={7} className="text-[#142D29]">7 ngày gần nhất</option>
+              <option value={30} className="text-[#142D29]">30 ngày gần nhất</option>
+              <option value={90} className="text-[#142D29]">90 ngày gần nhất</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {[
+            { id: 'dashboard', label: 'Tổng quan' },
+            { id: 'users', label: `Người dùng & Credits (${users.length})` },
+            { id: 'destinations', label: `Địa điểm (${destinations.length})` },
+            { id: 'moderation', label: `Kiểm duyệt (${reports.length})` },
+            { id: 'ai', label: 'Quản trị AI & Prompt' },
+            { id: 'system', label: 'Hệ thống & Audit Log' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`rounded-full px-4 py-2 text-xs font-label font-semibold border transition-all ${
+                tab === t.id
+                  ? 'border-[#103D35] bg-[#103D35] text-white shadow-xs'
+                  : 'border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#087F73] hover:text-[#142D29]'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
 
         {error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">{error}</div>}
@@ -628,5 +673,13 @@ export default function AdminConsolePage() {
         )}
       </div>
     </AdminLayout>
+  );
+}
+
+export default function AdminConsolePage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-sm text-[#64748B]">Đang tải trang quản trị…</div>}>
+      <AdminConsoleInner />
+    </Suspense>
   );
 }

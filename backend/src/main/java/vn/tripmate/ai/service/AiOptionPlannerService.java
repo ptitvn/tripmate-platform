@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 import vn.tripmate.ai.config.AiProperties;
 import vn.tripmate.ai.dto.*;
@@ -19,7 +20,10 @@ import vn.tripmate.exception.BusinessException;
 import vn.tripmate.exception.ResourceNotFoundException;
 
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -178,12 +182,59 @@ public class AiOptionPlannerService {
             .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy kết quả AI yêu cầu."));
 
         StoredResult stored = fromJson(gen.getResultJson(), StoredResult.class);
-        boolean exists = stored != null && stored.options().stream().anyMatch(o -> o.optionId().equals(optionId));
-        if (!exists) {
+        List<TravelOptionDto> customOptions = readCustomOptions(gen);
+        boolean existsInMain = stored != null && stored.options().stream().anyMatch(o -> o.optionId().equals(optionId));
+        boolean existsInCustom = customOptions.stream().anyMatch(o -> o.optionId().equals(optionId));
+        if (!existsInMain && !existsInCustom) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_OPTION_ID", "Mã phương án được chọn không tồn tại trong kết quả này.");
         }
 
         gen.selectOption(optionId);
+        generationRepo.saveAndFlush(gen);
+        return toResponse(gen, usageService.getQuotaStatus(userId).creditsRemaining());
+    }
+
+    @Transactional
+    public AiOptionsResponse restoreOriginalOption(Long userId, String generationId, String optionId) {
+        AiOptionGeneration gen = generationRepo.findByIdAndUserId(generationId, userId)
+            .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy kết quả AI yêu cầu."));
+
+        if (gen.getOriginalResultJson() == null || gen.getOriginalResultJson().isBlank()) {
+            return toResponse(gen, usageService.getQuotaStatus(userId).creditsRemaining());
+        }
+
+        StoredResult original = fromJson(gen.getOriginalResultJson(), StoredResult.class);
+        StoredResult current = fromJson(gen.getResultJson(), StoredResult.class);
+        if (original == null || current == null) {
+            return toResponse(gen, usageService.getQuotaStatus(userId).creditsRemaining());
+        }
+
+        Optional<TravelOptionDto> origOpt = original.options().stream()
+            .filter(o -> o.optionId().equals(optionId))
+            .findFirst();
+        if (origOpt.isEmpty()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_OPTION_ID", "Không tìm thấy bản gốc cho phương án này.");
+        }
+
+        List<TravelOptionDto> updated = new ArrayList<>();
+        for (TravelOptionDto o : current.options()) {
+            updated.add(o.optionId().equals(optionId) ? origOpt.get() : o);
+        }
+
+        Map<String, List<String>> constraints = new LinkedHashMap<>(readOptionConstraints(gen));
+        constraints.remove(optionId);
+
+        StoredResult nextStored = new StoredResult(
+            current.destination(),
+            current.budgetExceeded(),
+            current.budgetWarning(),
+            updated
+        );
+        gen.updateOptionsState(
+            toJson(nextStored),
+            gen.getCustomOptionsJson(),
+            constraints.isEmpty() ? null : toJson(constraints)
+        );
         generationRepo.saveAndFlush(gen);
         return toResponse(gen, usageService.getQuotaStatus(userId).creditsRemaining());
     }
@@ -219,8 +270,25 @@ public class AiOptionPlannerService {
         return (int) days;
     }
 
-    private AiOptionsResponse toResponse(AiOptionGeneration gen, int creditsRemaining) {
+    public AiOptionsResponse toResponse(AiOptionGeneration gen, int creditsRemaining) {
         StoredResult stored = fromJson(gen.getResultJson(), StoredResult.class);
+        StoredResult original = fromJson(gen.getOriginalResultJson(), StoredResult.class);
+        List<TravelOptionDto> currentOptions = stored != null && stored.options() != null ? stored.options() : List.of();
+        List<TravelOptionDto> customOptions = readCustomOptions(gen);
+        Map<String, List<String>> constraints = readOptionConstraints(gen);
+
+        Map<String, Boolean> modifiedMap = new LinkedHashMap<>();
+        if (original != null && original.options() != null) {
+            Map<String, TravelOptionDto> origById = new LinkedHashMap<>();
+            for (TravelOptionDto o : original.options()) origById.put(o.optionId(), o);
+            for (TravelOptionDto cur : currentOptions) {
+                TravelOptionDto orig = origById.get(cur.optionId());
+                if (orig != null && !orig.equals(cur)) {
+                    modifiedMap.put(cur.optionId(), true);
+                }
+            }
+        }
+
         return new AiOptionsResponse(
             gen.getId(),
             gen.getDestination(),
@@ -240,8 +308,38 @@ public class AiOptionPlannerService {
             gen.getCreditsCharged(),
             creditsRemaining,
             gen.getCreatedAt(),
-            stored != null ? stored.options() : List.of()
+            currentOptions,
+            gen.getOptionsVersion(),
+            customOptions,
+            modifiedMap,
+            constraints
         );
+    }
+
+    public List<TravelOptionDto> readCustomOptions(AiOptionGeneration gen) {
+        if (gen.getCustomOptionsJson() == null || gen.getCustomOptionsJson().isBlank()) return List.of();
+        try {
+            List<TravelOptionDto> list = objectMapper.readValue(
+                gen.getCustomOptionsJson(),
+                new TypeReference<List<TravelOptionDto>>() {}
+            );
+            return list != null ? list : List.of();
+        } catch (Exception ex) {
+            return List.of();
+        }
+    }
+
+    public Map<String, List<String>> readOptionConstraints(AiOptionGeneration gen) {
+        if (gen.getOptionConstraintsJson() == null || gen.getOptionConstraintsJson().isBlank()) return Map.of();
+        try {
+            Map<String, List<String>> map = objectMapper.readValue(
+                gen.getOptionConstraintsJson(),
+                new TypeReference<Map<String, List<String>>>() {}
+            );
+            return map != null ? map : Map.of();
+        } catch (Exception ex) {
+            return Map.of();
+        }
     }
 
     private String toJson(Object value) {

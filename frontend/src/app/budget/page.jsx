@@ -12,6 +12,80 @@ import {
   splitMethodLabel,
 } from '@/services/finance.service';
 
+const CHART_COLORS = ['#103D35', '#087F73', '#C5A46D', '#2A9D8F', '#457B9D', '#E9C46A', '#E76F51', '#64748B'];
+
+function ActualSpendDonut({ categories = [], totalSpent = 0 }) {
+  const active = categories.filter((c) => Number(c.actualSpentVnd || 0) > 0);
+  if (active.length === 0 || totalSpent <= 0) {
+    return (
+      <div className="rounded-2xl border border-dashed border-[#E2E8F0] bg-[#F8F7F3] p-6 text-center text-xs text-[#64748B]">
+        Chưa có khoản chi thực tế để hiển thị biểu đồ phân bổ.
+      </div>
+    );
+  }
+  const r = 52;
+  const circ = 2 * Math.PI * r;
+  const segs = active.reduce((acc, c, idx) => {
+    const prev = acc.length > 0 ? acc[acc.length - 1].next : 0;
+    const val = Number(c.actualSpentVnd || 0);
+    const ratio = val / totalSpent;
+    const dash = ratio * circ;
+    acc.push({
+      code: c.category,
+      label: categoryLabel(c.category),
+      val,
+      pct: Math.round(ratio * 100),
+      color: CHART_COLORS[idx % CHART_COLORS.length],
+      dash,
+      offset: prev,
+      next: prev + dash,
+    });
+    return acc;
+  }, []);
+
+  return (
+    <div className="flex flex-col sm:flex-row items-center gap-6">
+      <div className="relative w-36 h-36 shrink-0">
+        <svg viewBox="0 0 132 132" className="w-full h-full -rotate-90" role="img" aria-label="Biểu đồ chi tiêu thực tế theo danh mục">
+          <circle cx="66" cy="66" r={r} fill="none" stroke="#E2E8F0" strokeWidth="16" />
+          {segs.map((s) => (
+            <circle
+              key={s.code}
+              cx="66"
+              cy="66"
+              r={r}
+              fill="none"
+              stroke={s.color}
+              strokeWidth="16"
+              strokeDasharray={`${s.dash} ${circ - s.dash}`}
+              strokeDashoffset={-s.offset}
+            />
+          ))}
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-2">
+          <span className="text-[10px] font-label uppercase text-[#64748B]">Thực chi</span>
+          <span className="tm-num text-xs font-extrabold text-[#142D29] leading-tight mt-0.5">
+            {formatVnd(totalSpent)}
+          </span>
+        </div>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 flex-1 w-full">
+        {segs.map((s) => (
+          <div key={s.code} className="flex items-center justify-between gap-2 text-xs">
+            <span className="inline-flex items-center gap-2 min-w-0">
+              <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
+              <span className="text-[#142D29] truncate">{s.label}</span>
+            </span>
+            <span className="tm-num font-semibold text-[#64748B] shrink-0">
+              {formatVnd(s.val)} ({s.pct}%)
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function BudgetPage() {
   const [trips, setTrips] = useState([]);
   const [selectedTripId, setSelectedTripId] = useState('');
@@ -189,44 +263,44 @@ export default function BudgetPage() {
 
   return (
     <WorkspaceLayout>
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-border pb-4">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6 tm-tab-panel">
+        <div className="rounded-[24px] bg-[#103D35] text-white p-6 sm:p-8 shadow-[0_14px_38px_-16px_rgba(16,61,53,0.4)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-              Quản lý tài chính chuyến đi
+            <p className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#E5C992]">
+              Quản lý tài chính chuyến đi • 0 AI Credit
             </p>
-            <h1 className="text-2xl font-bold text-on-surface mt-1">
+            <h1 className="font-headline text-2xl sm:text-3xl font-extrabold text-white mt-1">
               Ngân sách &amp; Chi tiêu thực tế
             </h1>
-            <p className="text-sm text-on-surface-muted mt-1">
-              Theo dõi ngân sách, đối chiếu dự toán AI và chi tiêu thực tế (0 AI Credit).
+            <p className="text-xs sm:text-sm text-white/80 mt-1">
+              Đối chiếu minh bạch giữa dự toán AI và chi tiêu thực tế theo từng danh mục.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             {trips.length > 0 && (
               <select
                 value={selectedTripId}
                 onChange={(e) => setSelectedTripId(e.target.value)}
-                className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-on-surface"
+                className="rounded-full border border-white/25 bg-white/15 backdrop-blur-md px-4 py-2 text-xs sm:text-sm text-white font-medium"
                 aria-label="Chọn chuyến đi"
               >
                 {trips.map((t) => (
-                  <option key={t.id} value={t.id}>
+                  <option key={t.id} value={t.id} className="text-[#142D29]">
                     {t.title} ({t.destination})
                   </option>
                 ))}
               </select>
             )}
             <Link
-              href="/split"
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:opacity-90"
+              href="/app/split"
+              className="rounded-full bg-[#087F73] hover:bg-[#06665D] px-4 py-2 text-xs sm:text-sm font-label font-semibold text-white transition-colors"
             >
               Chia tiền &amp; Công nợ
             </Link>
             {selectedTripId && (
               <a
                 href={financeService.exportCsvUrl(selectedTripId)}
-                className="rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-on-surface hover:bg-surface-muted"
+                className="rounded-full border border-white/25 bg-white/15 hover:bg-white/25 px-4 py-2 text-xs sm:text-sm font-label font-semibold text-white transition-colors"
               >
                 Xuất CSV
               </a>
@@ -252,10 +326,10 @@ export default function BudgetPage() {
               Tạo chuyến đi thủ công hoặc chuyển lịch trình từ AI Travel Planner để bắt đầu quản lý ngân sách.
             </p>
             <div className="flex justify-center gap-3 pt-2">
-              <Link href="/trips" className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary">
+              <Link href="/app/trips" className="rounded-full bg-[#103D35] px-5 py-2 text-xs font-label font-semibold text-white">
                 Đi tới Chuyến đi của tôi
               </Link>
-              <Link href="/ai-planner" className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-on-surface">
+              <Link href="/app/ai-planner" className="rounded-full border border-[#E2E8F0] px-5 py-2 text-xs font-label font-semibold text-[#142D29]">
                 Lập lịch trình AI
               </Link>
             </div>
@@ -281,49 +355,66 @@ export default function BudgetPage() {
               </div>
             )}
 
-            {/* Summary Cards */}
+            {/* Summary Cards (UI-701 Tabular Numerals) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              <div className="rounded-xl border border-border bg-surface p-4">
-                <p className="text-xs text-on-surface-muted">Tổng ngân sách</p>
-                <p className="text-xl font-bold text-on-surface mt-1">{formatVnd(summary.totalBudgetVnd)}</p>
-                <p className="text-xs text-on-surface-muted mt-1">
+              <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
+                <p className="text-[11px] font-label uppercase tracking-wider text-[#64748B]">Tổng ngân sách</p>
+                <p className="font-headline text-xl font-extrabold text-[#142D29] tm-num mt-1">{formatVnd(summary.totalBudgetVnd)}</p>
+                <p className="text-xs text-[#64748B] tm-num mt-1">
                   Dự phòng: {formatVnd(summary.reserveBudgetVnd)}
                 </p>
               </div>
-              <div className="rounded-xl border border-border bg-surface p-4">
-                <p className="text-xs text-on-surface-muted">Dự toán AI / Lịch trình</p>
-                <p className="text-xl font-bold text-on-surface mt-1">
+              <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
+                <p className="text-[11px] font-label uppercase tracking-wider text-[#C5A46D]">Dự toán AI / Lịch trình</p>
+                <p className="font-headline text-xl font-extrabold text-[#142D29] tm-num mt-1">
                   {formatVnd(summary.aiBaselineBudgetVnd || summary.estimatedTripCostVnd)}
                 </p>
-                <p className="text-xs text-on-surface-muted mt-1">
+                <p className="text-xs text-[#64748B] tm-num mt-1">
                   Ước tính hiện tại: {formatVnd(summary.estimatedTripCostVnd)}
                 </p>
               </div>
-              <div className="rounded-xl border border-border bg-surface p-4">
-                <p className="text-xs text-on-surface-muted">Chi tiêu thực tế</p>
-                <p className="text-xl font-bold text-primary mt-1">{formatVnd(summary.actualExpensesVnd)}</p>
-                <p className="text-xs text-on-surface-muted mt-1">
-                  Đã dùng: {summary.budgetUsagePercent}%
+              <div className="rounded-[20px] border border-[#087F73]/30 bg-[#DCEDE5]/35 p-4 shadow-xs">
+                <p className="text-[11px] font-label uppercase tracking-wider text-[#103D35]">Chi tiêu thực tế</p>
+                <p className="font-headline text-xl font-extrabold text-[#087F73] tm-num mt-1">{formatVnd(summary.actualExpensesVnd)}</p>
+                <p className="text-xs text-[#103D35] tm-num mt-1">
+                  Đã dùng: <strong>{summary.budgetUsagePercent}%</strong>
                 </p>
               </div>
-              <div className="rounded-xl border border-border bg-surface p-4">
-                <p className="text-xs text-on-surface-muted">Ngân sách còn lại</p>
-                <p className={`text-xl font-bold mt-1 ${summary.remainingBudgetVnd < 0 ? 'text-red-600' : 'text-emerald-700'}`}>
+              <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
+                <p className="text-[11px] font-label uppercase tracking-wider text-[#64748B]">Ngân sách còn lại</p>
+                <p className={`font-headline text-xl font-extrabold tm-num mt-1 ${summary.remainingBudgetVnd < 0 ? 'text-error' : 'text-[#087F73]'}`}>
                   {formatVnd(summary.remainingBudgetVnd)}
                 </p>
-                <p className="text-xs text-on-surface-muted mt-1">
+                <p className="text-xs text-[#64748B] tm-num mt-1">
                   Chưa phân bổ: {formatVnd(summary.unallocatedBudgetVnd)}
                 </p>
               </div>
-              <div className="rounded-xl border border-border bg-surface p-4">
-                <p className="text-xs text-on-surface-muted">Trung bình / thành viên</p>
-                <p className="text-xl font-bold text-on-surface mt-1">
+              <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
+                <p className="text-[11px] font-label uppercase tracking-wider text-[#64748B]">Chi phí / thành viên</p>
+                <p className="font-headline text-xl font-extrabold text-[#142D29] tm-num mt-1">
                   {formatVnd(expenseSummary?.averagePerMemberVnd || 0)}
                 </p>
-                <p className="text-xs text-on-surface-muted mt-1">
-                  {expenseSummary?.activeExpenseCount || 0} khoản chi hợp lệ
+                <p className="text-xs text-[#64748B] tm-num mt-1">
+                  {expenseSummary?.activeExpenseCount || 0} khoản chi thực tế
                 </p>
               </div>
+            </div>
+
+            {/* Real SVG Spending Distribution Chart (UI-701 / UI-709) */}
+            <div className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-xs flex flex-col gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#C5A46D]">
+                    Biểu đồ dữ liệu thực tế
+                  </span>
+                  <h2 className="font-headline text-base font-bold text-[#142D29]">Phân bổ chi tiêu thực tế theo danh mục</h2>
+                </div>
+                <span className="text-xs text-[#64748B]">Số liệu tính trực tiếp từ giao dịch đã ghi nhận</span>
+              </div>
+              <ActualSpendDonut
+                categories={summary.categories || []}
+                totalSpent={Number(summary.actualExpensesVnd || 0)}
+              />
             </div>
 
             {/* Budget Setup & Category Allocations */}
@@ -374,8 +465,8 @@ export default function BudgetPage() {
                     </p>
                     <p className="text-[11px] text-emerald-700">{aiContext.privacyNote}</p>
                     <Link
-                      href={`/trips/${selectedTripId}`}
-                      className="inline-block text-xs font-semibold text-primary hover:underline"
+                      href={`/app/trips/${selectedTripId}`}
+                      className="inline-block text-xs font-semibold text-[#087F73] hover:underline"
                     >
                       Mở lịch trình chuyến đi để AI đề xuất điều chỉnh →
                     </Link>
@@ -492,7 +583,7 @@ export default function BudgetPage() {
               {expenses.length === 0 ? (
                 <p className="text-sm text-on-surface-muted py-4 text-center">
                   Chưa có khoản chi nào phù hợp. Chuyển sang trang{' '}
-                  <Link href="/split" className="text-primary underline">Chia tiền nhóm</Link> để thêm khoản chi đầu tiên.
+                  <Link href="/app/split" className="text-[#087F73] font-semibold underline">Chia tiền nhóm</Link> để thêm khoản chi đầu tiên.
                 </p>
               ) : (
                 <div className="overflow-x-auto">

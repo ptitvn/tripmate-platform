@@ -4,35 +4,28 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { isNavItemActive, USER_SIDEBAR_GROUPS } from '@/config/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { useWorkspaceShell } from '@/components/layouts/WorkspaceLayout';
 import UserAvatar from '@/components/auth/UserAvatar';
-
-function initialsOf(name) {
-  if (!name) return '?';
-  const parts = name.trim().split(/\s+/);
-  return parts.length >= 2
-    ? `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
-    : name.slice(0, 2).toUpperCase();
-}
 
 export default function UserSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, loading, logoutUser } = useAuth();
-  const [collapsed, setCollapsed] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return window.localStorage.getItem('tripmate_sidebar_collapsed') === 'true';
-    }
-    return false;
-  });
+  const { collapsed, toggleCollapsed } = useWorkspaceShell();
 
-  function toggleCollapsed(next) {
-    setCollapsed(next);
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem('tripmate_sidebar_collapsed', String(next));
-    }
-  }
+  const [openGroups, setOpenGroups] = useState(() => {
+    const initial = {};
+    USER_SIDEBAR_GROUPS.forEach(g => {
+      initial[g.id] = g.defaultOpen !== false;
+    });
+    return initial;
+  });
   const [accountOpen, setAccountOpen] = useState(false);
   const menuRef = useRef(null);
+
+  function toggleGroup(id) {
+    setOpenGroups(prev => ({ ...prev, [id]: !prev[id] }));
+  }
 
   async function handleLogout() {
     setAccountOpen(false);
@@ -59,28 +52,41 @@ export default function UserSidebar() {
   return (
     <aside
       aria-label="Thanh điều hướng không gian làm việc"
-      className={`no-print hidden lg:flex flex-col shrink-0 bg-surface border-r border-border sticky top-0 h-screen transition-[width] duration-state-change ${
-        collapsed ? 'w-[72px]' : 'w-64'
+      className={`no-print hidden lg:flex flex-col shrink-0 bg-white border-r border-[#E2E8F0]/90 sticky top-0 h-screen transition-[width] duration-200 ease-out ${
+        collapsed ? 'w-[72px]' : 'w-[252px]'
       }`}
     >
-      <div className={`h-16 border-b border-border flex items-center shrink-0 ${collapsed ? 'justify-center px-2' : 'justify-between px-4'}`}>
-        <Link href="/app/dashboard" className="flex items-center gap-2.5 min-w-0">
-          <span className="w-8 h-8 rounded-md bg-primary text-on-primary flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+      {/* Brand Header */}
+      <div
+        className={`h-16 border-b border-[#E2E8F0]/80 flex items-center shrink-0 ${
+          collapsed ? 'justify-center px-2' : 'justify-between px-4'
+        }`}
+      >
+        <Link href="/app/dashboard" className="flex items-center gap-2.5 min-w-0 group">
+          <span className="w-9 h-9 rounded-xl bg-[#103D35] text-white flex items-center justify-center shrink-0 shadow-xs group-hover:bg-[#087F73] transition-colors">
+            <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
               explore
             </span>
           </span>
           {!collapsed && (
-            <span className="font-headline text-title-md text-on-surface truncate">TripMate AI</span>
+            <div className="min-w-0 leading-none">
+              <span className="font-headline text-[16px] font-bold text-[#142D29] block truncate">
+                TripMate <span className="text-[#087F73]">AI</span>
+              </span>
+              <span className="text-[10px] font-label uppercase tracking-[0.14em] text-[#64748B] block mt-0.5">
+                Workspace
+              </span>
+            </div>
           )}
         </Link>
+
         {!collapsed && (
           <button
             type="button"
-            onClick={() => toggleCollapsed(true)}
+            onClick={toggleCollapsed}
             aria-label="Thu gọn thanh bên"
             title="Thu gọn thanh bên"
-            className="w-8 h-8 rounded-md text-on-surface-muted hover:bg-background hover:text-on-surface inline-flex items-center justify-center shrink-0"
+            className="w-8 h-8 rounded-lg text-[#64748B] hover:bg-[#F8F7F3] hover:text-[#142D29] inline-flex items-center justify-center shrink-0 transition-colors"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               left_panel_close
@@ -89,104 +95,144 @@ export default function UserSidebar() {
         )}
       </div>
 
-      {collapsed && (
-        <div className="px-2 pt-2 flex justify-center">
-          <button
-            type="button"
-            onClick={() => toggleCollapsed(false)}
-            aria-label="Mở rộng thanh bên"
-            title="Mở rộng thanh bên"
-            className="w-10 h-9 rounded-md text-on-surface-muted hover:bg-background hover:text-on-surface inline-flex items-center justify-center"
-          >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              left_panel_open
-            </span>
-          </button>
-        </div>
-      )}
+      {/* Prominent Create Trip CTA */}
+      <div className={`pt-3.5 pb-2 shrink-0 ${collapsed ? 'px-2.5 flex justify-center' : 'px-3.5'}`}>
+        <Link
+          href="/app/ai-planner"
+          title={collapsed ? 'Lên kế hoạch cùng AI' : undefined}
+          className={`inline-flex items-center justify-center rounded-xl bg-[#103D35] hover:bg-[#087F73] text-white font-label text-xs font-semibold transition-all duration-200 shadow-xs ${
+            collapsed ? 'w-11 h-10' : 'w-full py-2.5 px-3.5 gap-2'
+          }`}
+        >
+          <span className="material-symbols-outlined text-[18px] text-[#E5C992]" aria-hidden="true">
+            add_circle
+          </span>
+          {!collapsed && <span>Tạo chuyến đi mới</span>}
+        </Link>
+      </div>
 
-      <nav aria-label="Menu không gian làm việc" className="flex-1 overflow-y-auto tm-scroll-thin px-3 py-3 flex flex-col gap-4">
-        {USER_SIDEBAR_GROUPS.map(group => (
-          <div key={group.id} className="flex flex-col gap-1">
-            {!collapsed && (
-              <span className="px-3 pb-0.5 text-[11px] font-label uppercase tracking-wider text-on-surface-muted">
-                {group.label}
-              </span>
-            )}
-            {group.items.map(item => {
-              const active = isNavItemActive(pathname, item);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  title={collapsed ? item.label : undefined}
-                  aria-current={active ? 'page' : undefined}
-                  className={`flex items-center h-10 rounded-md font-label text-label-lg transition-colors duration-state-change ${
-                    collapsed ? 'justify-center px-0' : 'gap-3 px-3'
-                  } ${
-                    active
-                      ? 'bg-secondary text-primary font-semibold'
-                      : 'text-on-surface-muted hover:bg-background hover:text-on-surface'
-                  }`}
+      {/* Collapsible Navigation Groups */}
+      <nav
+        aria-label="Menu không gian làm việc"
+        className="flex-1 overflow-y-auto tm-scroll-thin px-3 py-2 flex flex-col gap-3.5"
+      >
+        {USER_SIDEBAR_GROUPS.map(group => {
+          const isGroupOpen = collapsed || openGroups[group.id] !== false;
+          return (
+            <div key={group.id} className="flex flex-col gap-0.5">
+              {!collapsed && (
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group.id)}
+                  className="px-2.5 py-1 flex items-center justify-between text-[10px] font-label font-semibold uppercase tracking-[0.14em] text-[#64748B] hover:text-[#142D29] transition-colors"
                 >
+                  <span>{group.label}</span>
                   <span
-                    className={`material-symbols-outlined text-[20px] shrink-0 ${active ? 'text-primary' : ''}`}
+                    className={`material-symbols-outlined text-[14px] transition-transform duration-150 ${
+                      isGroupOpen ? '' : '-rotate-90'
+                    }`}
                     aria-hidden="true"
                   >
-                    {item.icon}
+                    expand_more
                   </span>
-                  {!collapsed && <span className="truncate">{item.label}</span>}
-                </Link>
-              );
-            })}
-          </div>
-        ))}
+                </button>
+              )}
+
+              {isGroupOpen &&
+                group.items.map(item => {
+                  const active = isNavItemActive(pathname, item);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      title={collapsed ? item.label : undefined}
+                      aria-current={active ? 'page' : undefined}
+                      className={`relative flex items-center h-9 rounded-xl font-label text-[13px] transition-all duration-150 ${
+                        collapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5'
+                      } ${
+                        active
+                          ? 'bg-[#DCEDE5]/85 text-[#103D35] font-semibold'
+                          : 'text-[#64748B] hover:bg-[#F8F7F3] hover:text-[#142D29]'
+                      }`}
+                    >
+                      {active && !collapsed && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[#087F73]"
+                        />
+                      )}
+                      <span
+                        className={`material-symbols-outlined text-[19px] shrink-0 ${
+                          active ? 'text-[#087F73]' : ''
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {item.icon}
+                      </span>
+                      {!collapsed && <span className="truncate">{item.label}</span>}
+                    </Link>
+                  );
+                })}
+            </div>
+          );
+        })}
       </nav>
 
-      <div ref={menuRef} className="relative p-3 border-t border-border shrink-0">
+      {/* Fixed Account Footer */}
+      <div ref={menuRef} className="relative p-3 border-t border-[#E2E8F0]/80 shrink-0">
         {accountOpen && (
           <div
             role="menu"
-            className={`absolute bottom-full mb-2 w-56 rounded-lg border border-border bg-surface py-1.5 shadow-md z-40 ${
+            className={`absolute bottom-full mb-2 w-56 rounded-2xl border border-[#E2E8F0] bg-white py-1.5 shadow-xl z-40 tm-fade-in ${
               collapsed ? 'left-2' : 'left-3 right-3 w-auto'
             }`}
           >
             {user ? (
               <>
-                <div className="px-3 py-1.5 border-b border-border mb-1">
-                  <p className="font-label text-label-md text-on-surface truncate">{user.fullName || user.name}</p>
-                  <p className="font-body text-[11px] text-on-surface-muted truncate">{user.email}</p>
+                <div className="px-3.5 py-2 border-b border-[#E2E8F0] mb-1">
+                  <p className="font-label text-xs font-bold text-[#142D29] truncate">
+                    {user.fullName || user.name}
+                  </p>
+                  <p className="text-[11px] text-[#64748B] truncate">{user.email}</p>
                 </div>
                 <Link
                   href="/app/profile"
                   onClick={() => setAccountOpen(false)}
-                  className="flex items-center gap-2 px-3 py-2 text-body-md text-on-surface hover:bg-background"
+                  className="flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#142D29] hover:bg-[#F8F7F3]"
                 >
-                  <span className="material-symbols-outlined text-[18px]">person</span>
-                  <span>Hồ sơ cá nhân</span>
+                  <span className="material-symbols-outlined text-[17px] text-[#087F73]">person</span>
+                  <span>Hồ sơ của tôi</span>
+                </Link>
+                <Link
+                  href="/app/billing/credits"
+                  onClick={() => setAccountOpen(false)}
+                  className="flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#142D29] hover:bg-[#F8F7F3]"
+                >
+                  <span className="material-symbols-outlined text-[17px] text-[#087F73]">toll</span>
+                  <span>Quản lý AI Credits</span>
                 </Link>
                 <Link
                   href="/app/settings"
                   onClick={() => setAccountOpen(false)}
-                  className="flex items-center gap-2 px-3 py-2 text-body-md text-on-surface hover:bg-background"
+                  className="flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#142D29] hover:bg-[#F8F7F3]"
                 >
-                  <span className="material-symbols-outlined text-[18px]">settings</span>
-                  <span>Cài đặt tài khoản</span>
+                  <span className="material-symbols-outlined text-[17px] text-[#087F73]">settings</span>
+                  <span>Cài đặt</span>
                 </Link>
                 <Link
                   href="/"
                   onClick={() => setAccountOpen(false)}
-                  className="flex items-center gap-2 px-3 py-2 text-body-md text-on-surface hover:bg-background"
+                  className="flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#142D29] hover:bg-[#F8F7F3]"
                 >
-                  <span className="material-symbols-outlined text-[18px]">public</span>
-                  <span>Xem trang chủ công khai</span>
+                  <span className="material-symbols-outlined text-[17px] text-[#087F73]">public</span>
+                  <span>Trang chủ công khai</span>
                 </Link>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-body-md text-error hover:bg-error-container/50 border-t border-border mt-1 text-left"
+                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-error hover:bg-error-container/50 border-t border-[#E2E8F0] mt-1 text-left"
                 >
-                  <span className="material-symbols-outlined text-[18px]">logout</span>
+                  <span className="material-symbols-outlined text-[17px]">logout</span>
                   <span>Đăng xuất</span>
                 </button>
               </>
@@ -195,16 +241,9 @@ export default function UserSidebar() {
                 <Link
                   href="/login"
                   onClick={() => setAccountOpen(false)}
-                  className="px-3 py-2 rounded-md bg-primary text-on-primary text-center font-label text-label-md"
+                  className="px-3 py-2 rounded-lg bg-[#103D35] text-white text-center font-label text-xs font-semibold"
                 >
                   Đăng nhập
-                </Link>
-                <Link
-                  href="/register"
-                  onClick={() => setAccountOpen(false)}
-                  className="px-3 py-2 rounded-md border border-border text-on-surface text-center font-label text-label-md"
-                >
-                  Đăng ký tài khoản
                 </Link>
               </div>
             )}
@@ -215,22 +254,22 @@ export default function UserSidebar() {
           type="button"
           onClick={() => setAccountOpen(v => !v)}
           aria-expanded={accountOpen}
-          className={`w-full flex items-center rounded-md p-1.5 hover:bg-background transition-colors duration-state-change ${
+          className={`w-full flex items-center rounded-xl p-1.5 hover:bg-[#F8F7F3] transition-colors ${
             collapsed ? 'justify-center' : 'gap-2.5 text-left'
           }`}
         >
-          <UserAvatar user={user} sizeClass="w-9 h-9" textClass="text-label-lg" />
+          <UserAvatar user={user} sizeClass="w-9 h-9" textClass="text-xs" />
           {!collapsed && (
             <>
               <div className="min-w-0 flex-1">
-                <p className="font-label text-label-lg text-on-surface truncate">
+                <p className="font-label text-xs font-bold text-[#142D29] truncate">
                   {loading ? 'Đang tải…' : user ? user.fullName || user.name : 'Chưa đăng nhập'}
                 </p>
-                <p className="font-body text-[11px] text-on-surface-muted truncate">
+                <p className="text-[11px] text-[#64748B] truncate">
                   {user ? user.email : 'Nhấn để đăng nhập'}
                 </p>
               </div>
-              <span className="material-symbols-outlined text-[18px] text-on-surface-muted shrink-0" aria-hidden="true">
+              <span className="material-symbols-outlined text-[17px] text-[#64748B] shrink-0" aria-hidden="true">
                 unfold_more
               </span>
             </>

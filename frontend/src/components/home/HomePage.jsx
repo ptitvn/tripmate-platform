@@ -1,395 +1,789 @@
-﻿'use client';
-import { useEffect, useState } from 'react';
+'use client';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import PublicLayout from '@/components/layouts/PublicLayout';
-import TravelImage from '@/components/ui/TravelImage';
 import { RevealSection } from '@/components/ui/MotionPrimitives';
-import { HERO_BANNER_IMAGES } from '@/lib/travel-images';
+import { DESTINATION_IMAGE_MANIFEST } from '@/lib/travel-images';
 
-const QUICK_SEARCH_TAGS = ['Đà Lạt', 'Hội An', 'Vịnh Hạ Long', 'Huế', 'Sa Pa', 'Phú Quốc'];
-
-const FEATURED_DESTINATIONS = [
+const CINEMATIC_HERO_SLIDES = [
   {
-    slug: 'ho-tuyen-lam',
-    name: 'Hồ Tuyền Lâm – Đà Lạt',
-    province: 'Đà Lạt',
-    tag: 'Nghỉ dưỡng & Săn mây',
-    summary: 'Hồ nước yên bình giữa rừng thông xanh mát, quán cà phê ven hồ và không khí cao nguyên trong lành.',
+    id: 'ha-giang',
+    image: '/images/auth/login-hagiang.webp',
+    location: 'Hẻm Tu Sản – Sông Nho Quế',
+    province: 'Hà Giang',
+    alt: 'Hẻm Tu Sản và dòng sông Nho Quế xanh ngọc giữa núi đá vôi Hà Giang',
+  },
+  {
+    id: 'ha-long',
+    image: '/images/destinations/ha-long/vinh-ha-long.webp',
+    location: 'Vịnh Hạ Long',
+    province: 'Quảng Ninh',
+    alt: 'Vịnh Hạ Long với hàng nghìn đảo đá vôi trên mặt nước xanh ngọc',
+  },
+  {
+    id: 'hoi-an',
+    image: '/images/auth/forgot-hoian.webp',
+    location: 'Chùa Cầu – Phố cổ Hội An',
+    province: 'Quảng Nam',
+    alt: 'Chùa Cầu cổ kính phản chiếu trên dòng nước tại Phố cổ Hội An',
+  },
+  {
+    id: 'hue',
+    image: '/images/destinations/hue/dai-noi-hue.webp',
+    location: 'Đại Nội Huế – Ngọ Môn',
+    province: 'Thừa Thiên Huế',
+    alt: 'Cổng Ngọ Môn cổ kính tại Đại Nội Huế',
+  },
+];
+
+const EDITORIAL_DESTINATIONS = [
+  {
+    slug: 'vinh-ha-long',
+    name: 'Vịnh Hạ Long',
+    province: 'Quảng Ninh',
+    category: 'Di sản Thiên nhiên',
+    image: '/images/destinations/ha-long/vinh-ha-long.webp',
+    tagline: 'Du thuyền giữa hàng nghìn đảo đá vôi kỳ vĩ và vịnh nước xanh ngọc.',
+    layout: 'lg:col-span-7 lg:row-span-2 min-h-[380px] lg:min-h-[560px]',
+    featured: true,
   },
   {
     slug: 'hoi-an',
     name: 'Phố cổ Hội An',
-    province: 'Hội An',
-    tag: 'Di sản & Văn hóa',
-    summary: 'Phố cổ tường vàng, Chùa Cầu, thả hoa đăng sông Hoài và trải nghiệm ẩm thực phố cổ.',
+    province: 'Quảng Nam',
+    category: 'Văn hóa & Phố cổ',
+    image: '/images/destinations/hoi-an/hoi-an.webp',
+    tagline: 'Tường vàng rêu phong, đèn lồng đêm sông Hoài và ẩm thực miền Trung.',
+    layout: 'lg:col-span-5 min-h-[268px]',
   },
   {
-    slug: 'vinh-ha-long',
-    name: 'Vịnh Hạ Long',
-    province: 'Hạ Long',
-    tag: 'Thiên nhiên & Du thuyền',
-    summary: 'Di sản thiên nhiên thế giới với hàng nghìn đảo đá vôi, chèo kayak và hang động kỳ vĩ.',
+    slug: 'ho-tuyen-lam',
+    name: 'Hồ Tuyền Lâm',
+    province: 'Đà Lạt, Lâm Đồng',
+    category: 'Nghỉ dưỡng cao nguyên',
+    image: '/images/destinations/da-lat/ho-tuyen-lam.webp',
+    tagline: 'Mặt hồ phẳng lặng giữa rừng thông xanh mát và sương sớm cao nguyên.',
+    layout: 'lg:col-span-5 min-h-[268px]',
   },
   {
     slug: 'dai-noi-hue',
-    name: 'Đại Nội Huế (Ngọ Môn)',
-    province: 'Huế',
-    tag: 'Cố đô & Lịch sử',
-    summary: 'Quần thể di tích cố đô triều Nguyễn với Ngọ Môn, Điện Thái Hòa và dòng sông Hương thơ mộng.',
+    name: 'Đại Nội Huế',
+    province: 'Thừa Thiên Huế',
+    category: 'Cố đô & Kiến trúc',
+    image: '/images/destinations/hue/dai-noi-hue.webp',
+    tagline: 'Dấu ấn cung đình triều Nguyễn bên dòng sông Hương thơ mộng.',
+    layout: 'lg:col-span-4 min-h-[310px]',
   },
   {
     slug: 'thung-lung-muong-hoa',
-    name: 'Thung lũng Mường Hoa – Sa Pa',
-    province: 'Sa Pa',
-    tag: 'Núi rừng Tây Bắc',
-    summary: 'Ruộng bậc thang Mường Hoa, bản Tả Van yên bình và đỉnh Fansipan giữa mây núi Hoàng Liên Sơn.',
+    name: 'Thung lũng Mường Hoa',
+    province: 'Sa Pa, Lào Cai',
+    category: 'Núi rừng Tây Bắc',
+    image: '/images/destinations/sa-pa/thung-lung-muong-hoa.webp',
+    tagline: 'Ruộng bậc thang uốn lượn trong mây mù dãy Hoàng Liên Sơn.',
+    layout: 'lg:col-span-4 min-h-[310px]',
   },
   {
     slug: 'bai-sao-phu-quoc',
-    name: 'Bãi Sao – Phú Quốc',
-    province: 'Phú Quốc',
-    tag: 'Biển đảo nhiệt đới',
-    summary: 'Bãi Sao cát trắng mịn, nước biển trong xanh và trải nghiệm hải sản tươi ngon trên đảo ngọc.',
+    name: 'Bãi Sao Phú Quốc',
+    province: 'Kiên Giang',
+    category: 'Biển đảo nhiệt đới',
+    image: '/images/destinations/phu-quoc/bai-sao-phu-quoc.webp',
+    tagline: 'Cát trắng mịn, nước biển trong xanh và hoàng hôn đảo ngọc.',
+    layout: 'lg:col-span-4 min-h-[310px]',
   },
 ];
 
-const WORKFLOW_STEPS = [
+const AI_EXPERIENCE_STEPS = [
   {
-    step: '01',
-    icon: 'tune',
-    title: 'Nhập sở thích & ngân sách',
-    desc: 'Chọn điểm đến, số ngày, số người, phong cách du lịch và hạn mức ngân sách VND của bạn.',
+    num: '01',
+    title: 'Chia sẻ sở thích & nhịp độ chuyến đi',
+    desc: 'Cho TripMate AI biết điểm đến mong muốn, số ngày, người đồng hành, sở thích ăn uống – khám phá và mức ngân sách dự kiến của bạn.',
+    image: '/images/destinations/da-lat/doi-che-cau-dat.webp',
+    caption: 'Đồi chè Cầu Đất, Đà Lạt',
+    previewTag: 'Khảo sát cá nhân hóa',
+    previewTitle: 'Đà Lạt 3 ngày 2 đêm • 2 người',
+    previewChips: ['Nghỉ dưỡng & Cafe', 'Nhịp độ thư giãn', 'Ngân sách 5.000.000 đ'],
   },
   {
-    step: '02',
-    icon: 'auto_awesome',
-    title: 'AI đề xuất 3 phương án khác biệt',
-    desc: 'So sánh trực quan 3 phong cách lịch trình với dự toán chi phí, ưu/nhược điểm và lý do phù hợp.',
+    num: '02',
+    title: 'Nhận ba phương án du lịch khác biệt',
+    desc: 'AI phân tích nhu cầu để gợi ý 3 phong cách lịch trình hoàn toàn khác nhau — kèm dự toán chi phí, điểm nổi bật, ưu và nhược điểm để bạn dễ dàng so sánh.',
+    image: '/images/destinations/da-nang/ban-dao-son-tra.webp',
+    caption: 'Bán đảo Sơn Trà, Đà Nẵng',
+    previewTag: 'So sánh 3 phương án',
+    previewTitle: 'Chọn phong cách hợp gu nhất',
+    previewChips: ['Phương án 1: Nghỉ dưỡng', 'Phương án 2: Khám phá', 'Phương án 3: Ẩm thực'],
   },
   {
-    step: '03',
-    icon: 'edit_calendar',
-    title: 'Tạo lịch trình chi tiết & tùy chỉnh',
-    desc: 'Lịch trình từng ngày theo khung giờ. Chỉnh sửa thủ công miễn phí hoặc nhờ AI thay từng hoạt động.',
-  },
-  {
-    step: '04',
-    icon: 'account_balance_wallet',
-    title: 'Lưu chuyến đi & chia tiền nhóm',
-    desc: 'Quản lý thành viên, checklist hành lý, ghi nhận chi tiêu và tự động tối giản số lần chuyển tiền.',
-  },
-];
-
-const CORE_CAPABILITIES = [
-  {
-    icon: 'psychology',
-    title: 'AI Travel Planner cá nhân hóa',
-    desc: 'Sinh 3 phương án và lịch trình chi tiết có kiểm định địa điểm từ cơ sở dữ liệu TripMate, cảnh báo vượt ngân sách và xung đột khung giờ.',
-    href: '/ai-planner',
-    cta: 'Trải nghiệm AI Planner',
-  },
-  {
-    icon: 'map',
-    title: 'Bản đồ & Tìm kiếm toàn quốc',
-    desc: 'Tìm kiếm cả điểm đến nổi bật lẫn bất kỳ địa danh, di tích, nhà hàng, khách sạn nào bằng tiếng Việt có dấu hoặc không dấu.',
-    href: '/map',
-    cta: 'Mở Bản đồ du lịch',
-  },
-  {
-    icon: 'receipt_long',
-    title: 'Ngân sách & Chia tiền nhóm minh bạch',
-    desc: 'Chia đều, chia theo số tiền chính xác, theo tỷ lệ phần trăm hoặc phần chia. Thuật toán xác định tự động tối giản công nợ.',
-    href: '/split',
-    cta: 'Xem Chia tiền nhóm',
-  },
-  {
-    icon: 'hotel',
-    title: 'Tìm chỗ ở & Checklist hành lý thông minh',
-    desc: 'Chuyển hướng an toàn tới Booking.com, Agoda, Traveloka để xem giá thực tế, lưu mã đặt phòng và đồng bộ checklist chuẩn bị chuyến đi.',
-    href: '/stays',
-    cta: 'Tìm chỗ ở',
+    num: '03',
+    title: 'Chọn lịch trình chi tiết & tùy chỉnh linh hoạt',
+    desc: 'Xem lịch trình theo từng khung giờ, thay thế riêng từng hoạt động bằng AI hoặc tự do chỉnh sửa thủ công miễn phí rồi lưu thành chuyến đi thực tế.',
+    image: '/images/destinations/ha-noi/ho-guom.webp',
+    caption: 'Hồ Hoàn Kiếm, Hà Nội',
+    previewTag: 'Timeline từng ngày',
+    previewTitle: '08:30 Cà phê phố cổ → 10:30 Văn Miếu → 16:30 Hồ Tây',
+    previewChips: ['Chỉnh sửa miễn phí', 'Đồng bộ bản đồ', 'Lưu thành chuyến đi'],
   },
 ];
 
 const HOME_FAQS = [
   {
     q: 'TripMate AI có miễn phí sử dụng không?',
-    a: 'Bạn được miễn phí hoàn toàn các tính năng quản lý chuyến đi, chỉnh sửa lịch trình thủ công, bản đồ, checklist, quản lý ngân sách và chia tiền nhóm. Tài khoản mới có sẵn AI Credits để trải nghiệm lập lịch trình bằng AI.',
+    a: 'Toàn bộ tính năng khám phá địa điểm, bản đồ, quản lý chuyến đi, chỉnh sửa lịch trình thủ công, checklist hành lý, quản lý ngân sách và chia tiền nhóm đều miễn phí. Tài khoản mới được tặng sẵn AI Credits để trải nghiệm lập lịch trình bằng AI.',
   },
   {
-    q: 'Nếu AI gặp lỗi kết nối thì có bị trừ Credit không?',
-    a: 'Không. Hệ thống chỉ trừ Credit khi tạo lịch trình thành công và tự động hoàn lại toàn bộ Credit vào ví nếu yêu cầu gặp sự cố.',
+    q: 'Nếu quá trình tạo lịch trình AI gặp sự cố thì có bị trừ Credit không?',
+    a: 'Không. Hệ thống chỉ trừ Credit khi lịch trình được tạo thành công và tự động hoàn lại đầy đủ nếu phát sinh lỗi kết nối.',
   },
   {
-    q: 'TripMate có trực tiếp đặt phòng khách sạn hay thu tiền phòng không?',
-    a: 'Không. TripMate hỗ trợ tìm kiếm và chuyển hướng sang Booking.com, Agoda hoặc Traveloka để bạn kiểm tra giá thực tế, sau đó lưu thông tin và mã đặt phòng vào chuyến đi của mình.',
+    q: 'TripMate có trực tiếp đặt phòng khách sạn không?',
+    a: 'TripMate giúp bạn tìm chỗ ở và chuyển hướng an toàn sang Booking.com, Agoda hoặc Traveloka để xem giá thực tế, sau đó lưu thông tin và mã đặt phòng ngay trong chuyến đi của bạn.',
   },
 ];
+
+function formatDefaultDate(daysAhead) {
+  const d = new Date();
+  d.setDate(d.getDate() + daysAhead);
+  return d.toISOString().slice(0, 10);
+}
 
 export default function HomePage() {
   const router = useRouter();
   const [heroIdx, setHeroIdx] = useState(0);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [activeAiStep, setActiveAiStep] = useState(0);
+  const [openFaq, setOpenFaq] = useState(0);
+
+  // Floating Travel Search State
+  const [destination, setDestination] = useState('');
+  const [startDate, setStartDate] = useState(() => formatDefaultDate(7));
+  const [endDate, setEndDate] = useState(() => formatDefaultDate(10));
+  const [travelers, setTravelers] = useState(2);
+  const [searchError, setSearchError] = useState('');
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const suggestRef = useRef(null);
 
   useEffect(() => {
     const id = setInterval(() => {
-      setHeroIdx(prev => (prev + 1) % HERO_BANNER_IMAGES.length);
-    }, 6500);
+      setHeroIdx(prev => (prev + 1) % CINEMATIC_HERO_SLIDES.length);
+    }, 7000);
     return () => clearInterval(id);
   }, []);
 
-  function handleHeroSearch(e) {
+  useEffect(() => {
+    function onOutside(e) {
+      if (suggestRef.current && !suggestRef.current.contains(e.target)) {
+        setShowSuggestions(false);
+      }
+    }
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, []);
+
+  const suggestions = useMemo(() => {
+    const q = destination.trim().toLowerCase();
+    const list = DESTINATION_IMAGE_MANIFEST || [];
+    if (!q) return list.slice(0, 6);
+    return list
+      .filter(
+        d =>
+          (d.name || '').toLowerCase().includes(q) ||
+          (d.province || '').toLowerCase().includes(q)
+      )
+      .slice(0, 6);
+  }, [destination]);
+
+  function handlePlanSubmit(e) {
     e.preventDefault();
-    const q = searchQuery.trim();
-    router.push(q ? `/explore?q=${encodeURIComponent(q)}` : '/explore');
+    setSearchError('');
+    if (startDate && endDate && endDate < startDate) {
+      setSearchError('Ngày về không thể trước ngày đi. Vui lòng chọn lại.');
+      return;
+    }
+    const cleanDest = destination.trim();
+    try {
+      window.localStorage.setItem(
+        'tripmate_home_prefill',
+        JSON.stringify({
+          destination: cleanDest,
+          startDate,
+          endDate,
+          travelerCount: Number(travelers) || 2,
+          savedAt: Date.now(),
+        })
+      );
+    } catch {
+      // ignore storage errors
+    }
+    const params = new URLSearchParams();
+    if (cleanDest) params.set('destination', cleanDest);
+    if (startDate) params.set('startDate', startDate);
+    if (endDate) params.set('endDate', endDate);
+    if (travelers) params.set('travelers', String(travelers));
+    router.push(`/app/ai-planner?${params.toString()}`);
   }
 
-  const currentHero = HERO_BANNER_IMAGES[heroIdx];
+  const hero = CINEMATIC_HERO_SLIDES[heroIdx];
+  const aiStep = AI_EXPERIENCE_STEPS[activeAiStep];
 
   return (
-    <PublicLayout>
-      <main className="flex-1 flex flex-col">
-        {/* Hero Section with Real Travel Photography */}
-        <section className="relative overflow-hidden border-b border-border bg-surface">
-          <div className="max-w-[1280px] mx-auto px-gutter-md lg:px-gutter-lg py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            <div className="lg:col-span-6 flex flex-col gap-5 tm-slide-up">
-              <span className="inline-flex items-center gap-1.5 w-fit px-3 py-1 rounded-full bg-secondary text-primary text-xs font-label font-semibold">
-                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                  auto_awesome
+    <PublicLayout transparentHero>
+      <main className="flex-1 flex flex-col bg-[#F8F7F3] text-[#142D29]">
+        {/* ================================================================
+            1. CINEMATIC FULL-BLEED HERO SECTION
+        ================================================================ */}
+        <section className="relative w-full min-h-[640px] lg:h-[740px] flex items-center overflow-hidden bg-[#103D35]">
+          {CINEMATIC_HERO_SLIDES.map((slide, idx) => (
+            <img
+              key={slide.id}
+              src={slide.image}
+              alt={slide.alt}
+              loading={idx === 0 ? 'eager' : 'lazy'}
+              decoding="async"
+              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${
+                idx === heroIdx ? 'opacity-100 tm-hero-zoom' : 'opacity-0 pointer-events-none'
+              }`}
+            />
+          ))}
+
+          {/* Balanced Editorial Scrim — crisp white text, vibrant landscape */}
+          <div
+            className="absolute inset-0 bg-gradient-to-r from-[#103D35]/85 via-[#103D35]/45 to-[#103D35]/20"
+            aria-hidden="true"
+          />
+          <div
+            className="absolute inset-0 bg-gradient-to-t from-[#103D35]/70 via-transparent to-[#103D35]/30"
+            aria-hidden="true"
+          />
+
+          <div className="relative z-10 max-w-[1320px] w-full mx-auto px-5 sm:px-8 lg:px-10 pt-28 pb-28 lg:pb-32 flex flex-col justify-between gap-10">
+            <div className="max-w-3xl flex flex-col gap-6 tm-slide-up">
+              <div className="inline-flex items-center gap-2.5 w-fit">
+                <span className="h-[1px] w-8 bg-[#C5A46D]" aria-hidden="true" />
+                <span className="font-label text-xs font-semibold uppercase tracking-[0.2em] text-[#E5C992]">
+                  Trải nghiệm du lịch Việt Nam cùng AI
                 </span>
-                <span>Nền tảng du lịch thông minh tích hợp AI</span>
-              </span>
-
-              <h1 className="font-headline text-3xl sm:text-4xl lg:text-[44px] font-bold leading-[1.16] tracking-tight text-on-surface">
-                Lên kế hoạch thông minh,{' '}
-                <span className="text-primary">tận hưởng mọi hành trình</span>
-              </h1>
-
-              <p className="text-sm sm:text-base text-on-surface-muted leading-relaxed max-w-xl">
-                TripMate AI giúp bạn khám phá điểm đến khắp Việt Nam, nhận 3 phương án lịch trình cá nhân hóa bằng AI, quản lý ngân sách, checklist và chia tiền nhóm minh bạch trên một không gian duy nhất.
-              </p>
-
-              {/* Airbnb-inspired Quick Search Pill Bar */}
-              <form
-                onSubmit={handleHeroSearch}
-                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2 rounded-2xl border border-border bg-background/90 shadow-sm focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 transition-all"
-              >
-                <div className="flex items-center gap-2.5 flex-1 px-3 py-1.5">
-                  <span className="material-symbols-outlined text-[20px] text-primary shrink-0" aria-hidden="true">
-                    search
-                  </span>
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={e => setSearchQuery(e.target.value)}
-                    placeholder="Bạn muốn đi đâu? (Đà Lạt, Hội An, Phú Quốc...)"
-                    aria-label="Tìm kiếm điểm đến du lịch"
-                    className="w-full bg-transparent text-sm text-on-surface placeholder:text-on-surface-muted focus:outline-none"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-primary text-on-primary hover:bg-primary-hover font-label text-xs font-semibold transition-colors shrink-0 shadow-xs"
-                >
-                  Khám phá ngay
-                </button>
-              </form>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-label text-on-surface-muted mr-1">Gợi ý nhanh:</span>
-                {QUICK_SEARCH_TAGS.map(tag => (
-                  <Link
-                    key={tag}
-                    href={`/explore?q=${encodeURIComponent(tag)}`}
-                    className="px-2.5 py-1 rounded-full border border-border bg-surface text-[11px] font-label text-on-surface-muted hover:border-primary hover:text-primary transition-colors"
-                  >
-                    {tag}
-                  </Link>
-                ))}
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <h1 className="font-headline text-4xl sm:text-5xl lg:text-[62px] font-extrabold text-white leading-[1.08] tracking-[-0.025em] drop-shadow-sm">
+                Đi xa hơn.
+                <br />
+                Trải nghiệm nhiều hơn.
+              </h1>
+
+              <p className="text-base sm:text-lg text-white/90 max-w-xl leading-relaxed font-normal drop-shadow-xs">
+                Lập lịch trình du lịch cá nhân hóa bằng AI, khám phá những điểm đến tuyệt vời và tận hưởng chuyến đi theo cách của bạn.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3.5 pt-2">
                 <Link
                   href="/app/ai-planner"
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-on-primary hover:bg-primary-hover font-label text-sm font-semibold shadow-sm transition-colors"
+                  className="inline-flex items-center gap-2.5 px-7 py-4 rounded-full bg-[#087F73] text-white hover:bg-[#06665D] font-label text-sm font-semibold shadow-lg transition-all duration-200 hover:-translate-y-0.5"
+                >
+                  <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
+                    auto_awesome
+                  </span>
+                  <span>Lên kế hoạch cùng AI</span>
+                </Link>
+                <Link
+                  href="/explore"
+                  className="inline-flex items-center gap-2 px-7 py-4 rounded-full bg-white/15 backdrop-blur-md border border-white/30 text-white hover:bg-white/25 font-label text-sm font-semibold transition-all duration-200"
+                >
+                  <span>Khám phá Việt Nam</span>
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    arrow_forward
+                  </span>
+                </Link>
+              </div>
+            </div>
+
+            {/* Hero Location Credit & Slide Selector */}
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/30 backdrop-blur-md border border-white/15 text-xs text-white/90">
+                <span className="material-symbols-outlined text-[15px] text-[#E5C992]" aria-hidden="true">
+                  location_on
+                </span>
+                <span className="font-medium">{hero.location}</span>
+                <span className="text-white/50">•</span>
+                <span className="text-white/75">{hero.province}</span>
+              </div>
+
+              <div className="flex items-center gap-2" role="tablist" aria-label="Chọn ảnh phong cảnh Việt Nam">
+                {CINEMATIC_HERO_SLIDES.map((s, idx) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={idx === heroIdx}
+                    aria-label={`Xem ảnh ${s.location}`}
+                    onClick={() => setHeroIdx(idx)}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      idx === heroIdx ? 'w-8 bg-[#E5C992]' : 'w-2 bg-white/45 hover:bg-white/80'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ================================================================
+            2. FLOATING TRAVEL SEARCH BAR (Straddling Hero → Warm White)
+        ================================================================ */}
+        <section className="relative z-20 max-w-[1160px] w-full mx-auto px-5 sm:px-8 -mt-12 sm:-mt-14">
+          <form
+            onSubmit={handlePlanSubmit}
+            className="bg-white rounded-2xl sm:rounded-[22px] shadow-[0_24px_60px_-20px_rgba(16,61,53,0.22)] border border-[#E2E8F0]/90 p-3 sm:p-4"
+            noValidate
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 items-center divide-y sm:divide-y-0 lg:divide-x divide-[#E2E8F0]">
+              {/* Destination with Autocomplete */}
+              <div ref={suggestRef} className="relative lg:col-span-4 px-3 py-2.5">
+                <label htmlFor="hero-dest" className="block text-[11px] font-label font-semibold uppercase tracking-wider text-[#64748B]">
+                  Điểm đến
+                </label>
+                <div className="flex items-center gap-2 mt-1">
+                  <span className="material-symbols-outlined text-[19px] text-[#087F73] shrink-0" aria-hidden="true">
+                    location_on
+                  </span>
+                  <input
+                    id="hero-dest"
+                    type="text"
+                    value={destination}
+                    onFocus={() => setShowSuggestions(true)}
+                    onChange={e => {
+                      setDestination(e.target.value);
+                      setShowSuggestions(true);
+                    }}
+                    placeholder="Đà Lạt, Hội An, Phú Quốc..."
+                    autoComplete="off"
+                    className="w-full border-0 p-0 bg-transparent text-sm font-semibold text-[#142D29] placeholder:font-normal placeholder:text-[#64748B] focus:outline-none focus:ring-0"
+                  />
+                </div>
+
+                {showSuggestions && suggestions.length > 0 && (
+                  <div className="absolute left-0 right-0 top-full mt-3 rounded-2xl bg-white border border-[#E2E8F0] shadow-xl py-2 z-50 tm-fade-in">
+                    <p className="px-4 py-1 text-[10px] font-label uppercase tracking-wider text-[#64748B]">
+                      Gợi ý điểm đến Việt Nam
+                    </p>
+                    {suggestions.map(item => (
+                      <button
+                        key={item.slug}
+                        type="button"
+                        onClick={() => {
+                          setDestination(item.province || item.name);
+                          setShowSuggestions(false);
+                        }}
+                        className="w-full px-4 py-2 text-left flex items-center gap-3 hover:bg-[#DCEDE5]/45 transition-colors"
+                      >
+                        <img
+                          src={item.localPath}
+                          alt={item.name}
+                          className="w-9 h-9 rounded-lg object-cover shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-[#142D29] truncate">{item.name}</p>
+                          <p className="text-[11px] text-[#64748B] truncate">{item.province}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Start Date */}
+              <div className="lg:col-span-2 px-3 py-2.5">
+                <label htmlFor="hero-start" className="block text-[11px] font-label font-semibold uppercase tracking-wider text-[#64748B]">
+                  Ngày đi
+                </label>
+                <div className="flex items-center gap-1.5 mt-1">
+                  <span className="material-symbols-outlined text-[18px] text-[#087F73] shrink-0" aria-hidden="true">
+                    calendar_today
+                  </span>
+                  <input
+                    id="hero-start"
+                    type="date"
+                    value={startDate}
+                    onChange={e => setStartDate(e.target.value)}
+                    className="w-full border-0 p-0 bg-transparent text-xs sm:text-sm font-semibold text-[#142D29] tm-num focus:outline-none focus:ring-0"
+                  />
+                </div>
+              </div>
+
+              {/* End Date */}
+              <div className="lg:col-span-2 px-3 py-2.5">
+                <label htmlFor="hero-end" className="block text-[11px] font-label font-semibold uppercase tracking-wider text-[#64748B]">
+                  Ngày về
+                </label>
+                <div className="flex items-center gap-1.5 mt-1">
+                  <span className="material-symbols-outlined text-[18px] text-[#087F73] shrink-0" aria-hidden="true">
+                    event
+                  </span>
+                  <input
+                    id="hero-end"
+                    type="date"
+                    value={endDate}
+                    min={startDate}
+                    onChange={e => setEndDate(e.target.value)}
+                    className="w-full border-0 p-0 bg-transparent text-xs sm:text-sm font-semibold text-[#142D29] tm-num focus:outline-none focus:ring-0"
+                  />
+                </div>
+              </div>
+
+              {/* Travelers */}
+              <div className="lg:col-span-2 px-3 py-2.5">
+                <label htmlFor="hero-guests" className="block text-[11px] font-label font-semibold uppercase tracking-wider text-[#64748B]">
+                  Số người
+                </label>
+                <div className="flex items-center gap-2 mt-1">
+                  <span className="material-symbols-outlined text-[18px] text-[#087F73] shrink-0" aria-hidden="true">
+                    group
+                  </span>
+                  <select
+                    id="hero-guests"
+                    value={travelers}
+                    onChange={e => setTravelers(Number(e.target.value))}
+                    className="w-full border-0 py-0 pl-0 pr-6 bg-transparent text-sm font-semibold text-[#142D29] tm-num focus:outline-none focus:ring-0 cursor-pointer"
+                  >
+                    {[1, 2, 3, 4, 5, 6, 8, 10, 12].map(n => (
+                      <option key={n} value={n}>
+                        {n} người
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Submit CTA */}
+              <div className="lg:col-span-2 pt-3 sm:pt-2 lg:pt-0 lg:pl-3 flex">
+                <button
+                  type="submit"
+                  className="w-full py-3.5 px-5 rounded-xl bg-[#103D35] hover:bg-[#087F73] text-white font-label text-sm font-semibold transition-all duration-200 inline-flex items-center justify-center gap-2 shadow-sm"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     auto_awesome
                   </span>
-                  <span>Lập lịch trình bằng AI</span>
-                </Link>
-                <Link
-                  href="/map"
-                  className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl border border-border bg-surface text-on-surface hover:border-primary hover:text-primary font-label text-sm font-semibold transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    map
-                  </span>
-                  <span>Mở Bản đồ</span>
-                </Link>
-              </div>
-
-              <div className="flex flex-wrap gap-x-6 gap-y-2 pt-2 text-xs text-on-surface-muted">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[16px] text-primary">check_circle</span>
-                  3 phương án AI cá nhân hóa
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[16px] text-primary">check_circle</span>
-                  Chỉnh sửa thủ công miễn phí
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[16px] text-primary">check_circle</span>
-                  Tối giản công nợ nhóm tự động
-                </span>
+                  <span>Lập kế hoạch</span>
+                </button>
               </div>
             </div>
 
-            <div className="lg:col-span-6 tm-fade-in">
-              <div className="relative rounded-2xl overflow-hidden border border-border shadow-lg bg-secondary/40">
-                <TravelImage
-                  key={currentHero.id}
-                  imageUrl={currentHero.url}
-                  alt={currentHero.alt}
-                  priority
-                  hoverZoom={false}
-                  aspectClass="aspect-[16/11]"
-                >
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-5 text-white flex items-end justify-between gap-3">
-                    <div>
-                      <p className="text-[11px] uppercase tracking-wider text-white/80">Điểm đến Việt Nam</p>
-                      <p className="font-headline text-base sm:text-lg font-semibold">{currentHero.location}</p>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      {HERO_BANNER_IMAGES.map((img, idx) => (
-                        <button
-                          key={img.id}
-                          type="button"
-                          onClick={() => setHeroIdx(idx)}
-                          aria-label={`Xem ảnh ${img.location}`}
-                          className={`h-2 rounded-full transition-all ${
-                            idx === heroIdx ? 'w-6 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                </TravelImage>
-              </div>
-            </div>
-          </div>
+            {searchError && (
+              <p role="alert" className="text-xs text-error px-3 pt-2 font-medium">
+                {searchError}
+              </p>
+            )}
+          </form>
         </section>
 
-        {/* Featured Destinations */}
-        <section className="max-w-[1280px] w-full mx-auto px-gutter-md lg:px-gutter-lg py-14 flex flex-col gap-6">
-          <RevealSection className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-            <div>
-              <span className="text-xs font-label uppercase tracking-wider text-primary">Điểm đến nổi bật</span>
-              <h2 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface mt-1">
-                Khám phá vẻ đẹp khắp ba miền Việt Nam
+        {/* ================================================================
+            3. EDITORIAL FEATURED DESTINATIONS — "KHÁM PHÁ VIỆT NAM"
+        ================================================================ */}
+        <section className="max-w-[1320px] w-full mx-auto px-5 sm:px-8 lg:px-10 py-20 lg:py-24 flex flex-col gap-10">
+          <RevealSection className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <span className="font-label text-xs font-semibold uppercase tracking-[0.18em] text-[#C5A46D]">
+                Khám phá Việt Nam
+              </span>
+              <h2 className="font-headline text-3xl sm:text-4xl lg:text-[42px] font-bold text-[#142D29] leading-[1.15] tracking-[-0.02em] mt-2">
+                Những điểm đến mang đậm bản sắc ba miền
               </h2>
             </div>
-            <Link href="/explore" className="text-sm font-label font-semibold text-primary hover:underline">
-              Xem tất cả địa điểm →
+            <Link
+              href="/explore"
+              className="inline-flex items-center gap-2 font-label text-sm font-semibold text-[#087F73] hover:text-[#103D35] transition-colors group shrink-0"
+            >
+              <span>Xem tất cả 35 điểm đến</span>
+              <span className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-1" aria-hidden="true">
+                arrow_forward
+              </span>
             </Link>
           </RevealSection>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {FEATURED_DESTINATIONS.map((dest, idx) => (
-              <RevealSection key={dest.slug} delayMs={idx * 50}>
-                <article className="group rounded-xl border border-border bg-surface overflow-hidden shadow-sm h-full flex flex-col tm-card-hover">
-                  <Link href={`/explore?q=${encodeURIComponent(dest.name)}`} className="block">
-                    <TravelImage
-                      slug={dest.slug}
-                      province={dest.province}
-                      name={dest.name}
-                      aspectClass="aspect-[16/10]"
-                    >
-                      <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-surface/90 backdrop-blur-sm text-[11px] font-label font-semibold text-primary">
-                        {dest.tag}
+          {/* Asymmetric Editorial Magazine Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-5">
+            {EDITORIAL_DESTINATIONS.map((dest, idx) => (
+              <RevealSection key={dest.slug} delayMs={idx * 60} className={dest.layout}>
+                <Link
+                  href={`/explore/${dest.slug}`}
+                  className="group relative block w-full h-full rounded-[22px] overflow-hidden bg-[#103D35] shadow-[0_12px_32px_-16px_rgba(16,61,53,0.28)]"
+                >
+                  <img
+                    src={dest.image}
+                    alt={`${dest.name} — ${dest.province}`}
+                    loading="lazy"
+                    decoding="async"
+                    className="absolute inset-0 w-full h-full object-cover tm-editorial-img"
+                  />
+                  <div
+                    className="absolute inset-0 bg-gradient-to-t from-[#103D35]/90 via-[#103D35]/25 to-transparent"
+                    aria-hidden="true"
+                  />
+
+                  <div className="relative z-10 h-full p-6 sm:p-7 flex flex-col justify-between">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[11px] font-label font-medium text-white">
+                        {dest.category}
                       </span>
-                    </TravelImage>
-                  </Link>
-                  <div className="p-4 flex flex-col justify-between gap-3 flex-1">
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="font-headline text-lg font-bold text-on-surface">{dest.name}</h3>
-                        <span className="text-xs text-on-surface-muted">{dest.province}</span>
-                      </div>
-                      <p className="text-xs text-on-surface-muted mt-1.5 leading-relaxed">{dest.summary}</p>
+                      <span className="w-9 h-9 rounded-full bg-white/15 backdrop-blur-md text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                          north_east
+                        </span>
+                      </span>
                     </div>
-                    <div className="flex items-center justify-between pt-3 border-t border-border text-xs">
-                      <Link href={`/explore?q=${encodeURIComponent(dest.name)}`} className="font-label text-primary font-semibold hover:underline">
-                        Khám phá địa điểm
-                      </Link>
-                      <Link
-                        href={`/ai-planner?destination=${encodeURIComponent(dest.name)}`}
-                        className="px-2.5 py-1 rounded-md bg-secondary text-primary font-label font-semibold hover:bg-primary hover:text-on-primary transition-colors"
+
+                    <div className="flex flex-col gap-1.5">
+                      <p className="text-xs font-label uppercase tracking-[0.14em] text-[#E5C992]">
+                        {dest.province}
+                      </p>
+                      <h3
+                        className={`font-headline font-bold text-white leading-tight ${
+                          dest.featured ? 'text-2xl sm:text-3xl lg:text-4xl' : 'text-xl sm:text-2xl'
+                        }`}
                       >
-                        Lập lịch AI
-                      </Link>
+                        {dest.name}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-white/80 max-w-md line-clamp-2 mt-0.5">
+                        {dest.tagline}
+                      </p>
                     </div>
                   </div>
-                </article>
+                </Link>
               </RevealSection>
             ))}
           </div>
         </section>
 
-        {/* How It Works */}
-        <section className="bg-surface border-y border-border py-14">
-          <div className="max-w-[1280px] mx-auto px-gutter-md lg:px-gutter-lg flex flex-col gap-8">
-            <RevealSection className="max-w-2xl">
-              <span className="text-xs font-label uppercase tracking-wider text-primary">Quy trình đơn giản</span>
-              <h2 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface mt-1">
-                Từ ý tưởng đến chuyến đi thực tế trong 4 bước
-              </h2>
-            </RevealSection>
+        {/* ================================================================
+            4. AI TRAVEL EXPERIENCE — DEEP FOREST GREEN CONTRAST SECTION
+        ================================================================ */}
+        <section className="w-full bg-[#103D35] text-white py-20 lg:py-28">
+          <div className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-10 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
+            {/* Left: Interactive 3-Step Story */}
+            <div className="lg:col-span-6 flex flex-col gap-8">
+              <div>
+                <span className="font-label text-xs font-semibold uppercase tracking-[0.2em] text-[#C5A46D]">
+                  AI Travel Planner
+                </span>
+                <h2 className="font-headline text-3xl sm:text-4xl lg:text-[42px] font-bold text-white leading-[1.15] tracking-[-0.02em] mt-2.5">
+                  Lịch trình cá nhân hóa, thiết kế riêng cho từng chuyến đi
+                </h2>
+                <p className="text-sm sm:text-base text-white/75 mt-3 leading-relaxed">
+                  Không còn tốn hàng giờ mở hàng chục tab tìm kiếm. TripMate AI lắng nghe sở thích của bạn để đề xuất lịch trình hợp lý về thời gian, cung đường và ngân sách.
+                </p>
+              </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {WORKFLOW_STEPS.map((s, idx) => (
-                <RevealSection key={s.step} delayMs={idx * 60}>
-                  <div className="rounded-xl border border-border bg-background p-5 h-full flex flex-col gap-3 tm-card-hover">
-                    <div className="flex items-center justify-between">
-                      <span className="w-10 h-10 rounded-lg bg-secondary text-primary flex items-center justify-center">
-                        <span className="material-symbols-outlined text-[20px]">{s.icon}</span>
+              <div className="flex flex-col divide-y divide-white/15">
+                {AI_EXPERIENCE_STEPS.map((s, idx) => {
+                  const active = idx === activeAiStep;
+                  return (
+                    <button
+                      key={s.num}
+                      type="button"
+                      onClick={() => setActiveAiStep(idx)}
+                      className={`py-5 text-left flex items-start gap-5 transition-all group ${
+                        active ? 'opacity-100' : 'opacity-60 hover:opacity-90'
+                      }`}
+                    >
+                      <span
+                        className={`font-headline text-lg font-bold tm-num shrink-0 mt-0.5 transition-colors ${
+                          active ? 'text-[#C5A46D]' : 'text-white/50'
+                        }`}
+                      >
+                        {s.num}
                       </span>
-                      <span className="tm-num text-xs font-bold text-primary/70">{s.step}</span>
-                    </div>
-                    <h3 className="font-headline text-base font-bold text-on-surface">{s.title}</h3>
-                    <p className="text-xs text-on-surface-muted leading-relaxed">{s.desc}</p>
+                      <div className="flex flex-col gap-1.5">
+                        <h3 className="font-headline text-lg font-bold text-white group-hover:text-[#E5C992] transition-colors">
+                          {s.title}
+                        </h3>
+                        <p className="text-sm text-white/75 leading-relaxed">{s.desc}</p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="pt-1">
+                <Link
+                  href="/app/ai-planner"
+                  className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-[#C5A46D] text-[#103D35] hover:bg-[#d4b681] font-label text-sm font-bold transition-colors"
+                >
+                  <span>Thử lập lịch trình cùng AI</span>
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    arrow_forward
+                  </span>
+                </Link>
+              </div>
+            </div>
+
+            {/* Right: Editorial Visual Preview */}
+            <div className="lg:col-span-6">
+              <div
+                key={aiStep.num}
+                className="relative rounded-[26px] overflow-hidden shadow-2xl border border-white/10 min-h-[460px] lg:min-h-[540px] flex flex-col justify-end tm-fade-in"
+              >
+                <img
+                  src={aiStep.image}
+                  alt={aiStep.caption}
+                  className="absolute inset-0 w-full h-full object-cover"
+                />
+                <div
+                  className="absolute inset-0 bg-gradient-to-t from-[#103D35]/95 via-[#103D35]/35 to-transparent"
+                  aria-hidden="true"
+                />
+                <div className="relative z-10 p-6 sm:p-8 flex flex-col gap-4">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md w-fit text-xs font-label text-[#E5C992]">
+                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">auto_awesome</span>
+                    <span>{aiStep.previewTag}</span>
                   </div>
-                </RevealSection>
-              ))}
+                  <p className="font-headline text-xl sm:text-2xl font-bold text-white leading-snug">
+                    {aiStep.previewTitle}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {aiStep.previewChips.map(chip => (
+                      <span
+                        key={chip}
+                        className="px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-xs font-medium text-white/95"
+                      >
+                        {chip}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="text-[11px] text-white/60 pt-1">Ảnh thực tế: {aiStep.caption}</p>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Core Capabilities */}
-        <section className="max-w-[1280px] w-full mx-auto px-gutter-md lg:px-gutter-lg py-14 flex flex-col gap-8">
+        {/* ================================================================
+            5. TRIP MANAGEMENT SHOWCASE — ASYMMETRIC BENTO GRID
+        ================================================================ */}
+        <section className="max-w-[1320px] w-full mx-auto px-5 sm:px-8 lg:px-10 py-20 lg:py-24 flex flex-col gap-10">
           <RevealSection className="max-w-2xl">
-            <span className="text-xs font-label uppercase tracking-wider text-primary">Hệ sinh thái đầy đủ</span>
-            <h2 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface mt-1">
-              Mọi công cụ cần thiết trước, trong và sau chuyến đi
+            <span className="font-label text-xs font-semibold uppercase tracking-[0.18em] text-[#C5A46D]">
+              Quản lý chuyến đi trọn vẹn
+            </span>
+            <h2 className="font-headline text-3xl sm:text-4xl lg:text-[42px] font-bold text-[#142D29] leading-[1.15] tracking-[-0.02em] mt-2">
+              Mọi chi tiết hành trình, gọn gàng trong một nơi
             </h2>
           </RevealSection>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {CORE_CAPABILITIES.map((cap, idx) => (
-              <RevealSection key={cap.title} delayMs={idx * 60}>
-                <div className="rounded-xl border border-border bg-surface p-6 shadow-sm h-full flex flex-col justify-between gap-4 tm-card-hover">
-                  <div className="flex items-start gap-4">
-                    <span className="w-11 h-11 rounded-xl bg-secondary text-primary flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined text-[22px]">{cap.icon}</span>
-                    </span>
-                    <div>
-                      <h3 className="font-headline text-lg font-bold text-on-surface">{cap.title}</h3>
-                      <p className="text-xs sm:text-sm text-on-surface-muted mt-1 leading-relaxed">{cap.desc}</p>
-                    </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5">
+            {/* Large Primary Bento Tile: Itinerary + Map */}
+            <RevealSection className="lg:col-span-7">
+              <div className="h-full rounded-[24px] bg-white p-7 sm:p-8 shadow-[0_8px_30px_-14px_rgba(16,61,53,0.1)] flex flex-col justify-between gap-6 tm-card-hover">
+                <div className="flex flex-col gap-2.5 max-w-lg">
+                  <span className="w-11 h-11 rounded-2xl bg-[#DCEDE5] text-[#087F73] flex items-center justify-center">
+                    <span className="material-symbols-outlined text-[22px]" aria-hidden="true">map</span>
+                  </span>
+                  <h3 className="font-headline text-2xl font-bold text-[#142D29] mt-1">
+                    Lịch trình trực quan kết hợp Bản đồ du lịch
+                  </h3>
+                  <p className="text-sm text-[#64748B] leading-relaxed">
+                    Theo dõi từng hoạt động theo khung giờ, xem vị trí điểm đến ngay trên bản đồ song song và tự do điều chỉnh kế hoạch cùng cả nhóm.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                  <div className="rounded-2xl overflow-hidden h-44 relative">
+                    <img
+                      src="/images/destinations/ha-noi/van-mieu-quoc-tu-giam.webp"
+                      alt="Văn Miếu Quốc Tử Giám Hà Nội"
+                      className="w-full h-full object-cover"
+                    />
                   </div>
-                  <Link href={cap.href} className="text-xs font-label font-semibold text-primary hover:underline w-fit">
-                    {cap.cta} →
+                  <div className="rounded-2xl bg-[#F8F7F3] p-4 flex flex-col justify-between gap-2">
+                    <span className="text-[11px] font-label font-semibold uppercase tracking-wider text-[#087F73]">
+                      Ngày 1 • Khám phá
+                    </span>
+                    <div className="flex flex-col gap-2 text-xs text-[#142D29]">
+                      <div className="flex items-center justify-between bg-white rounded-lg px-3 py-2">
+                        <span className="font-semibold">08:30 • Văn Miếu</span>
+                        <span className="text-[#64748B] tm-num">70.000 đ</span>
+                      </div>
+                      <div className="flex items-center justify-between bg-white rounded-lg px-3 py-2">
+                        <span className="font-semibold">12:00 • Ẩm thực phố cổ</span>
+                        <span className="text-[#64748B] tm-num">180.000 đ</span>
+                      </div>
+                    </div>
+                    <Link href="/app/trips" className="text-xs font-label font-semibold text-[#087F73] hover:underline">
+                      Mở không gian chuyến đi →
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </RevealSection>
+
+            {/* Tall Soft Mint Bento Tile: Budget & Group Split */}
+            <RevealSection delayMs={80} className="lg:col-span-5">
+              <div className="h-full rounded-[24px] bg-[#DCEDE5]/75 p-7 sm:p-8 flex flex-col justify-between gap-6 tm-card-hover">
+                <div className="flex flex-col gap-2.5">
+                  <span className="w-11 h-11 rounded-2xl bg-[#103D35] text-white flex items-center justify-center">
+                    <span className="material-symbols-outlined text-[22px]" aria-hidden="true">account_balance_wallet</span>
+                  </span>
+                  <h3 className="font-headline text-2xl font-bold text-[#142D29] mt-1">
+                    Ngân sách & Chia tiền nhóm minh bạch
+                  </h3>
+                  <p className="text-sm text-[#142D29]/75 leading-relaxed">
+                    Ghi nhận chi tiêu thực tế theo danh mục, chia đều hoặc chia theo tỷ lệ riêng và tự động tối giản số lần chuyển khoản công nợ cuối chuyến đi.
+                  </p>
+                </div>
+
+                <div className="rounded-2xl bg-white p-5 flex flex-col gap-3 shadow-xs">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-[#64748B] font-medium">Chia tiền nhanh</span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#DCEDE5] text-[#087F73] font-label font-semibold">
+                      Tự động đối trừ
+                    </span>
+                  </div>
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-xs text-[#64748B]">Gợi ý tất toán tối ưu</span>
+                    <span className="font-headline text-lg font-bold text-[#103D35] tm-num">0đ chênh lệch</span>
+                  </div>
+                  <Link href="/app/split" className="text-xs font-label font-semibold text-[#087F73] hover:underline pt-1">
+                    Xem tính năng Chia tiền nhóm →
+                  </Link>
+                </div>
+              </div>
+            </RevealSection>
+
+            {/* 3 Clean Secondary Bento Tiles */}
+            {[
+              {
+                icon: 'checklist',
+                title: 'Checklist hành lý & việc cần làm',
+                desc: 'Phân công công việc trước ngày khởi hành, đánh dấu tiến độ và nhận gợi ý đồ dùng theo thời tiết điểm đến.',
+                href: '/app/checklist',
+                cta: 'Mở Checklist',
+              },
+              {
+                icon: 'group_add',
+                title: 'Cộng tác cùng bạn bè',
+                desc: 'Mời thành viên tham gia chuyến đi với phân quyền rõ ràng, chia sẻ lịch trình bằng liên kết công khai hoặc riêng tư.',
+                href: '/community',
+                cta: 'Khám phá Cộng đồng',
+              },
+              {
+                icon: 'hotel',
+                title: 'Tìm chỗ ở & Lưu mã đặt phòng',
+                desc: 'So sánh giá thực tế trên Booking.com, Agoda, Traveloka và lưu gọn thông tin lưu trú ngay trong lịch trình.',
+                href: '/stays',
+                cta: 'Tìm chỗ ở ngay',
+              },
+            ].map((item, idx) => (
+              <RevealSection key={item.title} delayMs={120 + idx * 50} className="lg:col-span-4">
+                <div className="h-full rounded-[24px] bg-white p-7 shadow-[0_8px_30px_-14px_rgba(16,61,53,0.08)] flex flex-col justify-between gap-5 tm-card-hover">
+                  <div className="flex flex-col gap-3">
+                    <span className="w-10 h-10 rounded-xl bg-[#F8F7F3] text-[#087F73] flex items-center justify-center">
+                      <span className="material-symbols-outlined text-[21px]" aria-hidden="true">{item.icon}</span>
+                    </span>
+                    <h3 className="font-headline text-lg font-bold text-[#142D29]">{item.title}</h3>
+                    <p className="text-sm text-[#64748B] leading-relaxed">{item.desc}</p>
+                  </div>
+                  <Link href={item.href} className="inline-flex items-center gap-1.5 text-xs font-label font-semibold text-[#087F73] hover:text-[#103D35] transition-colors">
+                    <span>{item.cta}</span>
+                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
                   </Link>
                 </div>
               </RevealSection>
@@ -397,56 +791,91 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Pricing Preview CTA */}
-        <section className="max-w-[1280px] w-full mx-auto px-gutter-md lg:px-gutter-lg pb-14">
-          <RevealSection>
-            <div className="rounded-2xl bg-primary text-on-primary p-8 lg:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-md">
-              <div className="max-w-2xl flex flex-col gap-2">
-                <span className="text-xs font-label uppercase tracking-wider text-white/80">Minh bạch AI Credits</span>
-                <h2 className="font-headline text-2xl sm:text-3xl font-bold">
-                  Chỉ dùng AI Credit khi gọi AI — mọi thao tác chỉnh sửa thủ công đều miễn phí
-                </h2>
-                <p className="text-sm text-white/85">
-                  Xem chi tiết mức tiêu hao Credit cho từng tính năng AI, so sánh các gói Credit thử nghiệm (15 / 40 / 100 Credits) và chính sách hoàn Credit tự động khi AI gặp sự cố.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-3 shrink-0">
+        {/* ================================================================
+            6. MINIMAL EDITORIAL FAQ
+        ================================================================ */}
+        <section className="max-w-[920px] w-full mx-auto px-5 sm:px-8 pb-20 lg:pb-24 flex flex-col gap-8">
+          <div className="text-center">
+            <span className="font-label text-xs font-semibold uppercase tracking-[0.18em] text-[#C5A46D]">
+              Câu hỏi thường gặp
+            </span>
+            <h2 className="font-headline text-2xl sm:text-3xl font-bold text-[#142D29] mt-2">
+              Giải đáp nhanh trước khi bắt đầu
+            </h2>
+          </div>
+
+          <div className="divide-y divide-[#E2E8F0] border-y border-[#E2E8F0]">
+            {HOME_FAQS.map((faq, idx) => {
+              const open = openFaq === idx;
+              return (
+                <div key={faq.q} className="py-5">
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(open ? -1 : idx)}
+                    aria-expanded={open}
+                    className="w-full flex items-center justify-between gap-4 text-left"
+                  >
+                    <span className="font-headline text-base font-bold text-[#142D29]">{faq.q}</span>
+                    <span
+                      className={`material-symbols-outlined text-[20px] text-[#087F73] transition-transform duration-200 shrink-0 ${
+                        open ? 'rotate-45' : ''
+                      }`}
+                      aria-hidden="true"
+                    >
+                      add
+                    </span>
+                  </button>
+                  {open && (
+                    <p className="text-sm text-[#64748B] leading-relaxed pt-3 pr-8 tm-fade-in">
+                      {faq.a}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* ================================================================
+            7. CINEMATIC FINAL CTA BAND
+        ================================================================ */}
+        <section className="max-w-[1320px] w-full mx-auto px-5 sm:px-8 lg:px-10 pb-20">
+          <div className="relative rounded-[28px] overflow-hidden bg-[#103D35] px-6 sm:px-12 lg:px-16 py-16 lg:py-20 text-center flex flex-col items-center gap-6">
+            <img
+              src="/images/auth/register-trangan.webp"
+              alt="Quần thể danh thắng Tràng An – Ninh Bình"
+              loading="lazy"
+              className="absolute inset-0 w-full h-full object-cover opacity-30"
+            />
+            <div
+              className="absolute inset-0 bg-gradient-to-t from-[#103D35]/95 via-[#103D35]/75 to-[#103D35]/80"
+              aria-hidden="true"
+            />
+            <div className="relative z-10 max-w-2xl flex flex-col items-center gap-5">
+              <span className="font-label text-xs font-semibold uppercase tracking-[0.2em] text-[#E5C992]">
+                TripMate AI
+              </span>
+              <h2 className="font-headline text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white leading-[1.12] tracking-[-0.02em] text-balance">
+                Chuyến đi tiếp theo của bạn bắt đầu từ đây.
+              </h2>
+              <p className="text-sm sm:text-base text-white/80 max-w-lg leading-relaxed">
+                Tạo tài khoản để nhận sẵn AI Credits dùng thử, lưu địa điểm yêu thích và lên kế hoạch du lịch trọn vẹn cùng bạn bè.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
                 <Link
-                  href="/pricing"
-                  className="px-5 py-3 rounded-lg bg-white text-primary font-label text-sm font-semibold hover:bg-secondary transition-colors"
+                  href="/app/ai-planner"
+                  className="inline-flex items-center gap-2 px-7 py-4 rounded-full bg-[#C5A46D] text-[#103D35] hover:bg-[#d4b681] font-label text-sm font-bold transition-all shadow-lg"
                 >
-                  Xem Bảng giá & Quyền lợi
+                  <span className="material-symbols-outlined text-[19px]" aria-hidden="true">auto_awesome</span>
+                  <span>Lên kế hoạch cùng AI</span>
                 </Link>
                 <Link
                   href="/register"
-                  className="px-5 py-3 rounded-lg border border-white/40 text-white font-label text-sm font-semibold hover:bg-white/10 transition-colors"
+                  className="inline-flex items-center gap-2 px-7 py-4 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white hover:bg-white/25 font-label text-sm font-semibold transition-all"
                 >
-                  Tạo tài khoản miễn phí
+                  <span>Tạo tài khoản miễn phí</span>
                 </Link>
               </div>
-            </div>
-          </RevealSection>
-        </section>
-
-        {/* FAQ */}
-        <section className="bg-surface border-t border-border py-14">
-          <div className="max-w-[960px] mx-auto px-gutter-md lg:px-gutter-lg flex flex-col gap-6">
-            <RevealSection className="text-center">
-              <span className="text-xs font-label uppercase tracking-wider text-primary">Giải đáp thắc mắc</span>
-              <h2 className="font-headline text-2xl font-bold text-on-surface mt-1">Câu hỏi thường gặp</h2>
-            </RevealSection>
-            <div className="flex flex-col gap-3">
-              {HOME_FAQS.map(item => (
-                <details key={item.q} className="group rounded-xl border border-border bg-background p-4">
-                  <summary className="font-headline text-sm sm:text-base font-semibold text-on-surface cursor-pointer list-none flex items-center justify-between gap-2">
-                    <span>{item.q}</span>
-                    <span className="material-symbols-outlined text-[18px] text-primary transition-transform group-open:rotate-180">
-                      expand_more
-                    </span>
-                  </summary>
-                  <p className="text-xs sm:text-sm text-on-surface-muted mt-2.5 leading-relaxed">{item.a}</p>
-                </details>
-              ))}
             </div>
           </div>
         </section>

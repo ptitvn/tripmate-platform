@@ -1,8 +1,9 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { useParams, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import PublicLayout from '@/components/layouts/PublicLayout';
+import WorkspaceLayout from '@/components/layouts/WorkspaceLayout';
 import AiItineraryMap from '@/components/ai/AiItineraryMap';
 import TravelImage from '@/components/ui/TravelImage';
 import { resolveTravelImage } from '@/lib/travel-images';
@@ -14,14 +15,25 @@ import {
   listFavoriteSlugs,
   removeFavorite,
 } from '@/services/explore.service';
+import { addTripActivity, listWorkspaceTrips } from '@/services/trip-management.service';
 
-export default function DestinationDetailPage() {
+function DestinationDetailInner() {
   const params = useParams();
+  const searchParams = useSearchParams();
+  const fromWorkspace = searchParams.get('from') === 'workspace';
   const { user } = useAuth();
+
   const [detail, setDetail] = useState(null);
   const [isFav, setIsFav] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [banner, setBanner] = useState('');
+
+  // Quick Add to Trip state
+  const [trips, setTrips] = useState([]);
+  const [showAddTrip, setShowAddTrip] = useState(false);
+  const [selectedTripId, setSelectedTripId] = useState('');
+  const [addingTrip, setAddingTrip] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -41,13 +53,20 @@ export default function DestinationDetailPage() {
   }, [params.slug]);
 
   useEffect(() => {
-    if (!user || !detail?.destination?.slug) return;
+    if (!user) return;
     let active = true;
-    listFavoriteSlugs()
-      .then(slugs => {
-        if (active) setIsFav(slugs.includes(detail.destination.slug));
-      })
-      .catch(() => {});
+    Promise.all([
+      listFavoriteSlugs().catch(() => []),
+      listWorkspaceTrips({ filter: 'ALL' }).catch(() => []),
+    ]).then(([slugs, tripList]) => {
+      if (!active) return;
+      if (detail?.destination?.slug) {
+        setIsFav(slugs.includes(detail.destination.slug));
+      }
+      const editable = (Array.isArray(tripList) ? tripList : []).filter(t => t.myRole === 'OWNER' || t.myRole === 'EDITOR');
+      setTrips(editable);
+      if (editable.length > 0) setSelectedTripId(prev => prev || String(editable[0].id));
+    });
     return () => {
       active = false;
     };
@@ -70,154 +89,335 @@ export default function DestinationDetailPage() {
     }
   }
 
-  return (
-    <PublicLayout>
-      <main className="w-full max-w-[1140px] mx-auto px-gutter-md lg:px-gutter-lg py-gutter-xl flex flex-col gap-6">
-        <Link href="/explore" className="text-xs font-label text-primary hover:underline">← Quay lại Khám phá</Link>
+  async function handleAddToTrip() {
+    if (!selectedTripId || !detail?.destination || addingTrip) return;
+    setAddingTrip(true);
+    setError('');
+    setBanner('');
+    const d = detail.destination;
+    try {
+      await addTripActivity(Number(selectedTripId), 1, {
+        title: `Tham quan ${d.name}`,
+        category: d.category || 'Tham quan',
+        placeName: d.name,
+        address: d.address || d.province,
+        description: d.shortDescription || '',
+        startTime: '09:00',
+        endTime: '11:00',
+        estimatedCost: d.estimatedMinCostVnd || 0,
+      });
+      setBanner(`Đã thêm "${d.name}" vào Ngày 1 của chuyến đi đã chọn.`);
+      setShowAddTrip(false);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setAddingTrip(false);
+    }
+  }
 
-        {loading ? (
-          <div className="h-64 rounded-xl border border-border bg-surface animate-pulse" />
-        ) : !detail?.destination ? (
-          <div className="rounded-xl border border-error bg-error-container p-6 text-sm text-on-error-container">
-            {error || 'Không tìm thấy địa điểm yêu cầu.'}
+  const exploreHref = fromWorkspace && user ? '/app/explore' : '/explore';
+  const plannerHref = fromWorkspace && user ? '/app/ai-planner' : '/ai-planner';
+  const staysHref = fromWorkspace && user ? '/app/stays' : '/stays';
+
+  const content = (
+    <main className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 flex flex-col gap-6 tm-tab-panel">
+      <Link
+        href={exploreHref}
+        className="inline-flex items-center gap-1.5 text-xs font-label font-semibold text-[#087F73] hover:text-[#103D35] w-fit"
+      >
+        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+        <span>Quay lại Khám phá</span>
+      </Link>
+
+      {loading ? (
+        <div className="rounded-[24px] border border-[#E2E8F0] bg-white overflow-hidden">
+          <div className="aspect-[21/9] bg-[#DCEDE5]/60 animate-pulse" />
+          <div className="p-8 flex flex-col gap-3">
+            <div className="h-7 w-1/2 rounded bg-[#E2E8F0] animate-pulse" />
+            <div className="h-4 w-full rounded bg-[#E2E8F0]/60 animate-pulse" />
           </div>
-        ) : (
-          <>
-            {error && <div role="alert" className="rounded-lg border border-error bg-error-container p-3 text-xs text-on-error-container">{error}</div>}
-            <section className="rounded-xl border border-border bg-surface overflow-hidden shadow-sm flex flex-col">
-              <TravelImage
-                slug={detail.destination.slug}
-                province={detail.destination.province}
-                name={detail.destination.name}
-                imageUrl={detail.destination.coverImageUrl}
-                aspectClass="aspect-[21/9] max-h-[420px]"
-                priority
-                hoverZoom={false}
-                showAttribution
-              />
-              {(() => {
-                const imgMeta = resolveTravelImage({
-                  slug: detail.destination.slug,
-                  imageUrl: detail.destination.coverImageUrl,
-                });
-                return imgMeta.credit ? (
-                  <div className="px-gutter-lg py-2 bg-background border-b border-border text-[11px] text-on-surface-muted flex flex-wrap items-center justify-between gap-2">
-                    <span>Nguồn ảnh: {imgMeta.credit}</span>
-                    {imgMeta.sourceUrl && (
-                      <a href={imgMeta.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                        Xem bản gốc trên Wikimedia Commons ↗
-                      </a>
-                    )}
+        </div>
+      ) : !detail?.destination ? (
+        <div className="rounded-2xl border border-error bg-error-container p-6 text-sm text-on-error-container">
+          {error || 'Không tìm thấy địa điểm yêu cầu.'}
+        </div>
+      ) : (
+        <>
+          {banner && (
+            <div role="status" className="rounded-xl border border-[#087F73]/30 bg-[#DCEDE5]/60 px-4 py-3 text-xs text-[#103D35] font-medium flex items-center justify-between gap-2">
+              <span>{banner}</span>
+              <button type="button" onClick={() => setBanner('')} className="font-bold">×</button>
+            </div>
+          )}
+          {error && (
+            <div role="alert" className="rounded-xl border border-error bg-error-container px-4 py-3 text-xs text-on-error-container flex items-center justify-between gap-2">
+              <span>{error}</span>
+              <button type="button" onClick={() => setError('')} className="font-bold">×</button>
+            </div>
+          )}
+
+          {/* Editorial Hero & Attribution (UI-503) */}
+          <section className="rounded-[26px] border border-[#E2E8F0] bg-white overflow-hidden shadow-[0_12px_36px_-16px_rgba(16,61,53,0.14)]">
+            <TravelImage
+              slug={detail.destination.slug}
+              province={detail.destination.province}
+              name={detail.destination.name}
+              imageUrl={detail.destination.coverImageUrl}
+              aspectClass="aspect-[21/9] min-h-[240px] max-h-[440px] w-full"
+              priority
+              hoverZoom={false}
+              showAttribution
+            >
+              <div className="absolute inset-0 bg-gradient-to-t from-[#103D35]/85 via-transparent to-black/15" />
+              <div className="absolute bottom-5 left-6 right-6 flex flex-wrap items-end justify-between gap-4 text-white">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2 mb-2">
+                    <span className="px-3 py-1 rounded-full bg-white/95 text-[#103D35] text-xs font-label font-bold">
+                      {detail.destination.province}
+                    </span>
+                    <span className="px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-xs font-label">
+                      {detail.destination.region}
+                    </span>
+                    <span className="px-3 py-1 rounded-full bg-[#087F73] text-white text-xs font-label font-semibold">
+                      {detail.destination.category}
+                    </span>
                   </div>
-                ) : null;
-              })()}
-              <div className="p-gutter-lg flex flex-col gap-4">
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="px-2.5 py-0.5 rounded-full bg-secondary text-on-secondary font-label">{detail.destination.province}</span>
-                <span className="px-2.5 py-0.5 rounded-full bg-background border border-border">{detail.destination.region}</span>
-                <span className="px-2.5 py-0.5 rounded-full bg-primary-container text-primary font-label">{detail.destination.category}</span>
-                <span className="px-2.5 py-0.5 rounded-full bg-background border border-border text-[11px] text-on-surface-muted">
-                  {detail.destination.verificationStatus === 'DATABASE_VERIFIED' ? 'Đã xác minh' : 'Dữ liệu tham khảo • Cần kiểm tra giờ mở cửa'}
-                </span>
-              </div>
-
-              <h1 className="font-headline text-headline-md text-on-surface">{detail.destination.name}</h1>
-              <p className="text-sm text-on-surface leading-relaxed">{detail.destination.description}</p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-background border border-border rounded-lg p-4">
-                <div>
-                  <span className="text-on-surface-muted block">Khu vực / Địa chỉ</span>
-                  <strong className="text-on-surface">{detail.destination.address || detail.destination.province}</strong>
-                </div>
-                <div>
-                  <span className="text-on-surface-muted block">Chi phí tham khảo</span>
-                  <strong className="font-mono text-primary">
-                    {detail.destination.estimatedMaxCostVnd != null
-                      ? `${money(detail.destination.estimatedMinCostVnd)} – ${money(detail.destination.estimatedMaxCostVnd)}`
-                      : 'Chưa có thông tin'}
-                  </strong>
-                </div>
-                <div>
-                  <span className="text-on-surface-muted block">Thời lượng tham quan gợi ý</span>
-                  <strong className="text-on-surface">~{detail.destination.suggestedDurationMinutes} phút</strong>
+                  <h1 className="font-headline text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+                    {detail.destination.name}
+                  </h1>
                 </div>
               </div>
+            </TravelImage>
 
-              {detail.destination.tags?.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 text-xs">
-                  {detail.destination.tags.map(t => (
-                    <span key={t} className="px-2.5 py-1 rounded-full bg-background border border-border text-on-surface-muted">#{t}</span>
-                  ))}
+            {(() => {
+              const imgMeta = resolveTravelImage({
+                slug: detail.destination.slug,
+                imageUrl: detail.destination.coverImageUrl,
+              });
+              return imgMeta.credit ? (
+                <div className="px-6 py-2.5 bg-[#F8F7F3] border-b border-[#E2E8F0] text-[11px] text-[#64748B] flex flex-wrap items-center justify-between gap-2">
+                  <span>Nguồn ảnh & giấy phép: {imgMeta.credit}</span>
+                  {imgMeta.sourceUrl && (
+                    <a
+                      href={imgMeta.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#087F73] font-label font-semibold hover:underline"
+                    >
+                      Xem bản gốc Wikimedia Commons ↗
+                    </a>
+                  )}
                 </div>
-              )}
+              ) : null;
+            })()}
 
-              <p className="text-xs text-on-surface-muted">{detail.dataNotice}</p>
+            <div className="p-6 sm:p-8 flex flex-col gap-6">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div className="lg:col-span-8 flex flex-col gap-4">
+                  <div>
+                    <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#C5A46D]">
+                      Giới thiệu địa điểm
+                    </span>
+                    <p className="text-sm sm:text-base text-[#142D29] leading-relaxed mt-1.5">
+                      {detail.destination.description}
+                    </p>
+                  </div>
 
-              <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
+                  {detail.destination.tags?.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 text-xs">
+                      {detail.destination.tags.map(t => (
+                        <span key={t} className="px-3 py-1 rounded-full bg-[#F8F7F3] border border-[#E2E8F0] text-[#64748B]">
+                          #{t}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="rounded-2xl bg-[#F8F7F3] border border-[#E2E8F0] p-4 text-xs text-[#64748B]">
+                    <strong className="text-[#142D29] block mb-1">Lưu ý thông tin tham quan</strong>
+                    {detail.dataNotice || 'Giờ mở cửa và giá vé có thể thay đổi theo mùa lễ hội. Vui lòng kiểm tra thực tế trước khi khởi hành.'}
+                  </div>
+                </div>
+
+                {/* Right Practical Info Box */}
+                <aside className="lg:col-span-4 rounded-2xl border border-[#E2E8F0] bg-[#F8F7F3] p-5 flex flex-col gap-3.5 text-xs">
+                  <h2 className="font-headline text-sm font-bold text-[#142D29]">Thông tin thực tế</h2>
+                  <div className="flex flex-col gap-2.5">
+                    <div>
+                      <span className="text-[#64748B] block">Khu vực / Địa chỉ</span>
+                      <strong className="text-[#142D29] text-sm">{detail.destination.address || detail.destination.province}</strong>
+                    </div>
+                    <div className="pt-2 border-t border-[#E2E8F0]">
+                      <span className="text-[#64748B] block">Chi phí tham khảo</span>
+                      <strong className="tm-num text-sm font-extrabold text-[#087F73]">
+                        {detail.destination.estimatedMaxCostVnd != null
+                          ? detail.destination.estimatedMaxCostVnd === 0
+                            ? 'Miễn phí (tham khảo)'
+                            : `${money(detail.destination.estimatedMinCostVnd)} – ${money(detail.destination.estimatedMaxCostVnd)}`
+                          : 'Chưa có thông tin chi phí'}
+                      </strong>
+                    </div>
+                    <div className="pt-2 border-t border-[#E2E8F0]">
+                      <span className="text-[#64748B] block">Thời lượng tham quan gợi ý</span>
+                      <strong className="tm-num text-sm text-[#142D29]">~{detail.destination.suggestedDurationMinutes} phút</strong>
+                    </div>
+                    <div className="pt-2 border-t border-[#E2E8F0]">
+                      <span className="text-[#64748B] block">Trạng thái dữ liệu</span>
+                      <strong className="text-[#142D29]">
+                        {detail.destination.verificationStatus === 'DATABASE_VERIFIED'
+                          ? 'Đã xác minh tọa độ'
+                          : 'Dữ liệu tham khảo'}
+                      </strong>
+                    </div>
+                  </div>
+                </aside>
+              </div>
+
+              {/* Action Buttons Bar */}
+              <div className="flex flex-wrap items-center gap-2.5 pt-4 border-t border-[#E2E8F0]">
                 <button
                   type="button"
                   onClick={handleToggleFav}
-                  className={`px-4 py-2 rounded-lg border text-xs font-label font-semibold ${
-                    isFav ? 'border-error bg-error-container text-error' : 'border-border bg-surface text-on-surface'
+                  className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border text-xs font-label font-semibold transition-colors ${
+                    isFav
+                      ? 'border-rose-300 bg-rose-50 text-rose-600'
+                      : 'border-[#E2E8F0] bg-white text-[#142D29] hover:border-rose-300'
                   }`}
                 >
-                  {isFav ? '♥ Đã lưu yêu thích' : '♡ Lưu yêu thích'}
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    {isFav ? 'favorite' : 'favorite_border'}
+                  </span>
+                  <span>{isFav ? 'Đã lưu yêu thích' : 'Lưu yêu thích'}</span>
                 </button>
+
+                {user && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAddTrip(v => !v)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-[#087F73] bg-[#DCEDE5]/50 text-[#103D35] hover:bg-[#DCEDE5] text-xs font-label font-semibold transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">add_circle</span>
+                    <span>Thêm vào chuyến đi</span>
+                  </button>
+                )}
+
                 <Link
-                  href={`/ai-planner?destination=${encodeURIComponent(detail.destination.province)}`}
-                  className="px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-label font-semibold"
+                  href={`${plannerHref}?destination=${encodeURIComponent(detail.destination.province)}`}
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white text-xs font-label font-semibold transition-colors"
                 >
-                  Lập lịch trình AI từ địa điểm này →
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
+                  <span>Lập kế hoạch AI</span>
                 </Link>
+
+                <Link
+                  href={`${staysHref}?destination=${encodeURIComponent(detail.destination.province)}`}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-[#E2E8F0] bg-white hover:border-[#087F73] text-[#142D29] text-xs font-label font-semibold transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">hotel</span>
+                  <span>Tìm chỗ ở gần đây</span>
+                </Link>
+
                 <a
                   href={mapSearchUrl(`${detail.destination.name}, ${detail.destination.province}`)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-4 py-2 rounded-lg border border-border bg-surface text-xs font-label hover:border-primary"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-[#E2E8F0] bg-white hover:border-[#087F73] text-[#142D29] text-xs font-label font-semibold transition-colors"
                 >
-                  Xem trên Google Maps ↗
+                  <span>Chỉ đường Google Maps ↗</span>
                 </a>
-                <Link
-                  href={`/stays?destination=${encodeURIComponent(detail.destination.province)}`}
-                  className="px-4 py-2 rounded-lg border border-border bg-surface text-xs font-label hover:border-primary"
-                >
-                  Tìm chỗ ở khu vực này
-                </Link>
               </div>
+
+              {showAddTrip && user && (
+                <div className="rounded-2xl border border-[#087F73]/30 bg-[#F8F7F3] p-4 flex flex-col sm:flex-row sm:items-center gap-3 tm-tab-panel">
+                  <select
+                    value={selectedTripId}
+                    onChange={e => setSelectedTripId(e.target.value)}
+                    className="flex-1 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs sm:text-sm text-[#142D29]"
+                  >
+                    {trips.length === 0 && <option value="">Bạn chưa có chuyến đi nào — hãy tạo chuyến đi trước</option>}
+                    {trips.map(t => (
+                      <option key={t.id} value={t.id}>{t.title} ({t.destination})</option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={addingTrip || !selectedTripId}
+                    onClick={handleAddToTrip}
+                    className="px-5 py-2 rounded-full bg-[#087F73] hover:bg-[#06665D] text-white text-xs font-label font-semibold disabled:opacity-50"
+                  >
+                    {addingTrip ? 'Đang thêm…' : 'Xác nhận thêm'}
+                  </button>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* Interactive Map */}
+          <AiItineraryMap
+            activity={{
+              title: detail.destination.name,
+              placeName: detail.destination.name,
+              address: detail.destination.address,
+              latitude: detail.destination.latitude,
+              longitude: detail.destination.longitude,
+              verificationStatus: detail.destination.verificationStatus,
+            }}
+            destination={detail.destination.province}
+            heightClass="h-[380px]"
+          />
+
+          {/* Related Destinations */}
+          {detail.relatedDestinations?.length > 0 && (
+            <section className="flex flex-col gap-4">
+              <div>
+                <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#C5A46D]">
+                  Khám phá lân cận
+                </span>
+                <h2 className="font-headline text-xl font-bold text-[#142D29]">
+                  Địa điểm gần đó tại {detail.destination.province}
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                {detail.relatedDestinations.map(rel => (
+                  <Link
+                    key={rel.id}
+                    href={fromWorkspace && user ? `/explore/${rel.slug}?from=workspace` : `/explore/${rel.slug}`}
+                    className="group rounded-[20px] border border-[#E2E8F0] bg-white overflow-hidden shadow-xs hover:border-[#087F73]/60 tm-card-hover flex flex-col"
+                  >
+                    <TravelImage
+                      slug={rel.slug}
+                      province={rel.province || detail.destination.province}
+                      name={rel.name}
+                      imageUrl={rel.imageUrl}
+                      aspectClass="aspect-[16/10]"
+                    />
+                    <div className="p-4 flex flex-col gap-1">
+                      <span className="text-[11px] font-label font-semibold text-[#087F73]">{rel.category}</span>
+                      <h3 className="font-headline text-base font-bold text-[#142D29] group-hover:text-[#087F73] transition-colors">
+                        {rel.name}
+                      </h3>
+                      <p className="text-xs text-[#64748B] line-clamp-2">{rel.shortDescription}</p>
+                    </div>
+                  </Link>
+                ))}
               </div>
             </section>
+          )}
+        </>
+      )}
+    </main>
+  );
 
-            {/* Map Embed / Fallback */}
-            <AiItineraryMap
-              activity={{
-                title: detail.destination.name,
-                placeName: detail.destination.name,
-                address: detail.destination.address,
-                latitude: detail.destination.latitude,
-                longitude: detail.destination.longitude,
-                verificationStatus: detail.destination.verificationStatus,
-              }}
-              destination={detail.destination.province}
-            />
+  if (fromWorkspace && user) {
+    return <WorkspaceLayout title="Chi tiết địa điểm">{content}</WorkspaceLayout>;
+  }
+  return <PublicLayout>{content}</PublicLayout>;
+}
 
-            {/* Related Destinations */}
-            {detail.relatedDestinations?.length > 0 && (
-              <section className="flex flex-col gap-3">
-                <h2 className="font-headline text-title-lg text-on-surface">Địa điểm liên quan tại {detail.destination.province}</h2>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {detail.relatedDestinations.map(rel => (
-                    <Link key={rel.id} href={`/explore/${rel.slug}`} className="rounded-xl border border-border bg-surface p-4 hover:border-primary transition-colors">
-                      <span className="text-[11px] font-label text-primary">{rel.category}</span>
-                      <h3 className="font-title text-base text-on-surface mt-0.5">{rel.name}</h3>
-                      <p className="text-xs text-on-surface-muted mt-1 line-clamp-2">{rel.shortDescription}</p>
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            )}
-          </>
-        )}
-      </main>
-    </PublicLayout>
+export default function DestinationDetailPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-center text-sm text-[#64748B]">Đang tải chi tiết địa điểm…</div>}>
+      <DestinationDetailInner />
+    </Suspense>
   );
 }
