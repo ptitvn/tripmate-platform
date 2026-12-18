@@ -1,15 +1,24 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import WorkspaceLayout from '@/components/layouts/WorkspaceLayout';
+import { useGlobalAiAssistant } from '@/context/GlobalAiAssistantContext';
 import { apiClient } from '@/lib/api-client';
 import { CHECKLIST_CATEGORIES, utilitiesService } from '@/services/utilities.service';
 import { formatVnd } from '@/services/finance.service';
 
-export default function ChecklistAndUtilitiesPage() {
+function ChecklistAndUtilitiesPageInner() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const urlTripId = searchParams.get('tripId');
+  const { registerTripContext, unregisterTripContext } = useGlobalAiAssistant();
+
   const [trips, setTrips] = useState([]);
-  const [selectedTripId, setSelectedTripId] = useState('');
+  const [tripsLoaded, setTripsLoaded] = useState(false);
+  const [manualTripId, setManualTripId] = useState('');
   const [tab, setTab] = useState('checklist');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -51,20 +60,67 @@ export default function ChecklistAndUtilitiesPage() {
         const list = res?.data || [];
         if (!active) return;
         setTrips(list);
-        if (list.length > 0) {
-          setSelectedTripId(String(list[0].id));
-        } else {
+        setTripsLoaded(true);
+        if (list.length === 0) {
           setLoading(false);
         }
       } catch (err) {
         if (!active) return;
         setError(err?.message || 'Vui lòng đăng nhập để quản lý checklist và tiện ích chuyến đi.');
+        setTripsLoaded(true);
         setLoading(false);
       }
     }
     init();
     return () => { active = false; };
   }, []);
+
+  const matchedUrlTrip = urlTripId ? trips.find((t) => String(t.id) === String(urlTripId)) : null;
+  const invalidUrlTrip = Boolean(tripsLoaded && urlTripId && !matchedUrlTrip);
+  const selectedTripId = !tripsLoaded
+    ? ''
+    : urlTripId
+      ? (matchedUrlTrip ? String(matchedUrlTrip.id) : '')
+      : (manualTripId && trips.some((t) => String(t.id) === String(manualTripId))
+          ? String(manualTripId)
+          : (trips.length > 0 ? String(trips[0].id) : ''));
+
+  const effectiveError = invalidUrlTrip
+    ? 'Chuyến đi được chỉ định không tồn tại hoặc bạn không còn quyền truy cập. Vui lòng chọn một chuyến đi khác.'
+    : error;
+  const effectiveLoading = loading && !invalidUrlTrip && (Boolean(selectedTripId) || !tripsLoaded);
+
+  useEffect(() => {
+    if (!selectedTripId) {
+      unregisterTripContext();
+      return;
+    }
+    const activeTrip = trips.find((t) => String(t.id) === String(selectedTripId));
+    if (activeTrip) {
+      registerTripContext({
+        tripId: Number(activeTrip.id),
+        title: activeTrip.title,
+        destination: activeTrip.destination,
+      });
+    }
+    return () => unregisterTripContext();
+  }, [selectedTripId, trips, registerTripContext, unregisterTripContext]);
+
+  function handleSelectTrip(nextTripId) {
+    setError('');
+    setNotice('');
+    setAiSuggestions(null);
+    setLoading(Boolean(nextTripId));
+    setManualTripId(nextTripId);
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextTripId) {
+      params.set('tripId', String(nextTripId));
+    } else {
+      params.delete('tripId');
+    }
+    const qs = params.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }
 
   async function refreshAll(tripId, includeNotes = includeSharedNotes) {
     if (!tripId) return;
@@ -306,13 +362,15 @@ export default function ChecklistAndUtilitiesPage() {
             {trips.length > 0 && (
               <select
                 value={selectedTripId}
-                onChange={(e) => {
-                  setAiSuggestions(null);
-                  setSelectedTripId(e.target.value);
-                }}
+                onChange={(e) => handleSelectTrip(e.target.value)}
                 className="rounded-full border border-white/25 bg-white/15 backdrop-blur-md px-4 py-2 text-xs sm:text-sm text-white font-medium"
                 aria-label="Chọn chuyến đi"
               >
+                {!selectedTripId && (
+                  <option value="" className="text-[#142D29]">
+                    Chọn chuyến đi…
+                  </option>
+                )}
                 {trips.map((t) => (
                   <option key={t.id} value={t.id} className="text-[#142D29]">
                     {t.title} ({t.destination})
@@ -326,9 +384,9 @@ export default function ChecklistAndUtilitiesPage() {
           </div>
         </div>
 
-        {error && (
+        {effectiveError && (
           <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 print:hidden">
-            {error}
+            {effectiveError}
           </div>
         )}
         {notice && (
@@ -337,7 +395,7 @@ export default function ChecklistAndUtilitiesPage() {
           </div>
         )}
 
-        {!loading && trips.length === 0 && (
+        {!effectiveLoading && trips.length === 0 && (
           <div className="rounded-2xl border border-border bg-surface p-8 text-center space-y-3">
             <h2 className="text-lg font-semibold text-on-surface">Chưa có chuyến đi nào</h2>
             <Link href="/app/trips" className="inline-block rounded-full bg-[#103D35] px-5 py-2 text-xs font-label font-semibold text-white">
@@ -346,7 +404,7 @@ export default function ChecklistAndUtilitiesPage() {
           </div>
         )}
 
-        {!loading && selectedTripId && (
+        {!effectiveLoading && !invalidUrlTrip && selectedTripId && (
           <>
             {/* Tabs */}
             <div className="flex flex-wrap gap-2 print:hidden">
@@ -753,5 +811,13 @@ export default function ChecklistAndUtilitiesPage() {
         )}
       </div>
     </WorkspaceLayout>
+  );
+}
+
+export default function ChecklistAndUtilitiesPage() {
+  return (
+    <Suspense fallback={<WorkspaceLayout><div className="p-8 text-center text-sm text-[#64748B]">Đang tải checklist chuyến đi…</div></WorkspaceLayout>}>
+      <ChecklistAndUtilitiesPageInner />
+    </Suspense>
   );
 }

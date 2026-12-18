@@ -20,7 +20,9 @@ import { addTripActivity, listWorkspaceTrips } from '@/services/trip-management.
 function DestinationDetailInner() {
   const params = useParams();
   const searchParams = useSearchParams();
-  const fromWorkspace = searchParams.get('from') === 'workspace';
+  const fromParam = searchParams.get('from') || '';
+  const sourceParam = searchParams.get('source') || (['dashboard', 'favorites', 'map', 'explore'].includes(fromParam) ? fromParam : 'explore');
+  const fromWorkspace = ['workspace', 'dashboard', 'favorites', 'map', 'explore'].includes(fromParam);
   const { user } = useAuth();
 
   const [detail, setDetail] = useState(null);
@@ -115,18 +117,27 @@ function DestinationDetailInner() {
     }
   }
 
-  const exploreHref = fromWorkspace && user ? '/app/explore' : '/explore';
-  const plannerHref = fromWorkspace && user ? '/app/ai-planner' : '/ai-planner';
-  const staysHref = fromWorkspace && user ? '/app/stays' : '/stays';
+  const inAuthWorkspace = Boolean(fromWorkspace && user);
+  const backMeta = !inAuthWorkspace
+    ? { href: '/explore', label: 'Quay lại Khám phá' }
+    : sourceParam === 'dashboard'
+      ? { href: '/app/dashboard', label: 'Quay lại Tổng quan' }
+      : sourceParam === 'favorites'
+        ? { href: '/app/favorites', label: 'Quay lại Địa điểm yêu thích' }
+        : sourceParam === 'map'
+          ? { href: '/app/map', label: 'Quay lại Bản đồ' }
+          : { href: '/app/explore', label: 'Quay lại Khám phá' };
+  const plannerHref = inAuthWorkspace ? '/app/ai-planner' : '/ai-planner';
+  const staysHref = inAuthWorkspace ? '/app/stays' : '/stays';
 
   const content = (
     <main className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 flex flex-col gap-6 tm-tab-panel">
       <Link
-        href={exploreHref}
+        href={backMeta.href}
         className="inline-flex items-center gap-1.5 text-xs font-label font-semibold text-[#087F73] hover:text-[#103D35] w-fit"
       >
         <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
-        <span>Quay lại Khám phá</span>
+        <span>{backMeta.label}</span>
       </Link>
 
       {loading ? (
@@ -381,7 +392,7 @@ function DestinationDetailInner() {
                 {detail.relatedDestinations.map(rel => (
                   <Link
                     key={rel.id}
-                    href={fromWorkspace && user ? `/explore/${rel.slug}?from=workspace` : `/explore/${rel.slug}`}
+                    href={inAuthWorkspace ? `/explore/${rel.slug}?from=workspace&source=${encodeURIComponent(sourceParam)}` : `/explore/${rel.slug}`}
                     className="group rounded-[20px] border border-[#E2E8F0] bg-white overflow-hidden shadow-xs hover:border-[#087F73]/60 tm-card-hover flex flex-col"
                   >
                     <TravelImage

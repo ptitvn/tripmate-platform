@@ -262,4 +262,33 @@ class Phase12AiAgentActionTest {
         assertNull(forbidden.actionProposal());
         assertTrue(forbidden.reply().contains("không thực hiện"));
     }
+
+    @Test
+    void checklistActionReturnsTripSpecificLinkAndOnlyMutatesTargetTripWithSingleUndo() {
+        UserDto owner = register("twotrips");
+        Trip hue = createTrip(owner.id(), "Huế 3N2Đ", "Huế");
+        Trip daLat = createTrip(owner.id(), "Đà Lạt 3N2Đ", "Đà Lạt");
+
+        GlobalChatTurnResponseDto turn = assistantService.sendMessage(owner.id(), new SendGlobalMessageRequest(
+            null, "TRIP", String.valueOf(hue.getId()), "/app/trips/" + hue.getId(), 1,
+            "Thêm áo mưa vào checklist", UUID.randomUUID().toString()
+        ));
+        assertNotNull(turn.actionProposal());
+        assertEquals(hue.getId(), turn.actionProposal().tripId());
+        assertTrue(turn.navActions().stream().anyMatch(a -> ("/app/checklist?tripId=" + hue.getId()).equals(a.href())));
+
+        ExecuteActionResponseDto exec = actionService.confirmProposal(
+            owner.id(), turn.actionProposal().proposalId(), new ConfirmActionRequest(UUID.randomUUID().toString(), null)
+        );
+        assertEquals("/app/checklist?tripId=" + hue.getId(), exec.viewHref());
+        assertEquals(1, tripUtilitiesService.getChecklist(owner.id(), hue.getId(), null, null, null, null).items().size());
+        assertEquals(0, tripUtilitiesService.getChecklist(owner.id(), daLat.getId(), null, null, null, null).items().size());
+
+        UndoActionResponseDto firstUndo = actionService.undoProposal(owner.id(), turn.actionProposal().proposalId());
+        assertEquals(1, firstUndo.itemsRemoved());
+        assertEquals(0, tripUtilitiesService.getChecklist(owner.id(), hue.getId(), null, null, null, null).items().size());
+
+        UndoActionResponseDto secondUndo = actionService.undoProposal(owner.id(), turn.actionProposal().proposalId());
+        assertEquals(0, secondUndo.itemsRemoved());
+    }
 }

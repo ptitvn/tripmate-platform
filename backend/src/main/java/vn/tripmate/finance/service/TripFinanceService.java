@@ -42,6 +42,7 @@ public class TripFinanceService {
     private final AiItineraryRepository aiItineraryRepo;
     private final ExpenseSplitEngine splitEngine;
     private final DebtSimplificationEngine debtEngine;
+    private final TripBudgetInitializer budgetInitializer;
 
     public TripFinanceService(
         TripAuthorizationService auth,
@@ -56,7 +57,8 @@ public class TripFinanceService {
         StayRepository stayRepo,
         AiItineraryRepository aiItineraryRepo,
         ExpenseSplitEngine splitEngine,
-        DebtSimplificationEngine debtEngine
+        DebtSimplificationEngine debtEngine,
+        TripBudgetInitializer budgetInitializer
     ) {
         this.auth = auth;
         this.budgetRepo = budgetRepo;
@@ -71,6 +73,7 @@ public class TripFinanceService {
         this.aiItineraryRepo = aiItineraryRepo;
         this.splitEngine = splitEngine;
         this.debtEngine = debtEngine;
+        this.budgetInitializer = budgetInitializer;
     }
 
     // ==================== T063: BUDGET MANAGEMENT ====================
@@ -698,7 +701,16 @@ public class TripFinanceService {
                     .map(AiItinerary::getEstimatedTotalCostVnd).orElse(0L);
             }
             long initialTotal = trip.getBudgetVnd() > 0 ? trip.getBudgetVnd() : aiBaseline;
-            return budgetRepo.save(new TripBudget(trip.getId(), initialTotal, aiBaseline, 0L, SUPPORTED_CURRENCY));
+            try {
+                return budgetInitializer.createInNewTx(trip.getId(), initialTotal, aiBaseline);
+            } catch (org.springframework.dao.DataIntegrityViolationException ignored) {
+                return budgetRepo.findByTripId(trip.getId())
+                    .orElseThrow(() -> new BusinessException(
+                        HttpStatus.CONFLICT,
+                        "BUDGET_INIT_FAILED",
+                        "Không thể khởi tạo ngân sách chuyến đi. Vui lòng thử lại."
+                    ));
+            }
         });
     }
 

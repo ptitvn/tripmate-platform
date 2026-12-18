@@ -1,6 +1,7 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import TravelImage from '@/components/ui/TravelImage';
 import { useAuth } from '@/context/AuthContext';
 import { errorText, money } from '@/lib/api';
@@ -21,15 +22,26 @@ const BUDGET_PRESETS = [
   ['1000000', 'Dưới 1.000.000 ₫'],
 ];
 
-export default function ExploreContent({ inWorkspace = false } = {}) {
+function ExploreContentInner({ inWorkspace = false } = {}) {
   const { user } = useAuth();
-  const [query, setQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [category, setCategory] = useState('ALL');
-  const [province, setProvince] = useState('ALL');
-  const [region, setRegion] = useState('ALL');
-  const [maxBudget, setMaxBudget] = useState('');
-  const [sort, setSort] = useState('name');
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const urlQ = searchParams.get('q') || '';
+  const urlCategory = searchParams.get('category') || 'ALL';
+  const urlProvince = searchParams.get('province') || 'ALL';
+  const urlRegion = searchParams.get('region') || 'ALL';
+  const urlMaxBudget = searchParams.get('maxBudget') || '';
+  const urlSort = searchParams.get('sort') || 'name';
+
+  const [query, setQuery] = useState(urlQ);
+  const [debouncedQuery, setDebouncedQuery] = useState(urlQ);
+  const [category, setCategory] = useState(urlCategory);
+  const [province, setProvince] = useState(urlProvince);
+  const [region, setRegion] = useState(urlRegion);
+  const [maxBudget, setMaxBudget] = useState(urlMaxBudget);
+  const [sort, setSort] = useState(urlSort);
   const [page, setPage] = useState(0);
   const [viewMode, setViewMode] = useState('grid');
 
@@ -40,13 +52,60 @@ export default function ExploreContent({ inWorkspace = false } = {}) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const urlSig = `${urlQ}|${urlCategory}|${urlProvince}|${urlRegion}|${urlMaxBudget}|${urlSort}`;
+  const [prevUrlSig, setPrevUrlSig] = useState(urlSig);
+  if (prevUrlSig !== urlSig) {
+    setPrevUrlSig(urlSig);
+    setQuery(urlQ);
+    setDebouncedQuery(urlQ);
+    setCategory(urlCategory);
+    setProvince(urlProvince);
+    setRegion(urlRegion);
+    setMaxBudget(urlMaxBudget);
+    setSort(urlSort);
+    setPage(0);
+  }
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('tripmate:explore-query-changed', { detail: { q: urlQ } }));
+    }
+  }, [urlQ]);
+
   useEffect(() => {
     const t = setTimeout(() => {
       setDebouncedQuery(query);
       setPage(0);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('tripmate:explore-query-changed', { detail: { q: query } }));
+      }
     }, 300);
     return () => clearTimeout(t);
   }, [query]);
+
+  // Keep URL query params synced with active filters so reload & Back preserve search state
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (debouncedQuery.trim()) params.set('q', debouncedQuery.trim());
+    if (category && category !== 'ALL') params.set('category', category);
+    if (province && province !== 'ALL') params.set('province', province);
+    if (region && region !== 'ALL') params.set('region', region);
+    if (maxBudget !== '') params.set('maxBudget', maxBudget);
+    if (sort && sort !== 'name') params.set('sort', sort);
+
+    const nextQs = params.toString();
+    const curParams = new URLSearchParams();
+    if (urlQ.trim()) curParams.set('q', urlQ.trim());
+    if (urlCategory && urlCategory !== 'ALL') curParams.set('category', urlCategory);
+    if (urlProvince && urlProvince !== 'ALL') curParams.set('province', urlProvince);
+    if (urlRegion && urlRegion !== 'ALL') curParams.set('region', urlRegion);
+    if (urlMaxBudget !== '') curParams.set('maxBudget', urlMaxBudget);
+    if (urlSort && urlSort !== 'name') curParams.set('sort', urlSort);
+
+    if (nextQs !== curParams.toString()) {
+      router.replace(nextQs ? `${pathname}?${nextQs}` : pathname, { scroll: false });
+    }
+  }, [debouncedQuery, category, province, region, maxBudget, sort, urlQ, urlCategory, urlProvince, urlRegion, urlMaxBudget, urlSort, pathname, router]);
 
   useEffect(() => {
     let active = true;
@@ -110,7 +169,8 @@ export default function ExploreContent({ inWorkspace = false } = {}) {
   }
 
   const hasFilters = Boolean(query.trim() || category !== 'ALL' || province !== 'ALL' || region !== 'ALL' || maxBudget !== '');
-  const mapHref = inWorkspace ? '/app/map' : '/map';
+  const mapBase = inWorkspace ? '/app/map' : '/map';
+  const mapHref = query.trim() ? `${mapBase}?q=${encodeURIComponent(query.trim())}` : mapBase;
   const plannerBase = inWorkspace ? '/app/ai-planner' : '/ai-planner';
 
   function clearFilters() {
@@ -485,5 +545,13 @@ export default function ExploreContent({ inWorkspace = false } = {}) {
         </div>
       )}
     </main>
+  );
+}
+
+export default function ExploreContent(props) {
+  return (
+    <Suspense fallback={<div className="p-8 text-center text-sm text-[#64748B]">Đang tải danh sách địa điểm…</div>}>
+      <ExploreContentInner {...props} />
+    </Suspense>
   );
 }

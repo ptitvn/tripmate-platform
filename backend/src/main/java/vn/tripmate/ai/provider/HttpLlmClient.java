@@ -23,7 +23,8 @@ import java.util.Map;
 @Component
 public class HttpLlmClient implements LlmClient {
     private static final Logger log = LoggerFactory.getLogger(HttpLlmClient.class);
-    private static final int MAX_ATTEMPTS = 2; // 1 initial attempt + at most 1 bounded retry on transient 5xx/timeout
+    private static final int MAX_ATTEMPTS = 3; // 1 initial + 1 backoff retry + 1 fallback-model attempt on 503
+    private static final String FALLBACK_FREE_GEMINI_MODEL = "gemini-3-flash-preview";
 
     private final AiProperties props;
     private final AiCostGuardService costGuard;
@@ -59,6 +60,7 @@ public class HttpLlmClient implements LlmClient {
             || (url != null && (url.contains("generativelanguage.googleapis.com") || url.contains("aiplatform.googleapis.com") || url.contains(":generateContent")));
 
         // Ưu tiên Gemini Developer API Free Tier; không tự động chuyển sang dịch vụ trả phí
+        boolean usingDefaultGeminiDevUrl = (url == null || url.isBlank()) && !isVertexProvider;
         if (url == null || url.isBlank()) {
             if (isVertexProvider) {
                 url = "https://aiplatform.googleapis.com/v1/publishers/google/models/" + model + ":generateContent";
@@ -68,27 +70,29 @@ public class HttpLlmClient implements LlmClient {
             }
         }
 
-        URI endpoint;
+        URI primaryEndpoint;
         try {
-            endpoint = URI.create(url.strip());
+            primaryEndpoint = URI.create(url.strip());
         } catch (IllegalArgumentException e) {
             throw new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR, "AI_CONFIG_INVALID", "Cấu hình AI endpoint không hợp lệ.");
         }
-        if (!"https".equalsIgnoreCase(endpoint.getScheme())) {
+        if (!"https".equalsIgnoreCase(primaryEndpoint.getScheme())) {
             throw new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR, "AI_CONFIG_INVALID", "AI endpoint bắt buộc sử dụng HTTPS.");
         }
 
-        String payload = buildPayload(nativeGemini, model, systemInstruction, userPrompt, props.getMaxOutputTokens());
         HttpClient client = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
             .build();
 
         long startMs = System.currentTimeMillis();
+        String activeModel = model;
+        URI activeEndpoint = primaryEndpoint;
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             // Đếm mọi lượt gọi thực tế (kể cả retry) vào hạn mức 450/ngày và 12/phút
             costGuard.acquireUpstreamAttemptOrThrow();
+            String payload = buildPayload(nativeGemini, activeModel, systemInstruction, userPrompt, props.getMaxOutputTokens());
             try {
-                HttpRequest.Builder reqBuilder = HttpRequest.newBuilder(endpoint)
+                HttpRequest.Builder reqBuilder = HttpRequest.newBuilder(activeEndpoint)
                     .timeout(Duration.ofSeconds(props.getTimeoutSeconds()))
                     .header("Content-Type", "application/json");
                 if (nativeGemini) {
@@ -117,21 +121,39 @@ public class HttpLlmClient implements LlmClient {
                 }
 
                 if (status >= 500 && status <= 504 && attempt < MAX_ATTEMPTS) {
-                    log.warn("LLM provider returned transient HTTP {}, retrying once (provider={}, model={})", status, provider, model);
+                    long backoffMs = attempt == 1 ? 1200L : 1800L;
+                    if (status == 503 && attempt == MAX_ATTEMPTS - 1 && usingDefaultGeminiDevUrl
+                        && !FALLBACK_FREE_GEMINI_MODEL.equalsIgnoreCase(activeModel)) {
+                        log.warn("LLM provider returned HTTP 503 twice on model={}, switching to fallback free model={} after {}ms",
+                            activeModel, FALLBACK_FREE_GEMINI_MODEL, backoffMs);
+                        activeModel = FALLBACK_FREE_GEMINI_MODEL;
+                        activeEndpoint = URI.create("https://generativelanguage.googleapis.com/v1beta/models/" + activeModel + ":generateContent");
+                    } else {
+                        log.warn("LLM provider returned transient HTTP {}, retrying attempt {}/{} after {}ms (provider={}, model={})",
+                            status, attempt + 1, MAX_ATTEMPTS, backoffMs, provider, activeModel);
+                    }
+                    Thread.sleep(backoffMs);
                     continue;
                 }
 
                 if (status < 200 || status >= 300) {
                     String bodySnippet = res.body() != null ? res.body() : "";
                     boolean serviceDisabled = status == 403 && bodySnippet.contains("SERVICE_DISABLED");
-                    log.warn("LLM provider HTTP error {} (provider={}, model={}, serviceDisabled={})", status, provider, model, serviceDisabled);
-                    String userMsg = serviceDisabled
-                        ? "Dịch vụ AI trả về HTTP 403 (SERVICE_DISABLED): Google Cloud Project chưa bật Vertex AI API (aiplatform.googleapis.com) hoặc cần dùng Google AI Studio API Key (AIza...)."
-                        : "Dịch vụ AI trả về lỗi HTTP " + status + ". Vui lòng kiểm tra cấu hình AI_API_KEY và thử lại sau.";
+                    log.warn("LLM provider HTTP error {} (provider={}, model={}, serviceDisabled={})", status, provider, activeModel, serviceDisabled);
+                    String userMsg;
+                    if (serviceDisabled) {
+                        userMsg = "Dịch vụ AI trả về HTTP 403 (SERVICE_DISABLED): Google Cloud Project chưa bật Vertex AI API (aiplatform.googleapis.com) hoặc cần dùng Google AI Studio API Key (AIza...).";
+                    } else if (status == 502 || status == 503 || status == 504) {
+                        userMsg = "Máy chủ Gemini AI đang quá tải tạm thời (HTTP " + status + "). Hệ thống đã tự động thử lại nhưng chưa nhận được phản hồi — vui lòng bấm Thử lại sau vài giây (AI Credit của bạn chưa bị trừ).";
+                    } else if (status == 401 || status == 403) {
+                        userMsg = "Khóa xác thực AI (AI_API_KEY) không hợp lệ hoặc chưa có quyền truy cập model " + activeModel + " (HTTP " + status + ").";
+                    } else {
+                        userMsg = "Dịch vụ AI trả về lỗi HTTP " + status + ". Vui lòng thử lại sau.";
+                    }
                     throw new BusinessException(HttpStatus.BAD_GATEWAY, "AI_PROVIDER_ERROR", userMsg);
                 }
 
-                return parseProviderResponse(res.body(), nativeGemini, provider, model, latencyMs);
+                return parseProviderResponse(res.body(), nativeGemini, provider, activeModel, latencyMs);
             } catch (BusinessException ex) {
                 throw ex;
             } catch (HttpTimeoutException ex) {

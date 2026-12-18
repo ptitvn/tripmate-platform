@@ -622,7 +622,7 @@ function DashboardContent() {
                     Lập lịch AI
                   </Link>
                   <Link
-                    href={`/explore/${dest.slug}`}
+                    href={`/explore/${dest.slug}?from=workspace&source=dashboard`}
                     className="px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-white hover:bg-white/25 font-label text-[11px] font-medium transition-colors"
                   >
                     Chi tiết

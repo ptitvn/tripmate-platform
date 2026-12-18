@@ -12,6 +12,7 @@ import vn.tripmate.settlement.SettlementCalculator;
 import vn.tripmate.settlement.SettlementSummaryDto;
 import vn.tripmate.stay.Stay;
 import vn.tripmate.stay.StayRepository;
+import vn.tripmate.finance.service.TripBudgetInitializer;
 import vn.tripmate.stay.StayRequest;
 
 import java.time.LocalDate;
@@ -30,6 +31,7 @@ public class TripService {
     private final ExpenseRepository expenses;
     private final ChecklistRepository checklist;
     private final StayRepository stays;
+    private final TripBudgetInitializer budgetInitializer;
 
     public TripService(
         TripRepository trips,
@@ -37,7 +39,8 @@ public class TripService {
         ActivityRepository activities,
         ExpenseRepository expenses,
         ChecklistRepository checklist,
-        StayRepository stays
+        StayRepository stays,
+        TripBudgetInitializer budgetInitializer
     ) {
         this.trips = trips;
         this.members = members;
@@ -45,6 +48,7 @@ public class TripService {
         this.expenses = expenses;
         this.checklist = checklist;
         this.stays = stays;
+        this.budgetInitializer = budgetInitializer;
     }
 
     public static void validateDates(TripRequest r) {
@@ -114,6 +118,7 @@ public class TripService {
         validateDates(r);
         Trip saved = trips.save(new Trip(owner, r));
         members.save(new TripMember(saved.getId(), "Bạn"));
+        budgetInitializer.initializeInCurrentTx(saved.getId(), saved.getBudgetVnd(), 0L);
         return TripDto.from(saved, 0L, 1, 0, 0, 0);
     }
 
@@ -122,6 +127,7 @@ public class TripService {
         LocalDate start = LocalDate.now();
         LocalDate end = start.plusDays(2);
         Trip saved = trips.save(new Trip(owner, new TripRequest("Đà Nẵng cùng bạn bè", "Đà Nẵng", start, end, 9_000_000L)));
+        budgetInitializer.initializeInCurrentTx(saved.getId(), saved.getBudgetVnd(), 0L);
         TripMember m1 = members.save(new TripMember(saved.getId(), "Bạn"));
         TripMember m2 = members.save(new TripMember(saved.getId(), "Minh"));
         TripMember m3 = members.save(new TripMember(saved.getId(), "Linh"));
@@ -394,6 +400,7 @@ public class TripService {
         if (rawMembers.size() > 50) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Số lượng thành viên vượt giới hạn 50.");
 
         Trip saved = trips.save(new Trip(owner, req));
+        budgetInitializer.initializeInCurrentTx(saved.getId(), saved.getBudgetVnd(), 0L);
         Map<String, Long> memberIdMap = new HashMap<>();
         if (rawMembers.isEmpty()) {
             TripMember def = members.save(new TripMember(saved.getId(), "Bạn"));

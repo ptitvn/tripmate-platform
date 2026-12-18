@@ -20,6 +20,7 @@ import vn.tripmate.ai.validation.ItineraryValidationService;
 import vn.tripmate.exception.BusinessException;
 import vn.tripmate.itinerary.ActivityRepository;
 import vn.tripmate.itinerary.TripActivity;
+import vn.tripmate.finance.service.TripBudgetInitializer;
 import vn.tripmate.member.MemberRepository;
 import vn.tripmate.member.TripMember;
 import vn.tripmate.trip.Trip;
@@ -54,6 +55,7 @@ public class TripManagementService {
     private final LlmClient llmClient;
     private final ItineraryValidationService itineraryValidator;
     private final ObjectMapper objectMapper;
+    private final TripBudgetInitializer budgetInitializer;
 
     public TripManagementService(
         TripRepository tripRepo,
@@ -70,7 +72,8 @@ public class TripManagementService {
         PromptBuilder promptBuilder,
         LlmClient llmClient,
         ItineraryValidationService itineraryValidator,
-        ObjectMapper objectMapper
+        ObjectMapper objectMapper,
+        TripBudgetInitializer budgetInitializer
     ) {
         this.tripRepo = tripRepo;
         this.dayRepo = dayRepo;
@@ -87,6 +90,7 @@ public class TripManagementService {
         this.llmClient = llmClient;
         this.itineraryValidator = itineraryValidator;
         this.objectMapper = objectMapper;
+        this.budgetInitializer = budgetInitializer;
     }
 
     // ==================== AI-T033: CONVERT AI ITINERARY TO ACTIVE TRIP (0 Credit) ====================
@@ -180,6 +184,9 @@ public class TripManagementService {
         if (legacyMemberRepo.countByTripId(savedTrip.getId()) == 0) {
             legacyMemberRepo.save(new TripMember(savedTrip.getId(), "Bạn"));
         }
+        long aiBaseline = ai.getEstimatedTotalCostVnd();
+        long initialTotal = savedTrip.getBudgetVnd() > 0 ? savedTrip.getBudgetVnd() : aiBaseline;
+        budgetInitializer.initializeInCurrentTx(savedTrip.getId(), initialTotal, aiBaseline);
 
         int copiedActs = copyAiDaysAndActivities(savedTrip, payload.days(), true);
 
@@ -235,7 +242,7 @@ public class TripManagementService {
 
     // ==================== AI-T035: REAL USER DASHBOARD ====================
 
-    @Transactional(readOnly = true)
+    @Transactional
     public DashboardSummaryDto getDashboardSummary(Long userId) {
         List<TripWorkspaceSummaryDto> all = listWorkspaceTrips(userId, "ALL", null);
         LocalDate today = LocalDate.now();

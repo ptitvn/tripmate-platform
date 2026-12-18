@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { getWorkspaceBreadcrumb } from '@/config/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { useGlobalAiAssistant } from '@/context/GlobalAiAssistantContext';
 import { useWorkspaceShell } from '@/components/layouts/WorkspaceLayout';
 import UserAvatar from '@/components/auth/UserAvatar';
 import { utilitiesService } from '@/services/utilities.service';
@@ -14,6 +15,7 @@ export default function WorkspaceTopbar({ title }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logoutUser } = useAuth();
+  const { openGeneralChat, chatAvailable, isHiddenRoute } = useGlobalAiAssistant();
   const { collapsed, toggleCollapsed } = useWorkspaceShell();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -100,6 +102,25 @@ export default function WorkspaceTopbar({ title }) {
     }
   }
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const syncFromUrl = () => {
+      const q = new URLSearchParams(window.location.search).get('q') || '';
+      setQuery(q);
+    };
+    syncFromUrl();
+    const onExploreQuery = e => {
+      const nextQ = e?.detail?.q;
+      if (typeof nextQ === 'string') setQuery(nextQ);
+    };
+    window.addEventListener('tripmate:explore-query-changed', onExploreQuery);
+    window.addEventListener('popstate', syncFromUrl);
+    return () => {
+      window.removeEventListener('tripmate:explore-query-changed', onExploreQuery);
+      window.removeEventListener('popstate', syncFromUrl);
+    };
+  }, [pathname]);
+
   function handleSearch(e) {
     e.preventDefault();
     const q = query.trim();
@@ -157,6 +178,20 @@ export default function WorkspaceTopbar({ title }) {
             />
           </form>
 
+          {/* Admin Portal Shortcut (only for ADMIN role) */}
+          {String(user?.role || '').toUpperCase().includes('ADMIN') && (
+            <Link
+              href="/admin"
+              title="Mở trang Quản trị hệ thống (Admin)"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#103D35] text-white text-xs font-label font-semibold hover:bg-[#087F73] shadow-xs transition-colors"
+            >
+              <span className="material-symbols-outlined text-[16px] text-[#E5C992]" aria-hidden="true">
+                admin_panel_settings
+              </span>
+              <span>Trang Admin</span>
+            </Link>
+          )}
+
           {/* Public Home Link */}
           <Link
             href="/"
@@ -168,6 +203,22 @@ export default function WorkspaceTopbar({ title }) {
             </span>
             <span>Trang chủ</span>
           </Link>
+
+          {/* Mobile Dedicated AI Assistant Trigger (avoids floating FAB overlapping forms on small screens) */}
+          {chatAvailable && !isHiddenRoute && (
+            <button
+              type="button"
+              onClick={openGeneralChat}
+              aria-label="Mở trợ lý Hỏi TripMate"
+              title="Hỏi TripMate"
+              className="lg:hidden inline-flex items-center gap-1.5 h-9 px-2.5 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white text-xs font-label font-semibold shadow-xs transition-colors shrink-0"
+            >
+              <span className="material-symbols-outlined text-[17px] text-[#E5C992]" aria-hidden="true">
+                auto_awesome
+              </span>
+              <span className="hidden xs:inline sm:inline">Hỏi AI</span>
+            </button>
+          )}
 
           {/* Live Notification Dropdown (UI-806) */}
           <div ref={notifRef} className="relative">

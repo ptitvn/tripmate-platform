@@ -1,6 +1,7 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import AiItineraryMap from '@/components/ai/AiItineraryMap';
 import TravelImage from '@/components/ui/TravelImage';
 import { useAuth } from '@/context/AuthContext';
@@ -23,11 +24,17 @@ const QUICK_SUGGESTIONS = [
   'Đại Nội Huế',
 ];
 
-export default function MapContent({ inWorkspace = false } = {}) {
+function MapContentInner({ inWorkspace = false } = {}) {
   const { user } = useAuth();
-  const [inputQuery, setInputQuery] = useState('');
-  const [activeQuery, setActiveQuery] = useState('');
-  const [category, setCategory] = useState('ALL');
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const urlQ = searchParams.get('q') || '';
+  const urlCategory = searchParams.get('category') || 'ALL';
+
+  const [inputQuery, setInputQuery] = useState(urlQ);
+  const [activeQuery, setActiveQuery] = useState(urlQ);
+  const [category, setCategory] = useState(urlCategory);
   const [categories, setCategories] = useState([]);
   const [searchData, setSearchData] = useState(null);
   const [selected, setSelected] = useState(null);
@@ -126,6 +133,15 @@ export default function MapContent({ inWorkspace = false } = {}) {
     }
   }, []);
 
+  const urlSig = `${urlQ}|${urlCategory}`;
+  const [prevUrlSig, setPrevUrlSig] = useState(urlSig);
+  if (prevUrlSig !== urlSig) {
+    setPrevUrlSig(urlSig);
+    setInputQuery(urlQ);
+    setActiveQuery(urlQ);
+    setCategory(urlCategory);
+  }
+
   useEffect(() => {
     const timer = setTimeout(() => {
       runSearch(activeQuery, category);
@@ -135,7 +151,13 @@ export default function MapContent({ inWorkspace = false } = {}) {
 
   function handleSubmit(e) {
     e.preventDefault();
-    setActiveQuery(inputQuery.trim());
+    const trimmed = inputQuery.trim();
+    setActiveQuery(trimmed);
+    const params = new URLSearchParams();
+    if (trimmed) params.set('q', trimmed);
+    if (category && category !== 'ALL') params.set('category', category);
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
 
   function handleSuggestion(text) {
@@ -515,7 +537,7 @@ export default function MapContent({ inWorkspace = false } = {}) {
                 )}
                 {selected.slug && (
                   <Link
-                    href={inWorkspace ? `/explore/${selected.slug}?from=workspace` : `/explore/${selected.slug}`}
+                    href={inWorkspace ? `/explore/${selected.slug}?from=workspace&source=map` : `/explore/${selected.slug}`}
                     className="px-3.5 py-1.5 rounded-full border border-[#E2E8F0] bg-white hover:border-[#087F73] font-label font-semibold text-[#142D29]"
                   >
                     Xem chi tiết
@@ -556,5 +578,13 @@ export default function MapContent({ inWorkspace = false } = {}) {
         </section>
       </div>
     </main>
+  );
+}
+
+export default function MapContent(props) {
+  return (
+    <Suspense fallback={<div className="p-8 text-center text-sm text-[#64748B]">Đang tải bản đồ du lịch…</div>}>
+      <MapContentInner {...props} />
+    </Suspense>
   );
 }

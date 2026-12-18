@@ -16,10 +16,17 @@ const OAUTH_ERROR_MESSAGES = {
   oauth_failed: 'Đăng nhập bằng Google thất bại. Vui lòng thử lại sau.',
 };
 
-function resolveSafeNext(rawNext) {
-  if (!rawNext || typeof rawNext !== 'string') return '/app/dashboard';
-  if (!rawNext.startsWith('/') || rawNext.startsWith('//')) return '/app/dashboard';
-  if (rawNext.startsWith('/login') || rawNext.startsWith('/register')) return '/app/dashboard';
+function isAdminUser(user) {
+  return String(user?.role || '').toUpperCase().includes('ADMIN');
+}
+
+function resolveSafeNext(rawNext, user) {
+  const admin = isAdminUser(user);
+  const defaultRoute = admin ? '/admin' : '/app/dashboard';
+  if (!rawNext || typeof rawNext !== 'string') return defaultRoute;
+  if (!rawNext.startsWith('/') || rawNext.startsWith('//')) return defaultRoute;
+  if (rawNext.startsWith('/login') || rawNext.startsWith('/register')) return defaultRoute;
+  if (admin && (rawNext === '/app/dashboard' || rawNext === '/dashboard')) return '/admin';
   return rawNext;
 }
 
@@ -43,7 +50,7 @@ function LoginFormContent() {
 
   useEffect(() => {
     if (user && !oauthLinkToken) {
-      router.replace(resolveSafeNext(nextParam));
+      router.replace(resolveSafeNext(nextParam, user));
     }
   }, [user, oauthLinkToken, nextParam, router]);
 
@@ -60,10 +67,11 @@ function LoginFormContent() {
 
     setBusy(true);
     try {
-      await loginUser(email, password, rememberMe);
+      const loggedIn = await loginUser(email, password, rememberMe);
       trackEvent('login', { method: 'password' });
-      setSuccess('Đăng nhập thành công. Đang chuyển tới không gian làm việc…');
-      router.push(resolveSafeNext(nextParam));
+      const target = resolveSafeNext(nextParam, loggedIn);
+      setSuccess(target === '/admin' ? 'Đăng nhập quản trị thành công. Đang mở Admin Dashboard…' : 'Đăng nhập thành công. Đang chuyển tới không gian làm việc…');
+      router.push(target);
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -84,10 +92,10 @@ function LoginFormContent() {
     setBusy(true);
     try {
       await linkGoogleAccount(oauthLinkToken, password);
-      await refreshUser();
+      const refreshed = await refreshUser();
       trackEvent('login', { method: 'google_linked' });
       setSuccess('Liên kết tài khoản Google thành công. Đang chuyển hướng…');
-      router.push(resolveSafeNext(nextParam));
+      router.push(resolveSafeNext(nextParam, refreshed));
     } catch (err) {
       setError(errorText(err));
     } finally {

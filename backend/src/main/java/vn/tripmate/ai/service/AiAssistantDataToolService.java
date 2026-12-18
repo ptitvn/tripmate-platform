@@ -120,9 +120,9 @@ public class AiAssistantDataToolService {
             String tripHref = parsedTripId != null ? "/app/trips/" + parsedTripId : "/app/trips";
             List<NavActionDto> actions = new ArrayList<>();
             if (norm.contains("checklist") || norm.contains("hanh ly")) {
-                actions.add(new NavActionDto("Mở Checklist", "/app/checklist"));
+                actions.add(new NavActionDto("Mở Checklist", parsedTripId != null ? "/app/checklist?tripId=" + parsedTripId : "/app/checklist"));
             } else if (norm.contains("khoan chi") || norm.contains("chi tieu") || norm.contains("ngan sach")) {
-                actions.add(new NavActionDto("Mở Ngân sách & Chi tiêu", "/app/budget"));
+                actions.add(new NavActionDto("Mở Ngân sách & Chi tiêu", parsedTripId != null ? "/app/budget?tripId=" + parsedTripId : "/app/budget"));
             } else {
                 actions.add(new NavActionDto("Mở Chuyến đi", tripHref));
             }
@@ -300,8 +300,8 @@ public class AiAssistantDataToolService {
             reply.toString().trim(),
             List.of(card),
             List.of(
-                new NavActionDto("Mở Ngân sách & Chi tiêu", "/app/budget"),
-                new NavActionDto("Xem Chia tiền nhóm", "/app/split")
+                new NavActionDto("Mở Ngân sách & Chi tiêu", "/app/budget?tripId=" + trip.id()),
+                new NavActionDto("Xem Chia tiền nhóm", "/app/split?tripId=" + trip.id())
             ),
             List.of("Phân tích chi tiêu chuyến này", "Ai đang nợ ai trong nhóm?", "Ngày mai có lịch gì?"),
             List.of()
@@ -482,7 +482,7 @@ public class AiAssistantDataToolService {
                 items,
                 p.essentialRemainingItems() > 0 ? "warning" : "info"
             )),
-            List.of(new NavActionDto("Mở Checklist", "/app/checklist")),
+            List.of(new NavActionDto("Mở Checklist", "/app/checklist?tripId=" + trip.id())),
             List.of("Còn bao nhiêu tiền?", "Ngày mai có lịch gì?"),
             List.of()
         );
@@ -705,7 +705,7 @@ public class AiAssistantDataToolService {
             List.of(summaryCard),
             List.of(
                 new NavActionDto("Mở Chuyến đi", "/app/trips/" + trip.id()),
-                new NavActionDto("Mở Ngân sách", "/app/budget")
+                new NavActionDto("Mở Ngân sách", "/app/budget?tripId=" + trip.id())
             )
         );
     }

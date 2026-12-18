@@ -179,7 +179,7 @@ function FavoritesContent() {
               className="group rounded-[22px] border border-[#E2E8F0] bg-white overflow-hidden shadow-[0_8px_24px_-14px_rgba(16,61,53,0.1)] hover:border-[#087F73]/60 tm-card-hover flex flex-col justify-between"
             >
               <div>
-                <Link href={`/explore/${d.slug}?from=workspace`} className="block">
+                <Link href={`/explore/${d.slug}?from=workspace&source=favorites`} className="block">
                   <TravelImage
                     slug={d.slug}
                     province={d.province}
@@ -195,7 +195,7 @@ function FavoritesContent() {
                 <div className="p-5 flex flex-col gap-1.5">
                   <span className="text-[11px] font-label font-semibold text-[#087F73]">{d.category}</span>
                   <Link
-                    href={`/explore/${d.slug}?from=workspace`}
+                    href={`/explore/${d.slug}?from=workspace&source=favorites`}
                     className="font-headline text-lg font-bold text-[#142D29] group-hover:text-[#087F73] transition-colors"
                   >
                     {d.name}

@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import WorkspaceLayout from '@/components/layouts/WorkspaceLayout';
+import { useGlobalAiAssistant } from '@/context/GlobalAiAssistantContext';
 import { apiClient } from '@/lib/api-client';
 import {
   FINANCE_CATEGORIES,
@@ -86,9 +88,16 @@ function ActualSpendDonut({ categories = [], totalSpent = 0 }) {
   );
 }
 
-export default function BudgetPage() {
+function BudgetPageInner() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const urlTripId = searchParams.get('tripId');
+  const { registerTripContext, unregisterTripContext } = useGlobalAiAssistant();
+
   const [trips, setTrips] = useState([]);
-  const [selectedTripId, setSelectedTripId] = useState('');
+  const [tripsLoaded, setTripsLoaded] = useState(false);
+  const [manualTripId, setManualTripId] = useState('');
   const [summary, setSummary] = useState(null);
   const [expenseSummary, setExpenseSummary] = useState(null);
   const [expenses, setExpenses] = useState([]);
@@ -115,20 +124,66 @@ export default function BudgetPage() {
         const list = res?.data || [];
         if (!active) return;
         setTrips(list);
-        if (list.length > 0) {
-          setSelectedTripId(String(list[0].id));
-        } else {
+        setTripsLoaded(true);
+        if (list.length === 0) {
           setLoading(false);
         }
       } catch (err) {
         if (!active) return;
         setError(err?.message || 'Vui lòng đăng nhập để quản lý ngân sách chuyến đi.');
+        setTripsLoaded(true);
         setLoading(false);
       }
     }
     init();
     return () => { active = false; };
   }, []);
+
+  const matchedUrlTrip = urlTripId ? trips.find((t) => String(t.id) === String(urlTripId)) : null;
+  const invalidUrlTrip = Boolean(tripsLoaded && urlTripId && !matchedUrlTrip);
+  const selectedTripId = !tripsLoaded
+    ? ''
+    : urlTripId
+      ? (matchedUrlTrip ? String(matchedUrlTrip.id) : '')
+      : (manualTripId && trips.some((t) => String(t.id) === String(manualTripId))
+          ? String(manualTripId)
+          : (trips.length > 0 ? String(trips[0].id) : ''));
+
+  const effectiveError = invalidUrlTrip
+    ? 'Chuyến đi được chỉ định không tồn tại hoặc bạn không còn quyền truy cập. Vui lòng chọn một chuyến đi khác.'
+    : error;
+  const effectiveLoading = loading && !invalidUrlTrip && (Boolean(selectedTripId) || !tripsLoaded);
+
+  useEffect(() => {
+    if (!selectedTripId) {
+      unregisterTripContext();
+      return;
+    }
+    const activeTrip = trips.find((t) => String(t.id) === String(selectedTripId));
+    if (activeTrip) {
+      registerTripContext({
+        tripId: Number(activeTrip.id),
+        title: activeTrip.title,
+        destination: activeTrip.destination,
+      });
+    }
+    return () => unregisterTripContext();
+  }, [selectedTripId, trips, registerTripContext, unregisterTripContext]);
+
+  function handleSelectTrip(nextTripId) {
+    setError('');
+    setNotice('');
+    setLoading(Boolean(nextTripId));
+    setManualTripId(nextTripId);
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextTripId) {
+      params.set('tripId', String(nextTripId));
+    } else {
+      params.delete('tripId');
+    }
+    const qs = params.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }
 
   async function loadTripFinance(tripId, q = searchQ, cat = catFilter) {
     if (!tripId) return;
@@ -139,7 +194,7 @@ export default function BudgetPage() {
         financeService.getBudgetSummary(tripId),
         financeService.getExpenseSummary(tripId),
         financeService.listExpenses(tripId, { q, category: cat, size: 50 }),
-        financeService.getAiFinancialContext(tripId),
+        financeService.getAiFinancialContext(tripId).catch(() => null),
       ]);
       const sumData = sumRes?.data || null;
       setSummary(sumData);
@@ -171,7 +226,7 @@ export default function BudgetPage() {
           financeService.getBudgetSummary(selectedTripId),
           financeService.getExpenseSummary(selectedTripId),
           financeService.listExpenses(selectedTripId, { size: 50 }),
-          financeService.getAiFinancialContext(selectedTripId),
+          financeService.getAiFinancialContext(selectedTripId).catch(() => null),
         ]);
         if (!active) return;
         const sumData = sumRes?.data || null;
@@ -280,10 +335,15 @@ export default function BudgetPage() {
             {trips.length > 0 && (
               <select
                 value={selectedTripId}
-                onChange={(e) => setSelectedTripId(e.target.value)}
+                onChange={(e) => handleSelectTrip(e.target.value)}
                 className="rounded-full border border-white/25 bg-white/15 backdrop-blur-md px-4 py-2 text-xs sm:text-sm text-white font-medium"
                 aria-label="Chọn chuyến đi"
               >
+                {!selectedTripId && (
+                  <option value="" className="text-[#142D29]">
+                    Chọn chuyến đi…
+                  </option>
+                )}
                 {trips.map((t) => (
                   <option key={t.id} value={t.id} className="text-[#142D29]">
                     {t.title} ({t.destination})
@@ -292,7 +352,7 @@ export default function BudgetPage() {
               </select>
             )}
             <Link
-              href="/app/split"
+              href={selectedTripId ? `/app/split?tripId=${selectedTripId}` : '/app/split'}
               className="rounded-full bg-[#087F73] hover:bg-[#06665D] px-4 py-2 text-xs sm:text-sm font-label font-semibold text-white transition-colors"
             >
               Chia tiền &amp; Công nợ
@@ -308,9 +368,9 @@ export default function BudgetPage() {
           </div>
         </div>
 
-        {error && (
+        {effectiveError && (
           <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {error}
+            {effectiveError}
           </div>
         )}
         {notice && (
@@ -336,7 +396,7 @@ export default function BudgetPage() {
           </div>
         )}
 
-        {loading && (
+        {effectiveLoading && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             {[1, 2, 3, 4, 5].map((i) => (
               <div key={i} className="h-24 rounded-xl bg-surface-muted animate-pulse" />
@@ -344,7 +404,7 @@ export default function BudgetPage() {
           </div>
         )}
 
-        {!loading && summary && (
+        {!effectiveLoading && !invalidUrlTrip && summary && (
           <>
             {summary.warnings?.length > 0 && (
               <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 space-y-1">
@@ -632,5 +692,13 @@ export default function BudgetPage() {
         )}
       </div>
     </WorkspaceLayout>
+  );
+}
+
+export default function BudgetPage() {
+  return (
+    <Suspense fallback={<WorkspaceLayout><div className="p-8 text-center text-sm text-[#64748B]">Đang tải ngân sách chuyến đi…</div></WorkspaceLayout>}>
+      <BudgetPageInner />
+    </Suspense>
   );
 }

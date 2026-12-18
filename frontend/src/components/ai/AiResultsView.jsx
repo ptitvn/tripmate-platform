@@ -381,7 +381,7 @@ export default function AiResultsView({
                     onClick={() => onSelectOption(opt.optionId)}
                     className={`w-full py-2.5 rounded-full font-label text-xs sm:text-sm font-semibold transition-all ${
                       isSelected
-                        ? 'bg-[#103D35] text-white shadow-sm'
+                        ? 'bg-[#103D35]/10 text-[#103D35] border border-[#103D35]/30'
                         : 'bg-[#087F73] text-white hover:bg-[#06665D]'
                     }`}
                   >
@@ -391,6 +391,27 @@ export default function AiResultsView({
                         ? '✓ Đã chọn phương án này'
                         : 'Chọn phương án này'}
                   </button>
+                  {isSelected && onGenerateItinerary && (
+                    <button
+                      type="button"
+                      disabled={generatingItinerary || (!existingItineraryForSelected && quota && quota.creditsRemaining < 2)}
+                      onClick={() => onGenerateItinerary(opt.optionId)}
+                      className="w-full py-2.5 px-4 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white font-label text-xs sm:text-sm font-bold transition-all disabled:opacity-50 inline-flex items-center justify-center gap-1.5 shadow-sm"
+                    >
+                      <span className="material-symbols-outlined text-[17px] text-[#E5C992]" aria-hidden="true">
+                        {existingItineraryForSelected ? 'visibility' : 'auto_awesome'}
+                      </span>
+                      <span>
+                        {generatingItinerary
+                          ? 'Đang tạo lịch trình…'
+                          : existingItineraryForSelected
+                            ? 'Mở lịch trình chi tiết (0 Credit) →'
+                            : (!existingItineraryForSelected && quota && quota.creditsRemaining < 2)
+                              ? 'Không đủ 2 AI Credits'
+                              : 'Tạo lịch trình chi tiết (2 Credits) →'}
+                      </span>
+                    </button>
+                  )}
                 </div>
               </article>
             );

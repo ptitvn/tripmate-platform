@@ -274,7 +274,7 @@ public class AiActionService {
             true,
             reply,
             dto,
-            List.of(new NavActionDto("Xem Checklist", "/app/checklist")),
+            List.of(new NavActionDto("Xem Checklist", "/app/checklist?tripId=" + tripId)),
             List.of(),
             List.of()
         );
@@ -470,7 +470,7 @@ public class AiActionService {
                 done.getId(), done.getTripId(), done.getActionType(), done.getStatus(),
                 "Thao tác này đã được thực hiện trước đó (không tạo trùng dữ liệu).",
                 ids.size(), ids,
-                AiActionDtos.TOOL_ADD_CHECKLIST.equals(done.getActionType()) ? "/app/checklist" : "/app/trips/" + done.getTripId(),
+                AiActionDtos.TOOL_ADD_CHECKLIST.equals(done.getActionType()) ? "/app/checklist?tripId=" + done.getTripId() : "/app/trips/" + done.getTripId(),
                 true, true
             );
         }
@@ -484,7 +484,7 @@ public class AiActionService {
                 prop.getId(), prop.getTripId(), prop.getActionType(), prop.getStatus(),
                 "Đề xuất này đã được xác nhận trước đó.",
                 ids.size(), ids,
-                AiActionDtos.TOOL_ADD_CHECKLIST.equals(prop.getActionType()) ? "/app/checklist" : "/app/trips/" + prop.getTripId(),
+                AiActionDtos.TOOL_ADD_CHECKLIST.equals(prop.getActionType()) ? "/app/checklist?tripId=" + prop.getTripId() : "/app/trips/" + prop.getTripId(),
                 true, true
             );
         }
@@ -559,7 +559,7 @@ public class AiActionService {
                 throw new BusinessException(HttpStatus.BAD_REQUEST, "NO_ITEMS_SELECTED", "Không có mục mới nào được chọn (hoặc tất cả đã tồn tại trong checklist).");
             }
             message = "Đã thêm thành công " + createdIds.size() + " mục vào checklist chuyến đi.";
-            viewHref = "/app/checklist";
+            viewHref = "/app/checklist?tripId=" + prop.getTripId();
         } else {
             ActivityProposalPayloadDto act = fromJson(prop.getPayloadJson(), ActivityProposalPayloadDto.class);
             TripItineraryViewDto liveItin = tripManagementService.getTripItinerary(userId, prop.getTripId());

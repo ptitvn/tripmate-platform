@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { isNavItemActive, PUBLIC_NAV_ITEMS } from '@/config/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { useGlobalAiAssistant } from '@/context/GlobalAiAssistantContext';
 import UserAvatar from '@/components/auth/UserAvatar';
 import MobileNavigation from './MobileNavigation';
 
@@ -11,6 +12,7 @@ export default function PublicHeader({ transparentOverHero = false }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logoutUser } = useAuth();
+  const { openGeneralChat, chatAvailable, isHiddenRoute } = useGlobalAiAssistant();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -208,6 +210,25 @@ export default function PublicHeader({ transparentOverHero = false }) {
                   Đăng ký
                 </Link>
               </>
+            )}
+
+            {chatAvailable && !isHiddenRoute && (
+              <button
+                type="button"
+                onClick={openGeneralChat}
+                aria-label="Mở trợ lý Hỏi TripMate"
+                title="Hỏi TripMate"
+                className={`lg:hidden inline-flex items-center justify-center gap-1 h-9 px-2.5 rounded-full font-label text-xs font-semibold transition-colors shrink-0 ${
+                  isTransparent
+                    ? 'bg-white/15 border border-white/30 text-white hover:bg-white/25 backdrop-blur-md'
+                    : 'bg-[#103D35] text-white hover:bg-[#087F73]'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[17px] text-[#E5C992]" aria-hidden="true">
+                  auto_awesome
+                </span>
+                <span className="hidden sm:inline">Hỏi AI</span>
+              </button>
             )}
 
             <button
