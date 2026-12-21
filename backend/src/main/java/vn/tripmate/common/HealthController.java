@@ -37,4 +37,26 @@ public class HealthController {
         body.put("timestamp", Instant.now().toString());
         return ResponseEntity.status(httpStatus).body(body);
     }
+
+    @GetMapping("/api/health/liveness")
+    public ResponseEntity<Map<String, Object>> liveness() {
+        return ResponseEntity.ok(Map.of(
+            "status", "UP",
+            "check", "liveness",
+            "timestamp", Instant.now().toString()
+        ));
+    }
+
+    @GetMapping("/api/health/readiness")
+    public ResponseEntity<Map<String, Object>> readiness() {
+        HealthStatusDto dto = systemHealthService.checkHealth();
+        boolean ready = "UP".equals(dto.status()) && "UP".equals(dto.database());
+        return ResponseEntity.status(ready ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE)
+            .body(Map.of(
+                "status", ready ? "UP" : "DOWN",
+                "check", "readiness",
+                "database", dto.database(),
+                "timestamp", Instant.now().toString()
+            ));
+    }
 }

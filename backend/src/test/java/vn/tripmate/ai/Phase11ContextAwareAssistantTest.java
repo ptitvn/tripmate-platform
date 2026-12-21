@@ -87,7 +87,7 @@ class Phase11ContextAwareAssistantTest {
         return accountService.register(new RegisterRequest(
             prefix + " User",
             prefix + "+" + UUID.randomUUID().toString().substring(0, 8) + "@tripmate.test",
-            "Pass@12345"
+            "TripMateQa!2026"
         ));
     }
 

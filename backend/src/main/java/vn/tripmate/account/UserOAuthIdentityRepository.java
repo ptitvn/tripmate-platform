@@ -8,4 +8,5 @@ public interface UserOAuthIdentityRepository extends JpaRepository<UserOAuthIden
     Optional<UserOAuthIdentity> findByProviderAndIssuerAndSubject(String provider, String issuer, String subject);
     List<UserOAuthIdentity> findByUserId(Long userId);
     boolean existsByUserIdAndProvider(Long userId, String provider);
+    void deleteByUserId(Long userId);
 }

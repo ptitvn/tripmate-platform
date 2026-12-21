@@ -97,7 +97,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
             case "/api/auth/resend-verification" -> checkByEmailAndIp(request, "rv", ip, resendVerifPerEmailMax, resendVerifPerIpMax, Duration.ofHours(1));
             case "/api/analytics/events" -> store.checkAndIncrement("ana:ip:" + ip, analyticsPerIpMax, Duration.ofMinutes(1));
             case "/api/ai/assistant/public-guide/ask" -> store.checkAndIncrement("pg:ip:" + ip, publicGuidePerIpMax, Duration.ofMinutes(1));
-            default -> null;
+            default -> {
+                if (path.matches("^/api/community/posts/\\d+/report$")) {
+                    yield store.checkAndIncrement("rep:ip:" + ip, 10, Duration.ofHours(1));
+                }
+                yield null;
+            }
         };
 
         if (decision != null && !decision.allowed()) {
