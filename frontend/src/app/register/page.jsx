@@ -11,7 +11,7 @@ import { trackEvent } from '@/lib/analytics';
 function evaluatePasswordStrength(pw) {
   if (!pw) return { score: 0, label: '', color: 'bg-border', textColor: 'text-on-surface-muted' };
   let score = 0;
-  if (pw.length >= 8) score += 1;
+  if (pw.length >= 10) score += 1;
   if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score += 1;
   if (/\d/.test(pw)) score += 1;
   if (/[^A-Za-z0-9]/.test(pw) || pw.length >= 12) score += 1;
@@ -59,8 +59,12 @@ export default function RegisterPage() {
       setError('Vui lòng nhập địa chỉ email hợp lệ.');
       return;
     }
-    if (password.length < 8) {
-      setError('Mật khẩu phải có ít nhất 8 ký tự.');
+    if (password.length < 10) {
+      setError('Mật khẩu phải có ít nhất 10 ký tự.');
+      return;
+    }
+    if (new TextEncoder().encode(password).length > 72) {
+      setError('Mật khẩu không được vượt quá 72 byte.');
       return;
     }
     if (password !== confirmPassword) {
@@ -74,7 +78,7 @@ export default function RegisterPage() {
 
     setBusy(true);
     try {
-      await registerUser(name, email, password);
+      await registerUser(name, email, password, agreed, '2026-12');
       trackEvent('sign_up', { method: 'password' });
       setSuccess('Tạo tài khoản thành công! Đang chuyển vào không gian làm việc…');
       router.push('/app/dashboard');
@@ -163,7 +167,7 @@ export default function RegisterPage() {
                 autoComplete="new-password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
-                placeholder="Tối thiểu 8 ký tự"
+                placeholder="Tối thiểu 10 ký tự"
                 className="w-full pl-3.5 pr-11 py-2.5 rounded-lg bg-background border border-border text-on-surface placeholder:text-on-surface-muted font-body text-body-md transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
               />
               <button

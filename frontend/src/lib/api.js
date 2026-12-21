@@ -66,10 +66,30 @@ export function login(email, password, rememberMe = false) {
   });
 }
 
-export function register(name, email, password) {
+export function register(name, email, password, termsAccepted = true, termsVersion = '2026-12') {
   return api('/auth/register', {
     method: 'POST',
-    body: JSON.stringify({ name: name.trim(), email: email.trim().toLowerCase(), password }),
+    body: JSON.stringify({
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      password,
+      termsAccepted: Boolean(termsAccepted),
+      termsVersion,
+    }),
+  });
+}
+
+export function verifyEmail(token) {
+  return api('/auth/verify-email', {
+    method: 'POST',
+    body: JSON.stringify({ token }),
+  });
+}
+
+export function resendVerificationEmail(email) {
+  return api('/auth/resend-verification', {
+    method: 'POST',
+    body: JSON.stringify({ email: email.trim().toLowerCase() }),
   });
 }
 

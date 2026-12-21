@@ -4,7 +4,15 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { errorText } from '@/lib/api';
-import { changeMyPassword, getMyProfile, updateMyProfile } from '@/services/user.service';
+import {
+  changeMyPassword,
+  deleteMyAccount,
+  exportMyData,
+  getMyProfile,
+  updateAnalyticsConsent,
+  updateMyProfile,
+} from '@/services/user.service';
+import { setStoredAnalyticsConsent } from '@/lib/analytics';
 import { utilitiesService } from '@/services/utilities.service';
 
 export default function SettingsContent() {
@@ -19,6 +27,7 @@ export default function SettingsContent() {
     language: 'vi',
     currency: 'VND',
     profilePublic: false,
+    analyticsConsent: 'UNSET',
   });
   const [prefs, setPrefs] = useState({
     tripInvitationsEnabled: true,
@@ -30,6 +39,7 @@ export default function SettingsContent() {
     timezone: 'Asia/Ho_Chi_Minh',
   });
   const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [deleteForm, setDeleteForm] = useState({ confirmPassword: '', confirmPhrase: '', open: false });
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -52,6 +62,7 @@ export default function SettingsContent() {
             language: p.language || 'vi',
             currency: p.currency || 'VND',
             profilePublic: Boolean(p.profilePublic),
+            analyticsConsent: p.analyticsConsent || 'UNSET',
           });
         }
         if (np?.data) {
@@ -122,11 +133,54 @@ export default function SettingsContent() {
       await Promise.all([
         utilitiesService.updateNotificationPreferences(prefs),
         updateMyProfile({ profilePublic: profile.profilePublic }),
+        updateAnalyticsConsent(profile.analyticsConsent === 'GRANTED' ? 'GRANTED' : 'DENIED'),
       ]);
+      setStoredAnalyticsConsent(profile.analyticsConsent === 'GRANTED' ? 'GRANTED' : 'DENIED');
       await refreshUser();
       setNotice('Đã lưu cài đặt thông báo và quyền riêng tư.');
     } catch (e) {
       setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleExportData() {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const data = await exportMyData();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tripmate-data-export-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setNotice('Đã xuất bản sao dữ liệu cá nhân (JSON).');
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDeleteAccount(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await deleteMyAccount({
+        confirmPassword: deleteForm.confirmPassword,
+        confirmPhrase: deleteForm.confirmPhrase,
+      });
+      setStoredAnalyticsConsent('DENIED');
+      await logoutUser().catch(() => {});
+      router.push('/login');
+    } catch (err) {
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }
@@ -307,11 +361,11 @@ export default function SettingsContent() {
                     </label>
                   )}
                   <label className="flex flex-col gap-1.5">
-                    <span className="font-label font-semibold text-on-surface">Mật khẩu mới (≥ 8 ký tự) *</span>
+                    <span className="font-label font-semibold text-on-surface">Mật khẩu mới (≥ 10 ký tự) *</span>
                     <input
                       type="password"
                       required
-                      minLength={8}
+                      minLength={10}
                       value={pwForm.newPassword}
                       onChange={e => setPwForm(f => ({ ...f, newPassword: e.target.value }))}
                       className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-on-surface"
@@ -322,7 +376,7 @@ export default function SettingsContent() {
                     <input
                       type="password"
                       required
-                      minLength={8}
+                      minLength={10}
                       value={pwForm.confirmPassword}
                       onChange={e => setPwForm(f => ({ ...f, confirmPassword: e.target.value }))}
                       className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-on-surface"
@@ -370,20 +424,88 @@ export default function SettingsContent() {
                   </button>
                 </div>
 
-                <div className="rounded-xl border border-red-200 bg-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="rounded-xl border border-border bg-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <strong className="text-sm text-[#142D29]">Yêu cầu xóa tài khoản</strong>
+                    <strong className="text-sm text-[#142D29]">Xuất dữ liệu cá nhân (JSON)</strong>
                     <p className="text-[#64748B] mt-0.5">
-                      Tính năng tự xóa tài khoản hiện chưa khả dụng nhằm bảo vệ tính toàn vẹn dữ liệu công nợ nhóm và các chuyến đi cộng tác.
+                      Tải về hồ sơ, địa điểm yêu thích, danh sách chuyến đi và lịch sử AI Credit (không bao gồm mật khẩu hay token).
                     </p>
                   </div>
                   <button
                     type="button"
-                    disabled
-                    className="px-4 py-2 rounded-full border border-[#E2E8F0] bg-[#F8F7F3] text-[#64748B] cursor-not-allowed shrink-0"
+                    disabled={busy}
+                    onClick={handleExportData}
+                    className="px-4 py-2 rounded-full border border-primary text-primary font-label font-semibold hover:bg-secondary shrink-0 disabled:opacity-50"
                   >
-                    Chưa khả dụng
+                    Tải xuống JSON
                   </button>
+                </div>
+
+                <div className="rounded-xl border border-red-200 bg-white p-4 flex flex-col gap-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <strong className="text-sm text-[#142D29]">Xóa / Ẩn danh hóa tài khoản</strong>
+                      <p className="text-[#64748B] mt-0.5">
+                        Hệ thống sẽ ẩn danh hóa thông tin cá nhân và xóa token/yêu thích. Nếu bạn đang làm chủ chuyến đi chung có thành viên khác, hãy gỡ/chuyển thành viên trước.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteForm(d => ({ ...d, open: !d.open }))}
+                      className="px-4 py-2 rounded-full border border-red-300 text-red-700 font-label font-semibold hover:bg-red-50 shrink-0"
+                    >
+                      {deleteForm.open ? 'Đóng' : 'Xóa tài khoản'}
+                    </button>
+                  </div>
+                  {deleteForm.open && (
+                    <form onSubmit={handleDeleteAccount} className="pt-3 border-t border-red-100 flex flex-col gap-3">
+                      {user?.hasPassword === false ? (
+                        <label className="flex flex-col gap-1">
+                          <span className="font-label font-semibold text-red-900">
+                            Nhập chính xác <code>XOA TAI KHOAN</code> để xác nhận
+                          </span>
+                          <input
+                            type="text"
+                            required
+                            value={deleteForm.confirmPhrase}
+                            onChange={e => setDeleteForm(d => ({ ...d, confirmPhrase: e.target.value }))}
+                            placeholder="XOA TAI KHOAN"
+                            className="rounded-lg border border-red-200 bg-background px-3 py-2 text-sm text-on-surface"
+                          />
+                        </label>
+                      ) : (
+                        <label className="flex flex-col gap-1">
+                          <span className="font-label font-semibold text-red-900">
+                            Nhập mật khẩu hiện tại để xác nhận xóa tài khoản
+                          </span>
+                          <input
+                            type="password"
+                            required
+                            value={deleteForm.confirmPassword}
+                            onChange={e => setDeleteForm(d => ({ ...d, confirmPassword: e.target.value }))}
+                            placeholder="Mật khẩu hiện tại"
+                            className="rounded-lg border border-red-200 bg-background px-3 py-2 text-sm text-on-surface"
+                          />
+                        </label>
+                      )}
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setDeleteForm({ confirmPassword: '', confirmPhrase: '', open: false })}
+                          className="px-4 py-2 rounded-lg border border-border text-on-surface font-label"
+                        >
+                          Hủy
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={busy}
+                          className="px-4 py-2 rounded-lg bg-red-600 text-white font-label font-semibold hover:bg-red-700 disabled:opacity-50"
+                        >
+                          {busy ? 'Đang xử lý…' : 'Xác nhận ẩn danh hóa & xóa'}
+                        </button>
+                      </div>
+                    </form>
+                  )}
                 </div>
               </section>
             </div>
@@ -419,6 +541,18 @@ export default function SettingsContent() {
                   onChange={e => setProfile(p => ({ ...p, profilePublic: e.target.checked }))}
                 />
                 <span className="text-on-surface">Quyền riêng tư: Cho phép hiển thị tên và thành phố trên cộng đồng du lịch</span>
+              </label>
+
+              <label className="flex items-center gap-2.5 rounded-lg border border-border bg-background p-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={profile.analyticsConsent === 'GRANTED'}
+                  onChange={e => setProfile(p => ({ ...p, analyticsConsent: e.target.checked ? 'GRANTED' : 'DENIED' }))}
+                />
+                <span className="text-on-surface">
+                  Đồng ý phân tích lưu lượng (Google Analytics 4 &amp; Vercel Web Analytics — mặc định tắt, không gửi PII).{' '}
+                  <Link href="/privacy" className="text-primary hover:underline font-semibold">Chi tiết</Link>
+                </span>
               </label>
 
               <div className="flex items-center justify-between pt-2 border-t border-border">

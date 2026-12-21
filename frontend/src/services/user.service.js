@@ -20,3 +20,24 @@ export async function changeMyPassword({ currentPassword, newPassword }) {
   });
   return res;
 }
+
+export async function updateAnalyticsConsent(consent) {
+  const res = await api('/users/me/analytics-consent', {
+    method: 'PATCH',
+    body: JSON.stringify({ consent }),
+  });
+  return res?.data ?? res;
+}
+
+export async function exportMyData() {
+  const res = await api('/users/me/export');
+  return res?.data ?? res;
+}
+
+export async function deleteMyAccount({ confirmPassword = '', confirmPhrase = '' }) {
+  const res = await api('/users/me/delete', {
+    method: 'POST',
+    body: JSON.stringify({ confirmPassword, confirmPhrase }),
+  });
+  return res;
+}

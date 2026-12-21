@@ -54,8 +54,8 @@ export function AuthProvider({ children }) {
   );
 
   const registerUser = useCallback(
-    async (name, email, password) => {
-      await apiRegister(name, email, password);
+    async (name, email, password, termsAccepted = true, termsVersion = '2026-12') => {
+      await apiRegister(name, email, password, termsAccepted, termsVersion);
       await apiLogin(email, password);
       return refreshUser();
     },
