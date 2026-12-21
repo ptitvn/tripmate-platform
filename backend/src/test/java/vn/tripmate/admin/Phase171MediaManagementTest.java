@@ -20,6 +20,8 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.web.server.ResponseStatusException;
+import vn.tripmate.account.UserAccount;
+import vn.tripmate.account.UserRepository;
 import vn.tripmate.admin.AdminDestinationImageController.*;
 import vn.tripmate.admin.repository.AdminAuditLogRepository;
 import vn.tripmate.admin.service.WikimediaImageSearchService;
@@ -57,6 +59,7 @@ class Phase171MediaManagementTest {
     @Autowired private DestinationImageHistoryRepository historyRepository;
     @Autowired private AdminAuditLogRepository auditLogRepository;
     @Autowired private DestinationService destinationService;
+    @Autowired private UserRepository userRepository;
 
     private static byte[] makeJpegBytes(Color color, int w, int h) throws Exception {
         BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
@@ -71,8 +74,10 @@ class Phase171MediaManagementTest {
         return bos.toByteArray();
     }
 
-    private java.security.Principal adminPrincipal() {
-        return () -> "admin@tripmate.vn";
+    private java.security.Principal createTestAdminPrincipal() {
+        String email = "p171-admin-" + UUID.randomUUID().toString().substring(0, 8) + "@tripmate.local";
+        userRepository.saveAndFlush(UserAccount.createAdmin("Phase 17.1 Test Admin", email, "test-encoded-password-hash"));
+        return () -> email;
     }
 
     private Destination createTestDestination(String slug, String name) {
@@ -88,13 +93,14 @@ class Phase171MediaManagementTest {
 
     @Test
     void uploadReplaceGallerySoftDeleteRestoreDuplicateAndHistoryWorkEndToEnd() throws Exception {
+        java.security.Principal admin = createTestAdminPrincipal();
         Destination dest = createTestDestination("p171-dest-" + UUID.randomUUID().toString().substring(0, 8), "Chùa Thiên Mụ QA");
         String initialCover = dest.getCoverImageUrl();
 
         // TEST 01 & 02: Upload real JPEG image and set as cover
         byte[] img1Bytes = makeJpegBytes(new Color(16, 61, 53), 1200, 750);
         MockMultipartFile file1 = new MockMultipartFile("file", "thien-mu-1.jpg", "image/jpeg", img1Bytes);
-        var up1 = controller.uploadImage(adminPrincipal(), dest.getId(), file1, true, "Chùa Thiên Mụ mới", "Ảnh test", "QA", "Owned", null, false);
+        var up1 = controller.uploadImage(admin, dest.getId(), file1, true, "Chùa Thiên Mụ mới", "Ảnh test", "QA", "Owned", null, false);
         assertThat(up1.data().image().getImageUrl()).startsWith("/api/media/");
         assertThat(up1.data().image().getThumbnailUrl()).contains("-thumb.");
         assertThat(up1.data().destinationCoverUrl()).isEqualTo(up1.data().image().getImageUrl());
@@ -114,27 +120,27 @@ class Phase171MediaManagementTest {
         // TEST 10: Duplicate SHA-256 rejected with 409 CONFLICT
         MockMultipartFile dupFile = new MockMultipartFile("file", "thien-mu-dup.jpg", "image/jpeg", img1Bytes);
         ResponseStatusException dupEx = assertThrows(ResponseStatusException.class, () ->
-            controller.uploadImage(adminPrincipal(), dest.getId(), dupFile, false, "Dup", null, null, null, null, false)
+            controller.uploadImage(admin, dest.getId(), dupFile, false, "Dup", null, null, null, null, false)
         );
         assertThat(dupEx.getStatusCode().value()).isEqualTo(409);
 
         // TEST 08: Upload 2nd distinct image into gallery, reorder, set as cover
         byte[] img2Bytes = makeJpegBytes(new Color(8, 127, 115), 1000, 625);
         MockMultipartFile file2 = new MockMultipartFile("file", "thien-mu-2.jpg", "image/jpeg", img2Bytes);
-        var up2 = controller.uploadImage(adminPrincipal(), dest.getId(), file2, false, "Góc sông Hương", "Ảnh 2", "QA", "Owned", null, false);
+        var up2 = controller.uploadImage(admin, dest.getId(), file2, false, "Góc sông Hương", "Ảnh 2", "QA", "Owned", null, false);
         assertThat(destinationService.getDetail(dest.getSlug()).gallery()).hasSize(2);
         assertThat(destinationService.getDetail(dest.getSlug()).destination().coverImageUrl())
             .isEqualTo(up1.data().image().getImageUrl());
 
-        controller.reorderImages(adminPrincipal(), dest.getId(),
+        controller.reorderImages(admin, dest.getId(),
             new ReorderImagesRequest(List.of(up2.data().image().getId(), up1.data().image().getId())));
-        controller.setAsCover(adminPrincipal(), up2.data().image().getId());
+        controller.setAsCover(admin, up2.data().image().getId());
         assertThat(destinationService.getDetail(dest.getSlug()).destination().coverImageUrl())
             .isEqualTo(up2.data().image().getImageUrl());
 
         // TEST 16: Concurrent Admin edit with stale expectedCoverUrl -> 409 CONFLICT
         ResponseStatusException conflictEx = assertThrows(ResponseStatusException.class, () ->
-            controller.selectCoverImage(adminPrincipal(), dest.getId(), new SelectCandidateRequest(
+            controller.selectCoverImage(admin, dest.getId(), new SelectCandidateRequest(
                 "https://upload.wikimedia.org/wikipedia/commons/test.jpg",
                 "https://commons.wikimedia.org/wiki/File:Test.jpg",
                 "Author", "CC BY-SA 4.0", null, "Attr", "sha", 800, 600,
@@ -144,12 +150,12 @@ class Phase171MediaManagementTest {
         assertThat(conflictEx.getStatusCode().value()).isEqualTo(409);
 
         // TEST 09: Soft-delete active cover switches to remaining image, then restore old cover
-        controller.deleteImage(adminPrincipal(), up2.data().image().getId(), up1.data().image().getId());
+        controller.deleteImage(admin, up2.data().image().getId(), up1.data().image().getId());
         assertThat(destinationService.getDetail(dest.getSlug()).destination().coverImageUrl())
             .isEqualTo(up1.data().image().getImageUrl());
         assertThat(imageRepository.findById(up2.data().image().getId()).orElseThrow().isDeleted()).isTrue();
 
-        controller.restoreImage(adminPrincipal(), up2.data().image().getId(), true);
+        controller.restoreImage(admin, up2.data().image().getId(), true);
         assertThat(destinationService.getDetail(dest.getSlug()).destination().coverImageUrl())
             .isEqualTo(up2.data().image().getImageUrl());
 
