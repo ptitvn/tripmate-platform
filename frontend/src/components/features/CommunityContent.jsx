@@ -3,11 +3,13 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import TravelImage from '@/components/ui/TravelImage';
+import { useAuth } from '@/context/AuthContext';
 import { apiClient } from '@/lib/api-client';
 import { utilitiesService } from '@/services/utilities.service';
 import { formatVnd } from '@/services/finance.service';
 
 export default function CommunityContent({ inWorkspace = false } = {}) {
+  const { user } = useAuth();
   const [posts, setPosts] = useState([]);
   const [selectedPost, setSelectedPost] = useState(null);
   const [myTrips, setMyTrips] = useState([]);
@@ -16,6 +18,8 @@ export default function CommunityContent({ inWorkspace = false } = {}) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [showReportForm, setShowReportForm] = useState(false);
+  const [reportReason, setReportReason] = useState('');
 
   // Publish form
   const [showPublish, setShowPublish] = useState(false);
@@ -127,14 +131,39 @@ export default function CommunityContent({ inWorkspace = false } = {}) {
     }
   }
 
-  async function handleReport(postId) {
+  async function handleReportSubmit(e) {
+    e.preventDefault();
+    if (!selectedPost || !reportReason.trim()) return;
     setError('');
     try {
-      await utilitiesService.reportCommunityPost(postId, 'Nội dung không phù hợp');
-      setNotice('Đã ghi nhận báo cáo bài viết.');
+      await utilitiesService.reportCommunityPost(selectedPost.id, reportReason.trim());
+      setShowReportForm(false);
+      setReportReason('');
+      setNotice('Đã gửi báo cáo bài viết tới hàng đợi kiểm duyệt.');
     } catch (err) {
       setError(err?.message || 'Vui lòng đăng nhập để báo cáo bài viết.');
     }
+  }
+
+  async function handleDeletePost(postId) {
+    if (!window.confirm('Gỡ vĩnh viễn bài chia sẻ lịch trình này khỏi cộng đồng? Chuyến đi gốc của bạn không bị ảnh hưởng.')) return;
+    setError('');
+    try {
+      await utilitiesService.deleteCommunityPost(postId);
+      setSelectedPost(null);
+      setNotice('Đã gỡ bài chia sẻ khỏi cộng đồng.');
+      await loadPosts();
+    } catch (err) {
+      setError(err?.message || 'Không thể gỡ bài viết.');
+    }
+  }
+
+  function handleSharePost(post) {
+    if (typeof window === 'undefined' || !post) return;
+    const url = `${window.location.origin}${inWorkspace ? '/app/community' : '/community'}?post=${post.id}`;
+    navigator.clipboard?.writeText(url)
+      .then(() => setNotice('Đã sao chép liên kết bài chia sẻ.'))
+      .catch(() => setNotice(`Liên kết chia sẻ: ${url}`));
   }
 
   return (
@@ -177,9 +206,11 @@ export default function CommunityContent({ inWorkspace = false } = {}) {
         {showPublish && (
           <form onSubmit={handlePublish} className="rounded-2xl border border-border bg-surface p-5 space-y-3">
             <h2 className="text-base font-semibold text-on-surface">Xuất bản lịch trình công khai (Snapshot)</h2>
-            <p className="text-xs text-on-surface-muted">
-              Hệ thống chỉ xuất bản bản chụp lịch trình (điểm đến, số ngày, hoạt động dự kiến). Tuyệt đối không công khai thành viên, chi tiêu, công nợ, mã đặt phòng hay ghi chú cá nhân.
-            </p>
+            <div className="rounded-xl border border-[#087F73]/25 bg-[#DCEDE5]/40 p-3 text-xs text-[#103D35] space-y-1">
+              <p className="font-semibold">Kiểm soát quyền riêng tư trước khi công khai:</p>
+              <p>✓ Công khai: điểm đến, số ngày, phong cách, hoạt động &amp; chi phí dự toán tham khảo.</p>
+              <p>✕ Luôn loại bỏ: email, mã đặt phòng, thành viên nhóm, chi tiêu cá nhân, công nợ, ghi chú riêng, lời mời và lịch sử chat.</p>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <select
                 value={sourceTripId}
@@ -257,18 +288,19 @@ export default function CommunityContent({ inWorkspace = false } = {}) {
                 Chưa có bài chia sẻ lịch trình nào phù hợp.
               </div>
             ) : (
-              posts.map((p, idx) => (
+              posts.map((p) => (
                 <article
                   key={p.id}
                   className="group rounded-[22px] border border-[#E2E8F0] bg-white overflow-hidden shadow-xs hover:border-[#087F73]/60 tm-card-hover flex flex-col justify-between"
                 >
                   <div>
                     <TravelImage
+                      imageUrl={p.coverImageUrl}
                       destination={p.destination}
                       province={p.destination}
                       name={p.title}
                       allowRegionalFallback
-                      variantIndex={idx}
+                      variantIndex={0}
                       aspectClass="aspect-[16/9]"
                     >
                       <div className="absolute inset-0 bg-gradient-to-t from-[#103D35]/75 via-transparent to-black/15" />
@@ -337,12 +369,47 @@ export default function CommunityContent({ inWorkspace = false } = {}) {
                   )}
                   <button
                     type="button"
-                    onClick={() => handleReport(selectedPost.id)}
-                    className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-600"
+                    onClick={() => handleSharePost(selectedPost)}
+                    className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-on-surface"
                   >
-                    Báo cáo
+                    Chia sẻ
                   </button>
+                  {user?.id && String(user.id) === String(selectedPost.authorId) ? (
+                    <button
+                      type="button"
+                      onClick={() => handleDeletePost(selectedPost.id)}
+                      className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600"
+                    >
+                      Gỡ bài
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowReportForm((v) => !v)}
+                      className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-600"
+                    >
+                      Báo cáo
+                    </button>
+                  )}
                 </div>
+                {showReportForm && (
+                  <form onSubmit={handleReportSubmit} className="rounded-xl border border-red-200 bg-red-50/70 p-3 space-y-2 text-xs">
+                    <label className="block font-semibold text-red-900">Lý do báo cáo bài viết</label>
+                    <input
+                      required
+                      type="text"
+                      maxLength={300}
+                      placeholder="VD: Chứa thông tin sai lệch hoặc spam..."
+                      value={reportReason}
+                      onChange={(e) => setReportReason(e.target.value)}
+                      className="w-full rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button type="button" onClick={() => setShowReportForm(false)} className="px-2.5 py-1 text-red-700">Hủy</button>
+                      <button type="submit" className="rounded-md bg-red-600 px-3 py-1 text-white font-semibold">Gửi báo cáo</button>
+                    </div>
+                  </form>
+                )}
               </>
             )}
           </div>

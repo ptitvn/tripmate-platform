@@ -1,10 +1,11 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import WorkspaceLayout from '@/components/layouts/WorkspaceLayout';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import TravelImage from '@/components/ui/TravelImage';
+import { VERIFIED_COVER_PRESETS } from '@/lib/travel-images';
 import { addDaysIso, errorText, money, viDate } from '@/lib/api';
 import {
   acceptInvitation,
@@ -14,7 +15,26 @@ import {
   duplicateTrip,
   listWorkspaceTrips,
   restoreTrip,
+  updateTripMetadata,
 } from '@/services/trip-management.service';
+
+const SORT_OPTIONS = [
+  ['START_ASC', 'Ngày khởi hành'],
+  ['CREATED_DESC', 'Mới tạo'],
+  ['UPDATED_DESC', 'Cập nhật gần nhất'],
+  ['TITLE_ASC', 'Tên chuyến đi (A–Z)'],
+];
+
+const TRIPS_VIEW_KEY = 'tripmate_trips_view_prefs';
+
+function readViewPrefs() {
+  if (typeof window === 'undefined') return {};
+  try {
+    return JSON.parse(window.sessionStorage.getItem(TRIPS_VIEW_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
 
 const FILTERS = [
   ['ALL', 'Tất cả'],
@@ -42,16 +62,24 @@ const ROLE_LABELS = {
 
 function MyTripsContent() {
   const router = useRouter();
-  const [filter, setFilter] = useState('ALL');
-  const [search, setSearch] = useState('');
-  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'list'
+  const [filter, setFilter] = useState(() => readViewPrefs().filter || 'ALL');
+  const [sortBy, setSortBy] = useState(() => readViewPrefs().sortBy || 'START_ASC');
+  const [search, setSearch] = useState(() => readViewPrefs().search || '');
+  const [viewMode, setViewMode] = useState(() => readViewPrefs().viewMode || 'grid'); // 'grid' | 'list'
   const [trips, setTrips] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [banner, setBanner] = useState('');
+  const [openMenuId, setOpenMenuId] = useState(null);
+  const [coverTrip, setCoverTrip] = useState(null);
+  const [coverInput, setCoverInput] = useState('');
+  const [savingCover, setSavingCover] = useState(false);
 
   // Modals
-  const [showCreate, setShowCreate] = useState(false);
+  const [showCreate, setShowCreate] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('create') === '1';
+  });
   const [createMode, setCreateMode] = useState('manual'); // 'manual' | 'ai'
   const [showJoin, setShowJoin] = useState(false);
   const [inviteToken, setInviteToken] = useState('');
@@ -66,7 +94,34 @@ function MyTripsContent() {
     travelerCount: 2,
     budgetVnd: 5000000,
     description: '',
+    coverImageUrl: '',
   });
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(TRIPS_VIEW_KEY, JSON.stringify({ filter, sortBy, search, viewMode }));
+    } catch {
+      // ignore storage errors
+    }
+  }, [filter, sortBy, search, viewMode]);
+
+  useEffect(() => {
+    if (!openMenuId) return undefined;
+    const onDocClick = () => setOpenMenuId(null);
+    window.addEventListener('click', onDocClick);
+    return () => window.removeEventListener('click', onDocClick);
+  }, [openMenuId]);
+
+  const sortedTrips = useMemo(() => {
+    const arr = [...trips];
+    arr.sort((a, b) => {
+      if (sortBy === 'TITLE_ASC') return String(a.title || '').localeCompare(String(b.title || ''), 'vi');
+      if (sortBy === 'CREATED_DESC') return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+      if (sortBy === 'UPDATED_DESC') return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
+      return String(a.startDate || '9999-12-31').localeCompare(String(b.startDate || '9999-12-31'));
+    });
+    return arr;
+  }, [trips, sortBy]);
 
   const refresh = useCallback(
     async (f = filter, q = search) => {
@@ -118,6 +173,7 @@ function MyTripsContent() {
         travelerCount: Math.max(1, Number(newTrip.travelerCount) || 2),
         budgetVnd: Math.max(0, Number(newTrip.budgetVnd) || 0),
         description: newTrip.description.trim() || undefined,
+        coverImageUrl: newTrip.coverImageUrl.trim() || undefined,
       });
       setShowCreate(false);
       setNewTrip({
@@ -128,6 +184,7 @@ function MyTripsContent() {
         travelerCount: 2,
         budgetVnd: 5000000,
         description: '',
+        coverImageUrl: '',
       });
       setBanner('Đã tạo chuyến đi mới thành công.');
       if (created?.id) {
@@ -192,6 +249,27 @@ function MyTripsContent() {
       refresh();
     } catch (e) {
       setError(errorText(e));
+    }
+  }
+
+  async function handleSaveCover(e) {
+    e.preventDefault();
+    if (!coverTrip) return;
+    setSavingCover(true);
+    setError('');
+    try {
+      await updateTripMetadata(coverTrip.id, {
+        coverImageUrl: coverInput.trim() || '',
+        expectedVersion: coverTrip.version,
+      });
+      setBanner(`Đã cập nhật ảnh bìa cho "${coverTrip.title}".`);
+      setCoverTrip(null);
+      setCoverInput('');
+      refresh();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setSavingCover(false);
     }
   }
 
@@ -281,8 +359,8 @@ function MyTripsContent() {
           ))}
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <div className="relative flex-1 lg:w-64 flex items-center">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+          <div className="relative flex-1 min-w-[180px] lg:w-60 flex items-center">
             <span className="material-symbols-outlined text-[17px] text-[#087F73] absolute left-3" aria-hidden="true">search</span>
             <input
               type="text"
@@ -292,6 +370,16 @@ function MyTripsContent() {
               className="w-full rounded-full border border-[#E2E8F0] bg-white pl-9 pr-4 py-2 text-xs text-[#142D29]"
             />
           </div>
+          <select
+            aria-label="Sắp xếp chuyến đi"
+            value={sortBy}
+            onChange={e => setSortBy(e.target.value)}
+            className="rounded-full border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-label font-semibold text-[#142D29] shrink-0"
+          >
+            {SORT_OPTIONS.map(([val, label]) => (
+              <option key={val} value={val}>{label}</option>
+            ))}
+          </select>
           <div className="inline-flex rounded-full border border-[#E2E8F0] bg-[#F8F7F3] p-0.5 shrink-0">
             <button
               type="button"
@@ -358,26 +446,28 @@ function MyTripsContent() {
         </section>
       ) : (
         <div className={viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6' : 'flex flex-col gap-4'}>
-          {trips.map((trip, idx) => {
+          {sortedTrips.map((trip, idx) => {
             const st = STATUS_META[trip.status] || STATUS_META.PLANNED;
+            const isMenuOpen = openMenuId === trip.id;
             return (
               <article
                 key={trip.id}
                 style={{ animationDelay: `${Math.min(idx, 6) * 45}ms` }}
-                className={`group rounded-[22px] border border-[#E2E8F0] bg-white overflow-hidden shadow-[0_8px_24px_-14px_rgba(16,61,53,0.1)] hover:border-[#087F73]/60 tm-card-hover tm-slide-up flex ${
+                className={`group relative rounded-[22px] border border-[#E2E8F0] bg-white overflow-visible shadow-[0_8px_24px_-14px_rgba(16,61,53,0.1)] hover:border-[#087F73]/60 tm-card-hover tm-slide-up flex ${
                   viewMode === 'list' ? 'flex-col sm:flex-row' : 'flex-col justify-between'
                 }`}
               >
                 <Link
                   href={`/app/trips/${trip.id}`}
-                  className={viewMode === 'list' ? 'sm:w-60 shrink-0 block' : 'block'}
+                  className={`overflow-hidden ${viewMode === 'list' ? 'sm:w-60 shrink-0 block rounded-t-[22px] sm:rounded-l-[22px] sm:rounded-tr-none' : 'block rounded-t-[22px]'}`}
                 >
                   <TravelImage
+                    imageUrl={trip.coverImageUrl}
                     destination={trip.destination}
                     province={trip.destination}
                     name={trip.title}
                     allowRegionalFallback
-                    variantIndex={idx}
+                    variantIndex={0}
                     aspectClass={viewMode === 'list' ? 'aspect-[16/10] sm:h-full sm:aspect-auto' : 'aspect-[16/10]'}
                   >
                     <div className="absolute inset-0 bg-gradient-to-t from-[#103D35]/75 via-transparent to-black/15" />
@@ -395,7 +485,7 @@ function MyTripsContent() {
                     <span className="absolute bottom-3 left-3 px-2.5 py-0.5 rounded-full bg-black/45 backdrop-blur-sm text-white text-[11px] font-label font-medium">
                       {trip.destination}
                     </span>
-                    <span className="absolute bottom-3 right-3 px-2.5 py-0.5 rounded-full bg-black/45 backdrop-blur-sm text-white text-[10px] font-label">
+                    <span className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-black/45 backdrop-blur-sm text-white text-[10px] font-label font-semibold">
                       {ROLE_LABELS[trip.myRole] || trip.myRole}
                     </span>
                   </TravelImage>
@@ -413,46 +503,110 @@ function MyTripsContent() {
                       {viDate(trip.startDate)} → {viDate(trip.endDate)} ({trip.durationDays} ngày)
                     </p>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#64748B] pt-1 tm-num">
-                      <span>{trip.travelerCount} thành viên</span>
+                      <span>{trip.travelerCount || 1} người dự kiến</span>
+                      {typeof trip.collaboratorCount === 'number' && trip.collaboratorCount > 0 && (
+                        <span>• {trip.collaboratorCount} thành viên đã tham gia</span>
+                      )}
                       <span>• {trip.activityCount} hoạt động</span>
                       <span>
                         • <strong className="text-[#087F73] font-bold">{money(trip.plannedBudgetVnd)}</strong>
                       </span>
                     </div>
+                    {trip.description && (
+                      <p className="text-xs text-[#64748B] line-clamp-2 pt-0.5">{trip.description}</p>
+                    )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-[#E2E8F0] text-[11px]">
+                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#E2E8F0] text-[11px]">
                     <Link
                       href={`/app/trips/${trip.id}`}
-                      className="px-3.5 py-1.5 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white font-label font-semibold transition-colors"
+                      className="px-4 py-2 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white font-label font-semibold transition-colors"
                     >
-                      Mở Workspace
+                      Mở chuyến đi
                     </Link>
-                    <button
-                      type="button"
-                      onClick={() => handleDuplicate(trip.id)}
-                      className="px-3 py-1.5 rounded-full border border-[#E2E8F0] bg-[#F8F7F3] hover:border-[#087F73] font-label font-semibold text-[#142D29]"
-                    >
-                      Sao chép
-                    </button>
-                    {trip.myRole === 'OWNER' && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => handleArchiveToggle(trip)}
-                          className="px-3 py-1.5 rounded-full border border-[#E2E8F0] bg-[#F8F7F3] hover:border-[#087F73] font-label font-semibold text-[#142D29]"
+
+                    <div className="relative">
+                      <button
+                        type="button"
+                        aria-label={`Tùy chọn cho ${trip.title}`}
+                        aria-expanded={isMenuOpen}
+                        onClick={e => {
+                          e.stopPropagation();
+                          setOpenMenuId(isMenuOpen ? null : trip.id);
+                        }}
+                        className="w-8 h-8 rounded-full border border-[#E2E8F0] bg-[#F8F7F3] hover:border-[#087F73] text-[#142D29] flex items-center justify-center transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">more_horiz</span>
+                      </button>
+
+                      {isMenuOpen && (
+                        <div
+                          role="menu"
+                          onClick={e => e.stopPropagation()}
+                          className="absolute right-0 bottom-10 z-30 w-44 rounded-2xl border border-[#E2E8F0] bg-white shadow-xl p-1.5 flex flex-col gap-0.5 text-xs"
                         >
-                          {trip.status === 'ARCHIVED' ? 'Khôi phục' : 'Lưu trữ'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(trip)}
-                          className="px-2.5 py-1.5 rounded-full border border-error/40 text-error hover:bg-error-container font-label font-semibold ml-auto"
-                        >
-                          Xóa
-                        </button>
-                      </>
-                    )}
+                          <Link
+                            role="menuitem"
+                            href={`/app/trips/${trip.id}`}
+                            className="px-3 py-2 rounded-xl hover:bg-[#F8F7F3] text-[#142D29] font-medium"
+                          >
+                            Xem chuyến đi
+                          </Link>
+                          {trip.myRole === 'OWNER' && (
+                            <button
+                              role="menuitem"
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                setCoverTrip(trip);
+                                setCoverInput(trip.coverImageUrl || '');
+                              }}
+                              className="text-left px-3 py-2 rounded-xl hover:bg-[#F8F7F3] text-[#142D29] font-medium"
+                            >
+                              Đổi ảnh bìa
+                            </button>
+                          )}
+                          <button
+                            role="menuitem"
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              handleDuplicate(trip.id);
+                            }}
+                            className="text-left px-3 py-2 rounded-xl hover:bg-[#F8F7F3] text-[#142D29] font-medium"
+                          >
+                            Sao chép
+                          </button>
+                          {trip.myRole === 'OWNER' && (
+                            <>
+                              <button
+                                role="menuitem"
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuId(null);
+                                  handleArchiveToggle(trip);
+                                }}
+                                className="text-left px-3 py-2 rounded-xl hover:bg-[#F8F7F3] text-[#142D29] font-medium"
+                              >
+                                {trip.status === 'ARCHIVED' ? 'Khôi phục' : 'Lưu trữ'}
+                              </button>
+                              <div className="h-px bg-[#E2E8F0] my-0.5" />
+                              <button
+                                role="menuitem"
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuId(null);
+                                  handleDelete(trip);
+                                }}
+                                className="text-left px-3 py-2 rounded-xl hover:bg-error-container text-error font-semibold"
+                              >
+                                Xóa chuyến đi
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               </article>
@@ -602,6 +756,61 @@ function MyTripsContent() {
               </form>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Change Cover Image Modal (Verified Wikimedia Commons Presets + Custom URL) */}
+      {coverTrip && (
+        <div className="fixed inset-0 z-50 bg-[#103D35]/55 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true">
+          <form onSubmit={handleSaveCover} className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-[24px] border border-[#E2E8F0] bg-white p-6 shadow-2xl flex flex-col gap-4 text-sm tm-tab-panel">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="font-headline text-lg font-bold text-[#142D29]">Đổi ảnh bìa chuyến đi</h3>
+                <p className="text-xs text-[#64748B] mt-0.5">{coverTrip.title}</p>
+              </div>
+              <button type="button" onClick={() => setCoverTrip(null)} aria-label="Đóng" className="w-8 h-8 rounded-full hover:bg-[#F8F7F3] text-lg font-bold text-[#64748B]">×</button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {VERIFIED_COVER_PRESETS.map(p => {
+                const active = coverInput === p.url;
+                return (
+                  <button
+                    key={p.url}
+                    type="button"
+                    onClick={() => setCoverInput(p.url)}
+                    className={`rounded-xl overflow-hidden border-2 text-left transition-all ${
+                      active ? 'border-[#087F73] ring-2 ring-[#087F73]/25' : 'border-transparent hover:border-[#CBD5E1]'
+                    }`}
+                  >
+                    <img src={p.url} alt={p.label} className="w-full h-16 object-cover" />
+                    <span className="block px-1.5 py-1 text-[10px] font-medium text-[#142D29] truncate bg-[#F8F7F3]">
+                      {p.region}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <label className="flex flex-col gap-1">
+              <span className="text-xs font-label font-semibold text-[#142D29]">Hoặc dán đường dẫn ảnh bìa (tùy chọn)</span>
+              <input
+                value={coverInput}
+                onChange={e => setCoverInput(e.target.value)}
+                placeholder="/images/destinations/... hoặc https://..."
+                className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2 text-xs"
+              />
+            </label>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
+              <button type="button" onClick={() => setCoverTrip(null)} className="px-4 py-2 rounded-full border border-[#E2E8F0] text-xs font-label font-semibold">
+                Hủy
+              </button>
+              <button type="submit" disabled={savingCover} className="px-5 py-2 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white text-xs font-label font-semibold disabled:opacity-50">
+                {savingCover ? 'Đang lưu…' : 'Lưu ảnh bìa'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

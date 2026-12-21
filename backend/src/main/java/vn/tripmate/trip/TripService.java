@@ -90,8 +90,8 @@ public class TripService {
         SettlementSummaryDto settlement = SettlementCalculator.calculate(t.getBudgetVnd(), memberDtos, rawExpenses);
 
         return new TripDetailDto(
-            t.getId(), t.getTitle(), t.getDestination(),
-            t.getStartDate(), t.getEndDate(), t.getBudgetVnd(),
+            t.getId(), t.getTitle(), t.getDescription(), t.getDestination(),
+            t.getStartDate(), t.getEndDate(), t.getTravelerCount(), t.getBudgetVnd(),
             memberDtos, activityDtos, expenseDtos, checklistDtos, settlement
         );
     }
@@ -154,6 +154,7 @@ public class TripService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Có hoạt động ngoài khoảng ngày mới. Hãy sửa hoặc xóa chúng trước.");
         }
         t.update(r);
+        budgetInitializer.syncTotalBudgetInCurrentTx(t.getId(), t.getBudgetVnd());
         return buildDetail(t);
     }
 

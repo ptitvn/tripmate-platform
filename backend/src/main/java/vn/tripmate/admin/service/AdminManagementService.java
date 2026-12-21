@@ -1,5 +1,9 @@
 package vn.tripmate.admin.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,6 +46,7 @@ import java.util.stream.Collectors;
 
 @Service
 public class AdminManagementService {
+    private static final Logger log = LoggerFactory.getLogger(AdminManagementService.class);
     private static final List<PromptVersionInfoDto> MANAGED_PROMPTS = List.of(
         new PromptVersionInfoDto("GENERATE_TRAVEL_OPTIONS", "v1.2-grounded", "Tạo 3 phương án du lịch cá nhân hóa kèm Destination Grounding", "ACTIVE", "Source Control (PromptBuilder)"),
         new PromptVersionInfoDto("GENERATE_DETAILED_ITINERARY", "v2.1-grounded", "Tạo lịch trình chi tiết từng ngày và khung giờ (Phase 02)", "ACTIVE", "Source Control (PromptBuilder)"),
@@ -462,6 +467,45 @@ public class AdminManagementService {
             regEnabled,
             MANAGED_PROMPTS
         );
+    }
+
+    /**
+     * Restore Admin-persisted runtime AI settings from database on backend startup.
+     * Precedence: explicit env kill-switch (AI_ENABLED=false) ALWAYS wins and keeps AI disabled.
+     * Otherwise, persisted Admin decision (e.g., AI_ENABLED=false) is re-applied across restarts.
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    @Transactional(readOnly = true)
+    public void loadPersistedRuntimeConfig() {
+        try {
+            boolean envEnabled = aiProps.isEnabled();
+            configRepo.findById("AI_ENABLED").ifPresent(cfg -> {
+                boolean dbEnabled = Boolean.parseBoolean(cfg.getConfigValue());
+                if (!envEnabled) {
+                    log.info("AI_ENABLED remains false due to environment override (DB value={})", dbEnabled);
+                    aiProps.setEnabledRuntime(false);
+                } else {
+                    aiProps.setEnabledRuntime(dbEnabled);
+                    log.info("Restored persisted AI_ENABLED={} from system_runtime_configs", dbEnabled);
+                }
+            });
+            restoreIntConfig("AI_MAX_OUTPUT_TOKENS", aiProps::setMaxOutputTokensRuntime);
+            restoreIntConfig("AI_DAILY_REQUEST_LIMIT", aiProps::setDailyRequestLimitRuntime);
+            restoreIntConfig("AI_GLOBAL_DAILY_LIMIT", aiProps::setGlobalDailyLimitRuntime);
+            restoreIntConfig("AI_MAX_TRIP_DAYS", aiProps::setMaxTripDaysRuntime);
+        } catch (Exception ex) {
+            log.warn("Could not restore persisted AI runtime config on startup: {}", ex.getMessage());
+        }
+    }
+
+    private void restoreIntConfig(String key, java.util.function.IntConsumer setter) {
+        configRepo.findById(key).ifPresent(cfg -> {
+            try {
+                setter.accept(Integer.parseInt(cfg.getConfigValue().trim()));
+            } catch (NumberFormatException ignored) {
+                log.warn("Ignoring invalid persisted integer config {}={}", key, cfg.getConfigValue());
+            }
+        });
     }
 
     @Transactional

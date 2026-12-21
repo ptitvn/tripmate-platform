@@ -1,10 +1,21 @@
 'use client';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import AiItineraryMap from '@/components/ai/AiItineraryMap';
+const AiItineraryMap = dynamic(() => import('@/components/ai/AiItineraryMap'), {
+  ssr: false,
+  loading: () => (
+    <div
+      className="h-[340px] w-full rounded-2xl border border-[#E2E8F0] bg-[#F8F7F3] animate-pulse"
+      aria-label="Đang tải bản đồ…"
+    />
+  ),
+});
+import AddPlaceToTripForm from '@/components/trips/AddPlaceToTripForm';
 import TravelImage from '@/components/ui/TravelImage';
 import { useAuth } from '@/context/AuthContext';
+import { useGlobalAiAssistant } from '@/context/GlobalAiAssistantContext';
 import { errorText, mapSearchUrl } from '@/lib/api';
 import {
   addFavorite,
@@ -13,7 +24,7 @@ import {
   removeFavorite,
   searchGlobalPlaces,
 } from '@/services/explore.service';
-import { addTripActivity, listWorkspaceTrips } from '@/services/trip-management.service';
+import { listWorkspaceTrips } from '@/services/trip-management.service';
 
 const QUICK_SUGGESTIONS = [
   'Đài tưởng niệm Tuyên Quang',
@@ -26,6 +37,7 @@ const QUICK_SUGGESTIONS = [
 
 function MapContentInner({ inWorkspace = false } = {}) {
   const { user } = useAuth();
+  const { openGeneralChat } = useGlobalAiAssistant();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -47,7 +59,6 @@ function MapContentInner({ inWorkspace = false } = {}) {
   const [trips, setTrips] = useState([]);
   const [selectedTripId, setSelectedTripId] = useState('');
   const [showAddTrip, setShowAddTrip] = useState(false);
-  const [addingTrip, setAddingTrip] = useState(false);
   const [actionBanner, setActionBanner] = useState('');
 
   useEffect(() => {
@@ -188,30 +199,10 @@ function MapContentInner({ inWorkspace = false } = {}) {
     }
   }
 
-  async function handleAddSelectedToTrip() {
-    if (!selected || !selectedTripId || addingTrip) return;
-    setAddingTrip(true);
-    setError('');
-    setActionBanner('');
-    try {
-      await addTripActivity(Number(selectedTripId), 1, {
-        title: `Ghé thăm ${selected.name}`,
-        category: selected.category || 'Tham quan',
-        placeName: selected.name,
-        address: selected.address || selected.province || 'Việt Nam',
-        description: selected.shortDescription || '',
-        startTime: '09:00',
-        endTime: '11:00',
-        estimatedCost: 0,
-      });
-      setActionBanner(`Đã thêm "${selected.name}" vào chuyến đi.`);
-      setShowAddTrip(false);
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setAddingTrip(false);
-    }
-  }
+  const handleTripActivityAdded = result => {
+    setActionBanner(result?.message || `Đã thêm "${selected?.name}" vào chuyến đi.`);
+    setShowAddTrip(false);
+  };
 
   const dbResults = searchData?.databaseResults || [];
   const extResults = searchData?.externalResults || [];
@@ -338,6 +329,20 @@ function MapContentInner({ inWorkspace = false } = {}) {
                 Tìm
               </button>
             </div>
+            <button
+              type="button"
+              onClick={() =>
+                openGeneralChat(
+                  selected?.name || activeQuery
+                    ? `Gợi ý địa điểm tham quan, ăn uống và thứ tự di chuyển hợp lý quanh ${selected?.name || activeQuery}.`
+                    : 'Gợi ý các điểm đến nổi bật tại Việt Nam phù hợp cho chuyến đi cuối tuần.'
+                )
+              }
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#087F73]/30 bg-[#DCEDE5]/55 hover:bg-[#DCEDE5] px-3 py-2 text-xs font-label font-semibold text-[#103D35] transition-colors"
+            >
+              <span className="material-symbols-outlined text-[15px] text-[#087F73]" aria-hidden="true">auto_awesome</span>
+              <span>Hỏi AI gợi ý khu vực này</span>
+            </button>
           </form>
 
           {/* Quick Suggestions */}
@@ -552,26 +557,15 @@ function MapContentInner({ inWorkspace = false } = {}) {
               </div>
 
               {showAddTrip && user && (
-                <div className="rounded-xl border border-[#087F73]/30 bg-[#F8F7F3] p-3 flex flex-col sm:flex-row gap-2.5 tm-tab-panel">
-                  <select
-                    value={selectedTripId}
-                    onChange={e => setSelectedTripId(e.target.value)}
-                    className="flex-1 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#142D29]"
-                  >
-                    {trips.length === 0 && <option value="">Chưa có chuyến đi nào</option>}
-                    {trips.map(t => (
-                      <option key={t.id} value={t.id}>{t.title} ({t.destination})</option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    disabled={addingTrip || !selectedTripId}
-                    onClick={handleAddSelectedToTrip}
-                    className="px-4 py-2 rounded-full bg-[#087F73] hover:bg-[#06665D] text-white text-xs font-label font-semibold disabled:opacity-50"
-                  >
-                    {addingTrip ? 'Đang thêm…' : 'Lưu vào chuyến đi'}
-                  </button>
-                </div>
+                <AddPlaceToTripForm
+                  key={`${selected.id || selected.slug || selected.name}-${selectedTripId}`}
+                  place={selected}
+                  trips={trips}
+                  initialTripId={selectedTripId}
+                  defaultTitlePrefix="Ghé thăm"
+                  onSuccess={handleTripActivityAdded}
+                  onCancel={() => setShowAddTrip(false)}
+                />
               )}
             </div>
           )}

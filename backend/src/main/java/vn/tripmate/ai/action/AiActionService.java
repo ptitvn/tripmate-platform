@@ -129,8 +129,9 @@ public class AiActionService {
     ) {
         String norm = AiActionValidator.normalize(rawMessage);
 
-        // 1. Cấm các thao tác ngoài phạm vi Phase 12 (thanh toán, chuyển tiền, đặt phòng, xóa chuyến, xóa tài khoản, đổi quyền)
-        if (isForbiddenActionCommand(norm)) {
+        // 1. Cấm các thao tác ngoài phạm vi (nhưng nếu câu ghép có vế hợp lệ như "Thêm áo mưa vào checklist và thanh toán phòng" thì giữ lại phần hợp lệ!)
+        String[] compoundClauses = splitCompoundClauses(rawMessage);
+        if (compoundClauses.length == 1 && isForbiddenActionCommand(norm)) {
             return new ActionTurnOutcome(
                 true,
                 "Trợ lý AI hiện không thực hiện các thao tác thanh toán, chuyển tiền, đặt phòng tự động, xóa chuyến đi/tài khoản hoặc thay đổi quyền thành viên. "
@@ -143,16 +144,36 @@ public class AiActionService {
         }
 
         // 2. Phân biệt câu hỏi tư vấn vs lệnh thao tác (ví dụ "Có nên mang áo mưa không?" -> KHÔNG tạo proposal!)
-        if (isAdvisoryQuestionOnly(norm)) {
+        if (compoundClauses.length == 1 && isAdvisoryQuestionOnly(norm)) {
             return ActionTurnOutcome.notAction();
         }
 
-        // 3. Kiểm tra nếu đang có đề xuất PENDING trong hội thoại và người dùng đang tinh chỉnh nhiều lượt ("muộn hơn 1 tiếng", "buổi chiều 3 giờ", ...)
+        // 3. Kiểm tra nếu đang có đề xuất PENDING trong hội thoại:
+        //    - Cho phép hủy nhanh ("bỏ yêu cầu", "hủy đề xuất")
+        //    - Cho phép nối nhiều lượt ("15 giờ", "muộn hơn 1 tiếng", "buổi chiều", ...)
         List<AiActionProposal> pendingList = proposalRepo
             .findByUserIdAndConversationIdAndStatusOrderByCreatedAtDesc(userId, conversationId, "PENDING");
         AiActionProposal activePending = pendingList.isEmpty() ? null : pendingList.getFirst();
+        if (activePending != null && isCancelPendingCommand(norm)) {
+            activePending.markCancelled(clock.instant());
+            proposalRepo.saveAndFlush(activePending);
+            return new ActionTurnOutcome(
+                true,
+                "Đã bỏ yêu cầu đang chờ (\"" + activePending.getTitle() + "\"). Không có dữ liệu nào bị thay đổi.",
+                null,
+                List.of(),
+                List.of("Thêm áo mưa vào checklist", "Còn bao nhiêu tiền?"),
+                List.of()
+            );
+        }
         if (activePending != null && isRefinementForPending(norm, activePending)) {
             return refinePendingProposal(userId, activePending, rawMessage, norm);
+        }
+
+        // 3b. Phase 15 — Xử lý câu ghép nhiều yêu cầu (VD: "Thêm áo mưa vào checklist và thêm Hồ Xuân Hương vào chiều ngày 2"
+        //     hoặc "Thêm áo mưa vào checklist và thanh toán tiền phòng").
+        if (compoundClauses.length > 1) {
+            return handleCompoundClauses(userId, conversationId, scopeId, activeDayNumber, compoundClauses);
         }
 
         // 4. Kiểm tra lệnh thêm Checklist hoặc thêm Hoạt động
@@ -699,10 +720,87 @@ public class AiActionService {
         return false;
     }
 
+    private static final Pattern COMPOUND_SPLIT_PAT = Pattern.compile(
+        "(?iu)(?:\\s*;\\s*|\\s+và\\s+(?=(?:hãy\\s+)?(?:thêm|bổ\\s+sung|xếp|chèn|đặt|thanh\\s+toán|chuyển\\s+tiền|xóa|mời|công\\s+khai)\\b))"
+    );
+
+    static String[] splitCompoundClauses(String rawMessage) {
+        if (rawMessage == null || rawMessage.isBlank()) return new String[0];
+        String[] parts = COMPOUND_SPLIT_PAT.split(rawMessage.trim());
+        List<String> cleaned = new ArrayList<>();
+        for (String p : parts) {
+            String t = p.trim();
+            if (t.length() >= 3) cleaned.add(t);
+        }
+        return cleaned.size() > 1 ? cleaned.toArray(new String[0]) : new String[]{rawMessage.trim()};
+    }
+
+    private ActionTurnOutcome handleCompoundClauses(
+        Long userId,
+        String conversationId,
+        String scopeId,
+        Integer activeDayNumber,
+        String[] clauses
+    ) {
+        String primaryClause = null;
+        List<String> secondarySupported = new ArrayList<>();
+        List<String> unsupported = new ArrayList<>();
+
+        for (String clause : clauses) {
+            String cn = AiActionValidator.normalize(clause);
+            if (isForbiddenActionCommand(cn)) {
+                unsupported.add(clause);
+            } else if (isAddChecklistCommand(cn) || isAddActivityCommand(cn)) {
+                if (primaryClause == null) primaryClause = clause;
+                else secondarySupported.add(clause);
+            } else {
+                unsupported.add(clause);
+            }
+        }
+
+        if (primaryClause == null) {
+            return ActionTurnOutcome.notAction();
+        }
+
+        ActionTurnOutcome primary = tryHandleActionIntent(
+            userId, conversationId, null, scopeId, activeDayNumber, primaryClause
+        );
+        if (!primary.handled()) {
+            return primary;
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("Mình đã tách yêu cầu của bạn thành nhiều việc riêng biệt:\n");
+        sb.append("• Việc 1 (đã tạo thẻ xác nhận bên dưới): ").append(primaryClause).append("\n");
+
+        List<String> nextSuggestions = new ArrayList<>(primary.suggestions());
+        for (int i = 0; i < secondarySupported.size(); i++) {
+            String sec = secondarySupported.get(i);
+            sb.append("• Việc ").append(i + 2).append(" (chờ xử lý tiếp): ").append(sec)
+                .append(" — nhấn gợi ý bên dưới để tạo thẻ xác nhận riêng sau khi xem xong việc 1.\n");
+            nextSuggestions.add(0, sec);
+        }
+        for (String bad : unsupported) {
+            sb.append("• Chưa hỗ trợ tự động (vui lòng thao tác trực tiếp): ").append(bad).append("\n");
+        }
+        sb.append("\n").append(primary.reply());
+
+        List<String> dedupSug = new ArrayList<>(new LinkedHashSet<>(nextSuggestions)).stream().limit(4).toList();
+        return new ActionTurnOutcome(
+            true, sb.toString().trim(), primary.proposal(), primary.navActions(), dedupSug, primary.tripChoices()
+        );
+    }
+
+    private static boolean isCancelPendingCommand(String norm) {
+        return norm.equals("huy") || norm.equals("bo qua") || norm.equals("thoi")
+            || norm.contains("huy de xuat") || norm.contains("bo yeu cau") || norm.contains("huy yeu cau");
+    }
+
     private static boolean isRefinementForPending(String norm, AiActionProposal pending) {
         if (!AiActionDtos.TOOL_ADD_ACTIVITY.equals(pending.getActionType())) return false;
         return SHIFT_LATER_PAT.matcher(norm).find()
             || SHIFT_EARLIER_PAT.matcher(norm).find()
+            || HOUR_PAT.matcher(norm).find()
             || norm.startsWith("doi sang ")
             || norm.startsWith("chuyen sang ")
             || norm.startsWith("buoi chieu")
@@ -782,6 +880,43 @@ public class AiActionService {
         }
         if (hour < 0 || hour > 23 || min < 0 || min > 59) return null;
         return LocalTime.of(hour, min);
+    }
+
+    public Optional<ActionProposalDto> findProposalDto(Long userId, String proposalId) {
+        if (proposalId == null || proposalId.isBlank()) return Optional.empty();
+        return proposalRepo.findByIdAndUserId(proposalId, userId).map(e -> {
+            String effectiveStatus = e.getStatus();
+            if ("PENDING".equals(effectiveStatus) && e.getExpiresAt() != null && e.getExpiresAt().isBefore(clock.instant())) {
+                effectiveStatus = "EXPIRED";
+            }
+            String tripTitle = "Chuyến đi";
+            try {
+                tripTitle = tripManagementService.getTripItinerary(userId, e.getTripId()).trip().title();
+            } catch (Exception ignored) {
+                // Keep generic label if user no longer has access
+            }
+            List<ChecklistProposalItemDto> checklist = null;
+            ActivityProposalPayloadDto activity = null;
+            List<String> warnings = List.of();
+            try {
+                if (AiActionDtos.TOOL_ADD_CHECKLIST.equals(e.getActionType())) {
+                    checklist = readChecklistItems(e.getPayloadJson());
+                } else {
+                    activity = fromJson(e.getPayloadJson(), ActivityProposalPayloadDto.class);
+                }
+                if (e.getWarningsJson() != null && !e.getWarningsJson().isBlank()) {
+                    warnings = objectMapper.readValue(e.getWarningsJson(), new TypeReference<List<String>>() {});
+                }
+            } catch (Exception ignored) {
+                // Ignore malformed historical payload
+            }
+            return new ActionProposalDto(
+                e.getId(), e.getConversationId(), e.getTripId(), tripTitle,
+                e.getActionType(), e.getTitle(), e.getSummary(),
+                checklist, activity, warnings != null ? warnings : List.of(),
+                e.getSourceVersion(), effectiveStatus, e.getExpiresAt(), true
+            );
+        });
     }
 
     private ActionProposalDto toDto(

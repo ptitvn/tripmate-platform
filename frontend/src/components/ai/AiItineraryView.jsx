@@ -18,7 +18,16 @@ import {
   restoreItineraryVersion,
   updateItineraryActivity,
 } from '@/services/ai-planner.service';
-import AiItineraryMap from './AiItineraryMap';
+import dynamic from 'next/dynamic';
+const AiItineraryMap = dynamic(() => import('./AiItineraryMap'), {
+  ssr: false,
+  loading: () => (
+    <div
+      className="h-[300px] w-full rounded-2xl border border-[#E2E8F0] bg-[#F8F7F3] animate-pulse"
+      aria-label="Đang tải bản đồ…"
+    />
+  ),
+});
 import ActivityEditorModal from './ActivityEditorModal';
 import {
   NaturalLanguageAdjustDialog,

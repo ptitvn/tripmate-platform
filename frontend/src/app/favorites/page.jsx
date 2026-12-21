@@ -4,22 +4,23 @@ import Link from 'next/link';
 import WorkspaceLayout from '@/components/layouts/WorkspaceLayout';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import TravelImage from '@/components/ui/TravelImage';
+import AddPlaceToTripForm from '@/components/trips/AddPlaceToTripForm';
 import { errorText, money } from '@/lib/api';
 import { listFavoriteDetails, removeFavorite } from '@/services/explore.service';
-import { addTripActivity, listWorkspaceTrips } from '@/services/trip-management.service';
+import { listWorkspaceTrips } from '@/services/trip-management.service';
 
 function FavoritesContent() {
   const [items, setItems] = useState([]);
   const [search, setSearch] = useState('');
   const [province, setProvince] = useState('ALL');
+  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'list'
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [banner, setBanner] = useState('');
 
   const [trips, setTrips] = useState([]);
-  const [addingSlug, setAddingSlug] = useState(null);
+  const [addingPlace, setAddingPlace] = useState(null);
   const [selectedTripId, setSelectedTripId] = useState('');
-  const [busyAdd, setBusyAdd] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -68,29 +69,9 @@ function FavoritesContent() {
     }
   }
 
-  async function handleAddToTrip(dest) {
-    if (!selectedTripId || busyAdd) return;
-    setBusyAdd(true);
-    setError('');
-    setBanner('');
-    try {
-      await addTripActivity(Number(selectedTripId), 1, {
-        title: `Tham quan ${dest.name}`,
-        category: dest.category || 'Tham quan',
-        placeName: dest.name,
-        address: dest.address || dest.province,
-        description: dest.shortDescription || '',
-        startTime: '09:00',
-        endTime: '11:00',
-        estimatedCost: dest.estimatedMinCostVnd || 0,
-      });
-      setBanner(`Đã thêm "${dest.name}" vào chuyến đi.`);
-      setAddingSlug(null);
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setBusyAdd(false);
-    }
+  function handleTripActivityAdded(result) {
+    setBanner(result?.message || `Đã thêm "${addingPlace?.name}" vào lịch trình chuyến đi.`);
+    setAddingPlace(null);
   }
 
   return (
@@ -152,6 +133,26 @@ function FavoritesContent() {
             <option key={p} value={p}>{p}</option>
           ))}
         </select>
+        <div className="inline-flex rounded-full border border-[#E2E8F0] bg-[#F8F7F3] p-0.5 self-start sm:self-auto shrink-0">
+          <button
+            type="button"
+            onClick={() => setViewMode('grid')}
+            className={`px-3 py-1.5 rounded-full text-xs font-label font-semibold transition-colors ${
+              viewMode === 'grid' ? 'bg-[#103D35] text-white' : 'text-[#64748B]'
+            }`}
+          >
+            Lưới
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('list')}
+            className={`px-3 py-1.5 rounded-full text-xs font-label font-semibold transition-colors ${
+              viewMode === 'list' ? 'bg-[#103D35] text-white' : 'text-[#64748B]'
+            }`}
+          >
+            Danh sách
+          </button>
+        </div>
       </section>
 
       {loading ? (
@@ -172,20 +173,22 @@ function FavoritesContent() {
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className={viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5' : 'flex flex-col gap-4'}>
           {filtered.map(d => (
             <article
               key={d.id}
-              className="group rounded-[22px] border border-[#E2E8F0] bg-white overflow-hidden shadow-[0_8px_24px_-14px_rgba(16,61,53,0.1)] hover:border-[#087F73]/60 tm-card-hover flex flex-col justify-between"
+              className={`group rounded-[22px] border border-[#E2E8F0] bg-white overflow-hidden shadow-[0_8px_24px_-14px_rgba(16,61,53,0.1)] hover:border-[#087F73]/60 tm-card-hover flex ${
+                viewMode === 'list' ? 'flex-col sm:flex-row' : 'flex-col justify-between'
+              }`}
             >
-              <div>
-                <Link href={`/explore/${d.slug}?from=workspace&source=favorites`} className="block">
+              <div className={viewMode === 'list' ? 'flex flex-col sm:flex-row flex-1 min-w-0' : ''}>
+                <Link href={`/explore/${d.slug}?from=workspace&source=favorites`} className={viewMode === 'list' ? 'sm:w-56 shrink-0 block' : 'block'}>
                   <TravelImage
                     slug={d.slug}
                     province={d.province}
                     name={d.name}
                     imageUrl={d.imageUrl}
-                    aspectClass="aspect-[16/10]"
+                    aspectClass={viewMode === 'list' ? 'aspect-[16/10] sm:h-full sm:aspect-auto' : 'aspect-[16/10]'}
                   >
                     <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-white/95 text-[#103D35] text-[11px] font-label font-bold">
                       {d.province}
@@ -220,11 +223,17 @@ function FavoritesContent() {
                     </Link>
                     <button
                       type="button"
-                      onClick={() => setAddingSlug(addingSlug === d.slug ? null : d.slug)}
+                      onClick={() => setAddingPlace(d)}
                       className="px-3 py-1.5 rounded-full border border-[#E2E8F0] bg-[#F8F7F3] hover:border-[#087F73] font-label font-semibold text-[#142D29]"
                     >
                       + Chuyến đi
                     </button>
+                    <Link
+                      href={`/app/map?q=${encodeURIComponent(d.name)}`}
+                      className="px-2.5 py-1.5 rounded-full border border-[#E2E8F0] bg-white hover:border-[#087F73] font-label font-semibold text-[#64748B] hover:text-[#103D35]"
+                    >
+                      Bản đồ
+                    </Link>
                   </div>
                   <button
                     type="button"
@@ -234,32 +243,29 @@ function FavoritesContent() {
                     Bỏ lưu
                   </button>
                 </div>
-
-                {addingSlug === d.slug && (
-                  <div className="flex items-center gap-2 pt-2 border-t border-[#E2E8F0]">
-                    <select
-                      value={selectedTripId}
-                      onChange={e => setSelectedTripId(e.target.value)}
-                      className="flex-1 rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-2.5 py-1.5 text-xs text-[#142D29]"
-                    >
-                      {trips.length === 0 && <option value="">Chưa có chuyến đi</option>}
-                      {trips.map(t => (
-                        <option key={t.id} value={t.id}>{t.title}</option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      disabled={busyAdd || !selectedTripId}
-                      onClick={() => handleAddToTrip(d)}
-                      className="px-3 py-1.5 rounded-full bg-[#087F73] text-white font-label font-semibold disabled:opacity-50"
-                    >
-                      Lưu
-                    </button>
-                  </div>
-                )}
               </div>
             </article>
           ))}
+        </div>
+      )}
+
+      {/* Shared AddPlaceToTripForm Modal (No hardcoded Day 1 09:00-11:00) */}
+      {addingPlace && (
+        <div
+          className="fixed inset-0 z-50 bg-[#103D35]/55 backdrop-blur-xs flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Thêm ${addingPlace.name} vào chuyến đi`}
+        >
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-[24px] border border-[#E2E8F0] bg-white p-6 shadow-2xl">
+            <AddPlaceToTripForm
+              place={addingPlace}
+              trips={trips}
+              initialTripId={selectedTripId}
+              onSuccess={handleTripActivityAdded}
+              onCancel={() => setAddingPlace(null)}
+            />
+          </div>
         </div>
       )}
     </main>

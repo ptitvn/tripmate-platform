@@ -9,11 +9,11 @@ import Link from 'next/link';
  */
 
 const BUTTON_VARIANTS = {
-  primary: 'bg-primary text-on-primary hover:bg-primary-hover border border-transparent',
-  secondary: 'bg-secondary text-on-secondary hover:bg-primary-container border border-transparent',
-  outline: 'bg-surface text-on-surface border border-border hover:border-primary hover:text-primary',
-  ghost: 'bg-transparent text-on-surface-muted hover:bg-background hover:text-on-surface border border-transparent',
-  danger: 'bg-error text-on-error hover:opacity-95 border border-transparent',
+  primary: 'bg-[var(--tm-primary)] text-white hover:bg-[var(--tm-primary-hover)] active:bg-[var(--tm-primary-dark)] border border-transparent shadow-xs',
+  secondary: 'bg-[#E5F5EF] text-[var(--tm-primary-dark)] hover:bg-[#DCEDE5] border border-transparent',
+  outline: 'bg-[var(--tm-surface)] text-[var(--tm-text)] border border-[var(--tm-border)] hover:border-[var(--tm-primary)] hover:text-[var(--tm-primary)]',
+  ghost: 'bg-transparent text-[var(--tm-text-secondary)] hover:bg-[var(--tm-bg)] hover:text-[var(--tm-text)] border border-transparent',
+  danger: 'bg-[var(--tm-danger)] text-white hover:bg-red-700 border border-transparent',
 };
 
 const BUTTON_SIZES = {
@@ -35,8 +35,8 @@ export function Button({
   ...props
 }) {
   const classes = [
-    'inline-flex items-center justify-center font-label transition-colors duration-state-change',
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+    'inline-flex items-center justify-center font-label transition-all duration-150 active:scale-[0.98]',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tm-primary)]/40 focus-visible:ring-offset-1',
     'disabled:opacity-50 disabled:pointer-events-none',
     BUTTON_VARIANTS[variant] || BUTTON_VARIANTS.primary,
     BUTTON_SIZES[size] || BUTTON_SIZES.md,

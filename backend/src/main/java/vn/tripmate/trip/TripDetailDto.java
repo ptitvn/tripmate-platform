@@ -11,9 +11,11 @@ import java.util.List;
 public record TripDetailDto(
     Long id,
     String title,
+    String description,
     String destination,
     LocalDate startDate,
     LocalDate endDate,
+    int travelerCount,
     long budgetVnd,
     List<MemberDto> members,
     List<ActivityDto> activities,

@@ -156,7 +156,12 @@ export default function WorkspaceTopbar({ title }) {
             </span>
           </button>
 
-          <Breadcrumb items={breadcrumbs} />
+          <div className="hidden sm:block min-w-0">
+            <Breadcrumb items={breadcrumbs} />
+          </div>
+          <span className="sm:hidden font-headline text-sm font-bold text-[#142D29] truncate">
+            {breadcrumbs[breadcrumbs.length - 1]?.label || 'TripMate AI'}
+          </span>
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">

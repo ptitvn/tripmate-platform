@@ -99,6 +99,14 @@ public class Trip {
         this.startDate = input.startDate();
         this.endDate = input.endDate();
         this.budgetVnd = input.budgetVnd();
+        if (input.travelerCount() != null && input.travelerCount() >= 1) {
+            this.travelerCount = input.travelerCount();
+        } else if (this.travelerCount < 1) {
+            this.travelerCount = 1;
+        }
+        if (input.description() != null) {
+            this.description = input.resolvedDescription();
+        }
         this.updatedAt = Instant.now();
     }
 

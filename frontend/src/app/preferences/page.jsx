@@ -134,6 +134,13 @@ function PreferencesContent() {
         </Link>
       </section>
 
+      <section className="rounded-2xl border border-[#087F73]/25 bg-[#DCEDE5]/45 p-4 text-xs text-[#103D35] space-y-1">
+        <p className="font-semibold">Quyền kiểm soát ghi nhớ sở thích cá nhân</p>
+        <p>
+          TripMate tách riêng trí nhớ trong từng cuộc hội thoại và hồ sơ lâu dài tại đây. Dữ liệu chỉ được lưu khi bạn chủ động nhấn Lưu, có thể tắt/xóa bất cứ lúc nào, không bao giờ tự lưu nội dung nhạy cảm (vị trí chính xác, mã đặt chỗ, thanh toán hay toàn bộ tin nhắn chat), và yêu cầu rõ trong chuyến đi hiện tại luôn được ưu tiên hơn sở thích đã lưu.
+        </p>
+      </section>
+
       {banner && <div role="status" className="rounded-lg border border-success/40 bg-success-container p-3 text-xs text-on-success-container">{banner}</div>}
       {error && <div role="alert" className="rounded-lg border border-error bg-error-container p-3 text-xs text-on-error-container">{error}</div>}
 

@@ -219,7 +219,7 @@ export default function ProfileContent() {
           <div>
             <h2 className="font-headline text-lg font-bold text-[#142D29]">Chỉnh sửa thông tin cá nhân</h2>
             <p className="text-xs text-[#64748B] mt-0.5">
-              Thay đổi được đồng bộ tức thì với Sidebar, Topbar, PublicHeader và lưu an toàn trong PostgreSQL (không bị ghi đè khi đăng nhập lại bằng Google).
+              Tên và ảnh đại diện sẽ được cập nhật trên toàn bộ TripMate và không bị ghi đè khi bạn đăng nhập lại bằng Google.
             </p>
           </div>
 
@@ -288,7 +288,10 @@ export default function ProfileContent() {
           </div>
 
           <label className="flex flex-col gap-1.5 text-xs">
-            <span className="font-label font-semibold text-[#142D29]">Giới thiệu ngắn</span>
+            <div className="flex items-center justify-between">
+              <span className="font-label font-semibold text-[#142D29]">Giới thiệu ngắn</span>
+              <span className="text-[11px] text-[#64748B] tm-num">{form.bio.length}/300</span>
+            </div>
             <textarea
               rows={3}
               maxLength={300}

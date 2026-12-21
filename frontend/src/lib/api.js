@@ -1,3 +1,5 @@
+import { fetchCsrfHeader, isMutatingMethod, isSameOriginApiRequest } from '@/lib/csrf';
+
 export class ApiError extends Error {
   constructor(status, message) {
     super(message);
@@ -8,19 +10,13 @@ export class ApiError extends Error {
 export async function api(path, init = {}) {
   const headers = new Headers(init.headers);
   const method = (init.method || 'GET').toUpperCase();
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
-    const response = await fetch('/api/auth/csrf', { credentials: 'same-origin', cache: 'no-store' });
-    const contentType = response.headers.get('content-type') || '';
-    if (!response.ok || !contentType.includes('application/json')) {
-      throw new ApiError(
-        response.status || 503,
-        [502, 503, 504].includes(response.status)
-          ? 'Máy chủ Backend đang khởi động hoặc tạm thời chưa khả dụng. Vui lòng thử lại sau 15–30 giây.'
-          : 'Máy chủ Backend chưa khả dụng (trên bản xem trước Vercel, vui lòng kiểm tra trạng thái Backend hoặc chạy đầy đủ tại localhost).'
-      );
+  if (isMutatingMethod(method) && isSameOriginApiRequest(`/api${path}`)) {
+    try {
+      const csrf = await fetchCsrfHeader();
+      headers.set(csrf.headerName, csrf.token);
+    } catch (err) {
+      throw new ApiError(err?.status || 503, err?.message || 'Không thể lấy mã CSRF.');
     }
-    const csrf = await response.json();
-    headers.set(csrf.headerName, csrf.token);
   }
   if (typeof init.body === 'string' && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');

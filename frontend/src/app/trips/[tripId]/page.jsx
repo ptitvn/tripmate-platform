@@ -371,9 +371,12 @@ function TripWorkspaceContent({ tripId }) {
       <section className="rounded-[24px] border border-[#E2E8F0] bg-white overflow-hidden shadow-[0_12px_36px_-16px_rgba(16,61,53,0.14)] flex flex-col">
         <div className="relative h-52 sm:h-60 w-full bg-[#103D35]">
           <TravelImage
+            imageUrl={trip.coverImageUrl}
             destination={trip.destination}
             province={trip.destination}
+            name={trip.title}
             allowRegionalFallback
+            variantIndex={0}
             alt={trip.title}
             priority
             hoverZoom={false}
@@ -443,8 +446,12 @@ function TripWorkspaceContent({ tripId }) {
                       {trip.destination}
                     </span>
                     <span>• {viDate(trip.startDate)} → {viDate(trip.endDate)} ({trip.durationDays} ngày)</span>
+                    <span>• {trip.travelerCount || 1} người dự kiến ({collaborators.length} đã tham gia)</span>
                     <span>• Ngân sách <strong className="text-white">{money(trip.plannedBudgetVnd)}</strong></span>
                   </p>
+                  {trip.description && (
+                    <p className="text-xs text-white/80 mt-1.5 max-w-2xl line-clamp-2">{trip.description}</p>
+                  )}
                 </div>
 
                 {/* Member Avatar Stack */}

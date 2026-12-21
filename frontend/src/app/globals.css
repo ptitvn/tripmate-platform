@@ -2,17 +2,51 @@
 @tailwind components;
 @tailwind utilities;
 
+/* TripMate AI — Global Design System Tokens (Phase 14B.1) */
+:root {
+  --tm-primary: #087F73;
+  --tm-primary-dark: #103D35;
+  --tm-primary-hover: #06695F;
+  --tm-accent: #D6A85F;
+  --tm-bg: #F8F9F7;
+  --tm-surface: #FFFFFF;
+  --tm-text: #142D29;
+  --tm-text-secondary: #64748B;
+  --tm-border: #E2E8F0;
+  --tm-success: #16A34A;
+  --tm-warning: #D97706;
+  --tm-danger: #DC2626;
+  --tm-radius-sm: 0.5rem;
+  --tm-radius-md: 0.75rem;
+  --tm-radius-lg: 1rem;
+  --tm-radius-xl: 1.5rem;
+  --tm-shadow-soft: 0 8px 24px -14px rgba(16, 61, 53, 0.12);
+  --tm-shadow-hover: 0 12px 26px -12px rgba(20, 45, 41, 0.16);
+  /* Phase 14D — Standardized Motion Tokens */
+  --tm-dur-fast: 150ms;
+  --tm-dur-base: 220ms;
+  --tm-dur-slow: 320ms;
+  --tm-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 html {
   scroll-behavior: smooth;
   overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
   overflow-x: clip;
-  background: #F7F9F8;
-  color: #142D29;
+  background: var(--tm-bg);
+  color: var(--tm-text);
   font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.tm-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
@@ -142,6 +176,17 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
   .tm-fade-in,
   .tm-slide-up,
   .tm-tab-panel,

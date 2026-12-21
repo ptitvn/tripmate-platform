@@ -152,6 +152,7 @@ function formatDefaultDate(daysAhead) {
 export default function HomePage() {
   const router = useRouter();
   const [heroIdx, setHeroIdx] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
   const [activeAiStep, setActiveAiStep] = useState(0);
   const [openFaq, setOpenFaq] = useState(0);
 
@@ -165,11 +166,12 @@ export default function HomePage() {
   const suggestRef = useRef(null);
 
   useEffect(() => {
+    if (heroPaused) return undefined;
     const id = setInterval(() => {
       setHeroIdx(prev => (prev + 1) % CINEMATIC_HERO_SLIDES.length);
     }, 7000);
     return () => clearInterval(id);
-  }, []);
+  }, [heroPaused]);
 
   useEffect(() => {
     function onOutside(e) {
@@ -309,20 +311,50 @@ export default function HomePage() {
                 <span className="text-white/75">{hero.province}</span>
               </div>
 
-              <div className="flex items-center gap-2" role="tablist" aria-label="Chọn ảnh phong cảnh Việt Nam">
-                {CINEMATIC_HERO_SLIDES.map((s, idx) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={idx === heroIdx}
-                    aria-label={`Xem ảnh ${s.location}`}
-                    onClick={() => setHeroIdx(idx)}
-                    className={`h-1.5 rounded-full transition-all duration-300 ${
-                      idx === heroIdx ? 'w-8 bg-[#E5C992]' : 'w-2 bg-white/45 hover:bg-white/80'
-                    }`}
-                  />
-                ))}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setHeroIdx(prev => (prev - 1 + CINEMATIC_HERO_SLIDES.length) % CINEMATIC_HERO_SLIDES.length)}
+                  aria-label="Ảnh trước"
+                  className="w-8 h-8 rounded-full bg-black/30 hover:bg-black/50 border border-white/20 text-white inline-flex items-center justify-center backdrop-blur-md transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_left</span>
+                </button>
+                <div className="flex items-center gap-1.5" role="tablist" aria-label="Chọn ảnh phong cảnh Việt Nam">
+                  {CINEMATIC_HERO_SLIDES.map((s, idx) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={idx === heroIdx}
+                      aria-label={`Xem ảnh ${s.location}`}
+                      onClick={() => setHeroIdx(idx)}
+                      className={`h-1.5 rounded-full transition-all duration-300 ${
+                        idx === heroIdx ? 'w-8 bg-[#E5C992]' : 'w-2 bg-white/45 hover:bg-white/80'
+                      }`}
+                    />
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setHeroIdx(prev => (prev + 1) % CINEMATIC_HERO_SLIDES.length)}
+                  aria-label="Ảnh tiếp theo"
+                  className="w-8 h-8 rounded-full bg-black/30 hover:bg-black/50 border border-white/20 text-white inline-flex items-center justify-center backdrop-blur-md transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHeroPaused(p => !p)}
+                  aria-label={heroPaused ? 'Tiếp tục chuyển ảnh' : 'Tạm dừng chuyển ảnh'}
+                  title={heroPaused ? 'Tiếp tục chuyển ảnh' : 'Tạm dừng chuyển ảnh'}
+                  aria-pressed={heroPaused}
+                  className="w-8 h-8 rounded-full bg-black/30 hover:bg-black/50 border border-white/20 text-white inline-flex items-center justify-center backdrop-blur-md transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    {heroPaused ? 'play_arrow' : 'pause'}
+                  </span>
+                </button>
               </div>
             </div>
           </div>

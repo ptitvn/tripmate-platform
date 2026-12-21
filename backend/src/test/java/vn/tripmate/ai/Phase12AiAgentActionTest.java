@@ -291,4 +291,45 @@ class Phase12AiAgentActionTest {
         UndoActionResponseDto secondUndo = actionService.undoProposal(owner.id(), turn.actionProposal().proposalId());
         assertEquals(0, secondUndo.itemsRemoved());
     }
+
+    @Test
+    void conversationReloadRestoresActionProposalAndLiveStatusWithoutDuplicateExecution() {
+        UserDto owner = register("reloadprop");
+        Trip hue = createTrip(owner.id(), "Huế Reload Test", "Huế");
+
+        GlobalChatTurnResponseDto turn = assistantService.sendMessage(owner.id(), new SendGlobalMessageRequest(
+            null, "TRIP", String.valueOf(hue.getId()), "/app/trips/" + hue.getId(), 1,
+            "Thêm ô che nắng vào checklist", UUID.randomUUID().toString()
+        ));
+        assertNotNull(turn.actionProposal());
+        String convId = turn.conversationId();
+        String propId = turn.actionProposal().proposalId();
+
+        // Reload while PENDING
+        var detailPending = assistantService.getConversation(owner.id(), convId);
+        var lastPendingMsg = detailPending.messages().getLast();
+        assertNotNull(lastPendingMsg.actionProposal(), "PENDING proposal must be restored on reload");
+        assertEquals(propId, lastPendingMsg.actionProposal().proposalId());
+        assertEquals("PENDING", lastPendingMsg.actionProposal().status());
+
+        // Confirm once
+        String confirmIdem = UUID.randomUUID().toString();
+        ExecuteActionResponseDto exec1 = actionService.confirmProposal(owner.id(), propId, new ConfirmActionRequest(confirmIdem, null));
+        assertEquals("EXECUTED", exec1.status());
+
+        // Duplicate confirm must be idempotent
+        ExecuteActionResponseDto exec2 = actionService.confirmProposal(owner.id(), propId, new ConfirmActionRequest(confirmIdem, null));
+        assertTrue(exec2.idempotentReplay());
+        assertEquals(1, tripUtilitiesService.getChecklist(owner.id(), hue.getId(), null, null, null, null).items().size());
+
+        // Reload while EXECUTED
+        var detailExecuted = assistantService.getConversation(owner.id(), convId);
+        assertEquals("EXECUTED", detailExecuted.messages().getLast().actionProposal().status());
+
+        // Undo once and reload while UNDONE
+        actionService.undoProposal(owner.id(), propId);
+        var detailUndone = assistantService.getConversation(owner.id(), convId);
+        assertEquals("UNDONE", detailUndone.messages().getLast().actionProposal().status());
+        assertEquals(0, tripUtilitiesService.getChecklist(owner.id(), hue.getId(), null, null, null, null).items().size());
+    }
 }

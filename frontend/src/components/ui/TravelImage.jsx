@@ -2,32 +2,17 @@
 import { useState } from 'react';
 import { FALLBACK_TRAVEL_SVG, resolveTravelImage } from '@/lib/travel-images';
 
-export default function TravelImage({
-  slug,
-  province,
-  name,
-  destination,
-  imageUrl,
+function InnerTravelImage({
+  resolved,
   alt,
-  allowRegionalFallback = false,
-  variantIndex = 0,
-  showAttribution = false,
-  className = '',
-  imgClassName = '',
-  hoverZoom = true,
-  priority = false,
-  aspectClass = 'aspect-[16/10]',
+  showAttribution,
+  className,
+  imgClassName,
+  hoverZoom,
+  priority,
+  aspectClass,
   children,
 }) {
-  const resolved = resolveTravelImage({
-    slug,
-    province,
-    name,
-    destination,
-    imageUrl,
-    allowRegionalFallback,
-    variantIndex,
-  });
   const [src, setSrc] = useState(resolved.url);
   const [loaded, setLoaded] = useState(!resolved.hasImage);
 
@@ -67,5 +52,49 @@ export default function TravelImage({
       )}
       {children}
     </div>
+  );
+}
+
+export default function TravelImage({
+  slug,
+  province,
+  name,
+  destination,
+  imageUrl,
+  alt,
+  allowRegionalFallback = false,
+  variantIndex = 0,
+  showAttribution = false,
+  className = '',
+  imgClassName = '',
+  hoverZoom = true,
+  priority = false,
+  aspectClass = 'aspect-[16/10]',
+  children,
+}) {
+  const resolved = resolveTravelImage({
+    slug,
+    province,
+    name,
+    destination,
+    imageUrl,
+    allowRegionalFallback,
+    variantIndex,
+  });
+
+  return (
+    <InnerTravelImage
+      key={resolved.url}
+      resolved={resolved}
+      alt={alt}
+      showAttribution={showAttribution}
+      className={className}
+      imgClassName={imgClassName}
+      hoverZoom={hoverZoom}
+      priority={priority}
+      aspectClass={aspectClass}
+    >
+      {children}
+    </InnerTravelImage>
   );
 }

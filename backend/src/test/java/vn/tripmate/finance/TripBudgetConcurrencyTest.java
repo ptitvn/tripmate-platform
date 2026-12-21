@@ -124,4 +124,25 @@ class TripBudgetConcurrencyTest {
             pool.shutdownNow();
         }
     }
+
+    @Test
+    void manualTripCreationPersistsTravelerCountAndDescription() {
+        UserAccount owner = createUser("trip-meta");
+        TripDto created = tripService.create(owner.getId(), new TripRequest(
+            "Hội An 4 người",
+            "Hội An",
+            LocalDate.now().plusDays(15),
+            LocalDate.now().plusDays(17),
+            9_500_000L,
+            4,
+            "Chuyến đi gia đình nghỉ dưỡng cuối tuần"
+        ));
+        assertEquals(4, created.travelerCount());
+        assertEquals("Chuyến đi gia đình nghỉ dưỡng cuối tuần", created.description());
+
+        var detail = tripService.getDetail(owner.getId(), created.id());
+        assertEquals(4, detail.travelerCount());
+        assertEquals("Chuyến đi gia đình nghỉ dưỡng cuối tuần", detail.description());
+        assertEquals(1, detail.members().size(), "Expected travelers (4) stays distinct from actual members (1)");
+    }
 }

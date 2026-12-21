@@ -28,6 +28,7 @@ export function GlobalAiAssistantProvider({ children }) {
   const [plannerContext, setPlannerContext] = useState(null);
   const [tripContext, setTripContext] = useState(null);
   const [chatAvailable, setChatAvailable] = useState(true);
+  const [prefillPrompt, setPrefillPrompt] = useState('');
 
   const prevUserIdRef = useRef(user?.id ?? null);
   const [sessionEpoch, setSessionEpoch] = useState(0);
@@ -86,9 +87,16 @@ export function GlobalAiAssistantProvider({ children }) {
     setOpen(true);
   }, []);
 
-  const openGeneralChat = useCallback(() => {
+  const openGeneralChat = useCallback((initialText = '') => {
     setActiveMode('general');
+    if (typeof initialText === 'string' && initialText.trim()) {
+      setPrefillPrompt(initialText.trim());
+    }
     setOpen(true);
+  }, []);
+
+  const consumePrefillPrompt = useCallback(() => {
+    setPrefillPrompt('');
   }, []);
 
   const closeChat = useCallback(() => {
@@ -113,6 +121,9 @@ export function GlobalAiAssistantProvider({ children }) {
       unregisterTripContext,
       openPlannerChat,
       openGeneralChat,
+      openAssistant: openGeneralChat,
+      prefillPrompt,
+      consumePrefillPrompt,
       closeChat,
       chatAvailable,
       isHiddenRoute,
@@ -131,6 +142,8 @@ export function GlobalAiAssistantProvider({ children }) {
       unregisterTripContext,
       openPlannerChat,
       openGeneralChat,
+      prefillPrompt,
+      consumePrefillPrompt,
       closeChat,
       chatAvailable,
       isHiddenRoute,
@@ -181,6 +194,8 @@ export function GlobalAiAssistantProvider({ children }) {
           plannerScope={plannerScope}
           onPlannerScopeChange={setPlannerScope}
           plannerContext={plannerContext}
+          prefillPrompt={prefillPrompt}
+          onConsumePrefill={consumePrefillPrompt}
           onAvailabilityChange={setChatAvailable}
         />
       )}
@@ -208,6 +223,9 @@ export function useGlobalAiAssistant() {
       unregisterTripContext: () => {},
       openPlannerChat: () => {},
       openGeneralChat: () => {},
+      openAssistant: () => {},
+      prefillPrompt: '',
+      consumePrefillPrompt: () => {},
       closeChat: () => {},
     };
   }

@@ -242,6 +242,8 @@ export default function TripMateChat({
   plannerScope = 'all',
   onPlannerScopeChange,
   plannerContext = null,
+  prefillPrompt = '',
+  onConsumePrefill,
   onAvailabilityChange,
 }) {
   const isGuest = !user?.id;
@@ -269,8 +271,18 @@ export default function TripMateChat({
   const inflightByKey = useRef({});
   const mountedRef = useRef(true);
   const scrollRef = useRef(null);
+  const nearBottomRef = useRef(true);
   const frameRef = useRef(null);
   const inputRef = useRef(null);
+  const [copiedKey, setCopiedKey] = useState(null);
+
+  function handleCopyReply(key, text) {
+    if (!text) return;
+    navigator.clipboard?.writeText(String(text)).then(() => {
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(prev => (prev === key ? null : prev)), 1800);
+    }).catch(() => {});
+  }
 
   useEffect(() => {
     mountedRef.current = true;
@@ -344,6 +356,9 @@ export default function TripMateChat({
               reply: m.reply,
               suggestions: m.suggestions || [],
               navActions: m.navActions || [],
+              dataCards: m.dataCards || [],
+              tripChoices: m.tripChoices || [],
+              actionProposal: m.actionProposal || null,
               sourceType: m.sourceType,
             })),
             activeConstraints: detail.activeConstraints || [],
@@ -524,9 +539,20 @@ export default function TripMateChat({
     };
   }, [open]);
 
-  // Auto-scroll on updates in visible thread
+  // Consume prefilled prompt from AI Planner conversational entry without auto-sending (0 Credit)
   useEffect(() => {
-    if (open && scrollRef.current) {
+    if (!open || !prefillPrompt || !onConsumePrefill) return;
+    const t = setTimeout(() => {
+      patchThread(activeThreadKey, { input: prefillPrompt });
+      onConsumePrefill();
+      inputRef.current?.focus();
+    }, 0);
+    return () => clearTimeout(t);
+  }, [open, prefillPrompt, activeThreadKey, onConsumePrefill]);
+
+  // Smart auto-scroll: only scroll when user is near the bottom (never interrupt reading old messages)
+  useEffect(() => {
+    if (open && scrollRef.current && nearBottomRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [open, activeThreadKey, state.history.length, state.pending?.proposalId, state.working, state.error]);
@@ -1055,12 +1081,34 @@ export default function TripMateChat({
           )}
         </div>
 
-        <div className="tc-scroll" ref={scrollRef}>
+        <div
+          className="tc-scroll"
+          ref={scrollRef}
+          onScroll={e => {
+            const el = e.currentTarget;
+            nearBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 140;
+          }}
+        >
           <div className="tc-log" role="log" aria-live="polite" aria-relevant="additions">
-            {[starter, ...state.history].map((item, idx) => (
-              <div key={`${activeThreadKey}-${idx}`} className={item.role === 'user' ? 'tc-user' : 'tc-bot'}>
+            {[starter, ...state.history].map((item, idx) => {
+              const msgKey = `${activeThreadKey}-${idx}`;
+              return (
+              <div key={msgKey} className={item.role === 'user' ? 'tc-user' : 'tc-bot'}>
                 <span className="tc-sr">{item.role === 'user' ? 'Bạn' : 'Trợ lý'}</span>
                 <div>{item.reply}</div>
+                {item.role !== 'user' && item.reply && idx > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => handleCopyReply(msgKey, item.reply)}
+                    aria-label="Sao chép câu trả lời"
+                    className="mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-label font-medium text-[#64748B] hover:bg-[#F8F7F3] hover:text-[#103D35] transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
+                      {copiedKey === msgKey ? 'check' : 'content_copy'}
+                    </span>
+                    <span>{copiedKey === msgKey ? 'Đã chép' : 'Sao chép'}</span>
+                  </button>
+                )}
                 {item.dataCards?.length > 0 &&
                   item.dataCards.map((card, cIdx) => <DataCardView key={cIdx} card={card} />)}
                 {item.actionProposal && (
@@ -1109,7 +1157,8 @@ export default function TripMateChat({
                   </div>
                 )}
               </div>
-            ))}
+              );
+            })}
 
             {mode === 'planner' && state.pending && (
               <ProposalPreview
@@ -1226,7 +1275,7 @@ export default function TripMateChat({
                 ? 'Hướng dẫn công khai: Miễn phí (0 Credit)'
                 : meta.chatCreditCost > 0
                   ? `Phí hỏi AI: ${meta.chatCreditCost} Credit/lượt • Hướng dẫn: 0 Credit`
-                  : 'Hỏi AI: Miễn phí (MVP) • Hướng dẫn: 0 Credit'}
+                  : 'Hỏi AI: Miễn phí • Hướng dẫn: 0 Credit'}
             </span>
             {!isGuest && (
               <span>
@@ -1269,10 +1318,15 @@ export default function TripMateChat({
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">send</span>
             </button>
           </form>
-          <div className="tc-note">
-            {mode === 'planner'
-              ? 'Chi phí là ước tính tham khảo. Đóng cửa sổ sẽ không áp dụng bản nháp.'
-              : 'Thông tin thời tiết, giá & phòng trống thời gian thực cần kiểm tra trực tiếp từ nguồn.'}
+          <div className="tc-note flex items-center justify-between gap-2">
+            <span className="truncate">
+              {mode === 'planner'
+                ? 'Chi phí là ước tính tham khảo. Đóng cửa sổ sẽ không áp dụng bản nháp.'
+                : 'Enter gửi • Shift + Enter xuống dòng'}
+            </span>
+            <span className={`tm-num shrink-0 ${state.input.length >= 1100 ? 'text-error font-semibold' : ''}`}>
+              {state.input.length}/1200
+            </span>
           </div>
         </div>
       </aside>

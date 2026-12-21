@@ -31,6 +31,7 @@ export default function AiResultsView({
   restoringOptionId = '',
 }) {
   const [viewMode, setViewMode] = useState('cards'); // 'cards' | 'compare'
+  const [compareSelection, setCompareSelection] = useState('all'); // 'all' | '0,1' | '0,2' | '1,2'
   const [expandedOptionId, setExpandedOptionId] = useState(null);
 
   if (!generation) return null;
@@ -535,27 +536,70 @@ export default function AiResultsView({
         </section>
       )}
 
-      {/* COMPARISON VIEW (UI-403) */}
-      {viewMode === 'compare' && (
+      {/* COMPARISON VIEW (UI-403 + Phase 14B.4 2/3-option toggle & Ask AI CTA) */}
+      {viewMode === 'compare' && (() => {
+        const comparedOptions =
+          compareSelection === 'all' || options.length < 3
+            ? options
+            : compareSelection
+                .split(',')
+                .map(n => options[Number(n)])
+                .filter(Boolean);
+        return (
         <section className="rounded-[22px] border border-[#E2E8F0] bg-white overflow-hidden shadow-[0_8px_28px_-14px_rgba(16,61,53,0.08)]">
-          <div className="px-6 py-4 border-b border-[#E2E8F0] bg-[#F8F7F3] flex flex-wrap items-center justify-between gap-2">
+          <div className="px-6 py-4 border-b border-[#E2E8F0] bg-[#F8F7F3] flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div>
-              <h3 className="font-headline text-base font-bold text-[#142D29]">So sánh trực tiếp 3 phương án</h3>
+              <h3 className="font-headline text-base font-bold text-[#142D29]">
+                So sánh trực tiếp {comparedOptions.length} phương án
+              </h3>
               <p className="text-xs text-[#64748B]">
                 Đối chiếu khách quan theo ngân sách, nhịp độ di chuyển, nghỉ ngơi và ưu – nhược điểm thực tế.
               </p>
             </div>
-            <span className="text-[11px] font-label text-[#64748B] md:hidden">← Vuốt ngang để xem đầy đủ →</span>
+            <div className="flex flex-wrap items-center gap-2">
+              {options.length >= 3 && (
+                <div className="inline-flex rounded-full border border-[#E2E8F0] bg-white p-0.5 text-[11px] font-label font-semibold">
+                  {[
+                    ['all', 'Cả 3'],
+                    ['0,1', 'PA 1 & 2'],
+                    ['0,2', 'PA 1 & 3'],
+                    ['1,2', 'PA 2 & 3'],
+                  ].map(([k, lbl]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setCompareSelection(k)}
+                      className={`px-2.5 py-1 rounded-full transition-colors ${
+                        compareSelection === k ? 'bg-[#103D35] text-white' : 'text-[#64748B] hover:text-[#142D29]'
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {onAskAiAlternative && (
+                <button
+                  type="button"
+                  onClick={() => onAskAiAlternative()}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white font-label text-xs font-semibold transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[15px] text-[#E5C992]" aria-hidden="true">auto_awesome</span>
+                  <span>Hỏi AI nên chọn phương án nào?</span>
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="overflow-x-auto tm-scroll-thin">
-            <table className="w-full min-w-[780px] text-left border-collapse text-sm">
+            <table className={`w-full ${comparedOptions.length === 2 ? 'min-w-[580px]' : 'min-w-[780px]'} text-left border-collapse text-sm`}>
               <thead>
                 <tr className="bg-white border-b border-[#E2E8F0]">
                   <th className="p-4 font-label text-xs uppercase tracking-wider text-[#64748B] w-48 sticky left-0 bg-white z-10 border-r border-[#E2E8F0]">
                     Tiêu chí
                   </th>
-                  {options.map((opt, idx) => {
+                  {comparedOptions.map(opt => {
+                    const idx = options.findIndex(o => o.optionId === opt.optionId);
                     const isSelected = generation.selectedOptionId === opt.optionId;
                     return (
                       <th
@@ -580,7 +624,7 @@ export default function AiResultsView({
                   <td className="p-4 font-label text-xs font-semibold text-[#64748B] sticky left-0 bg-white border-r border-[#E2E8F0]">
                     Phong cách du lịch
                   </td>
-                  {options.map(o => (
+                  {comparedOptions.map(o => (
                     <td key={o.optionId} className="p-4 text-xs sm:text-sm font-semibold text-[#142D29]">
                       {o.travelStyle || 'Cân bằng'}
                     </td>
@@ -590,7 +634,7 @@ export default function AiResultsView({
                   <td className="p-4 font-label text-xs font-semibold text-[#64748B] sticky left-0 bg-white border-r border-[#E2E8F0]">
                     Tổng chi phí dự kiến
                   </td>
-                  {options.map(o => {
+                  {comparedOptions.map(o => {
                     const isLowest = minCost !== null && maxCost !== minCost && Number(o.estimatedTotalCost) === minCost;
                     const isHighest = maxCost !== null && maxCost !== minCost && Number(o.estimatedTotalCost) === maxCost;
                     return (
@@ -616,7 +660,7 @@ export default function AiResultsView({
                   <td className="p-4 font-label text-xs font-semibold text-[#64748B] sticky left-0 bg-white border-r border-[#E2E8F0]">
                     Chi phí mỗi người
                   </td>
-                  {options.map(o => (
+                  {comparedOptions.map(o => (
                     <td key={o.optionId} className="p-4 tm-num font-bold text-[#142D29]">
                       {money(o.estimatedCostPerPerson)}
                     </td>
@@ -627,7 +671,7 @@ export default function AiResultsView({
                     <td className="px-4 py-2.5 text-xs text-[#64748B] sticky left-0 bg-[#F8F7F3] border-r border-[#E2E8F0]">
                       • {label}
                     </td>
-                    {options.map(o => (
+                    {comparedOptions.map(o => (
                       <td key={o.optionId} className="px-4 py-2.5 tm-num text-xs text-[#142D29]">
                         {money(o.budgetBreakdown?.[key] || 0)}
                       </td>
@@ -638,7 +682,7 @@ export default function AiResultsView({
                   <td className="p-4 font-label text-xs font-semibold text-[#64748B] sticky left-0 bg-white border-r border-[#E2E8F0]">
                     Hoạt động gợi ý
                   </td>
-                  {options.map(o => (
+                  {comparedOptions.map(o => (
                     <td key={o.optionId} className="p-4 text-xs text-[#142D29]">
                       <strong className="tm-num">{o.suggestedActivities?.length || o.highlights?.length || 0} điểm nhấn</strong>
                       {o.highlights?.length > 0 && (
@@ -651,7 +695,7 @@ export default function AiResultsView({
                   <td className="p-4 font-label text-xs font-semibold text-[#64748B] sticky left-0 bg-white border-r border-[#E2E8F0]">
                     Mức độ di chuyển & Nghỉ ngơi
                   </td>
-                  {options.map(o => (
+                  {comparedOptions.map(o => (
                     <td key={o.optionId} className="p-4 text-xs">
                       <strong className="text-[#142D29]">{o.pace || 'Cân bằng'}</strong>
                       <p className="text-[#64748B] mt-0.5">{o.restLevel || 'Thời gian nghỉ ngơi hợp lý'}</p>
@@ -662,7 +706,7 @@ export default function AiResultsView({
                   <td className="p-4 font-label text-xs font-semibold text-[#64748B] sticky left-0 bg-white border-r border-[#E2E8F0]">
                     Sở thích được đáp ứng
                   </td>
-                  {options.map(o => (
+                  {comparedOptions.map(o => (
                     <td key={o.optionId} className="p-4 text-xs text-[#142D29]">
                       {(o.matchingReasons || []).join('; ') || '—'}
                     </td>
@@ -672,7 +716,7 @@ export default function AiResultsView({
                   <td className="p-4 font-label text-xs font-semibold text-[#64748B] sticky left-0 bg-white border-r border-[#E2E8F0]">
                     Ưu điểm
                   </td>
-                  {options.map(o => (
+                  {comparedOptions.map(o => (
                     <td key={o.optionId} className="p-4 text-xs text-[#087F73]">
                       {(o.advantages || []).join(' • ') || '—'}
                     </td>
@@ -682,7 +726,7 @@ export default function AiResultsView({
                   <td className="p-4 font-label text-xs font-semibold text-[#64748B] sticky left-0 bg-white border-r border-[#E2E8F0]">
                     Hạn chế / Đánh đổi
                   </td>
-                  {options.map(o => (
+                  {comparedOptions.map(o => (
                     <td key={o.optionId} className="p-4 text-xs text-[#64748B]">
                       {(o.tradeOffs || []).join(' • ') || '—'}
                     </td>
@@ -692,7 +736,7 @@ export default function AiResultsView({
                   <td className="p-4 font-label text-xs font-semibold text-[#64748B] sticky left-0 bg-[#F8F7F3] border-r border-[#E2E8F0]">
                     Lựa chọn
                   </td>
-                  {options.map(o => {
+                  {comparedOptions.map(o => {
                     const isSelected = generation.selectedOptionId === o.optionId;
                     return (
                       <td key={o.optionId} className="p-4">
@@ -714,7 +758,8 @@ export default function AiResultsView({
             </table>
           </div>
         </section>
-      )}
+        );
+      })()}
     </div>
   );
 }

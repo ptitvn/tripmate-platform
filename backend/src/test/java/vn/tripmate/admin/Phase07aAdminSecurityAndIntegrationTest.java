@@ -15,6 +15,7 @@ import vn.tripmate.account.UserAccount;
 import vn.tripmate.account.UserRepository;
 import vn.tripmate.admin.dto.Phase07aAdminDtos.*;
 import vn.tripmate.admin.service.AdminManagementService;
+import vn.tripmate.ai.config.AiProperties;
 import vn.tripmate.ai.service.AiUsageService;
 import vn.tripmate.destination.entity.Destination;
 import vn.tripmate.exception.BusinessException;
@@ -40,6 +41,7 @@ class Phase07aAdminSecurityAndIntegrationTest {
     @Autowired private UserDetailsService userDetailsService;
     @Autowired private AdminManagementService adminService;
     @Autowired private AiUsageService aiUsage;
+    @Autowired private AiProperties aiProps;
 
     @Test
     void adminHttpRbacBlocksRegularUserAndAllowsAdmin() throws Exception {
@@ -196,5 +198,31 @@ class Phase07aAdminSecurityAndIntegrationTest {
         int start = idx + key.length();
         int end = json.indexOf('"', start);
         return json.substring(start, end);
+    }
+
+    @Test
+    void persistedAiPauseSurvivesSimulatedRestart() {
+        String adminEmail = "adm-persist-" + UUID.randomUUID() + "@tripmate.vn";
+        UserAccount admin = userRepo.save(UserAccount.createAdmin("Admin Persist", adminEmail, passwordEncoder.encode("AdminPass12345!")));
+
+        // 1. Admin pauses AI via API service -> persisted in system_runtime_config
+        adminService.updateAiConfiguration(admin.getId(), new AdminAiConfigurationPatchRequest(
+            false, null, null, null, null, null, null, "Tạm dừng kiểm thử"
+        ));
+        assertFalse(aiProps.isEnabled());
+
+        // 2. Simulate backend restart with env AI_ENABLED=true
+        aiProps.setEnabledRuntime(true);
+        assertTrue(aiProps.isEnabled());
+
+        // 3. Startup listener restores persisted DB decision -> AI stays paused!
+        adminService.loadPersistedRuntimeConfig();
+        assertFalse(aiProps.isEnabled(), "Persisted Admin AI pause must survive backend restart");
+
+        // 4. Clean up: re-enable AI for remaining tests
+        adminService.updateAiConfiguration(admin.getId(), new AdminAiConfigurationPatchRequest(
+            true, null, null, null, null, null, null, "Mở lại sau kiểm thử"
+        ));
+        assertTrue(aiProps.isEnabled());
     }
 }

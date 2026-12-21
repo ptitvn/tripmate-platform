@@ -18,6 +18,30 @@ export const DESTINATION_IMAGE_MANIFEST = Array.isArray(manifest) ? manifest : [
 
 const BY_SLUG = new Map(DESTINATION_IMAGE_MANIFEST.map(item => [item.slug, item]));
 
+const REGION_ALIASES = [
+  { keywords: ['lam dong', 'da lat', 'dalat', 'tuyen lam', 'langbiang'], provinceSlug: 'da-lat' },
+  { keywords: ['quang ninh', 'ha long', 'halong', 'bai tu long'], provinceSlug: 'ha-long' },
+  { keywords: ['quang nam', 'hoi an', 'hoian', 'cu lao cham'], provinceSlug: 'hoi-an' },
+  { keywords: ['lao cai', 'sa pa', 'sapa', 'fansipan', 'muong hoa'], provinceSlug: 'sa-pa' },
+  { keywords: ['kien giang', 'phu quoc', 'phuquoc', 'an thoi'], provinceSlug: 'phu-quoc' },
+  { keywords: ['khanh hoa', 'nha trang', 'nhatrang', 'hon mun', 'vinpearl'], provinceSlug: 'nha-trang' },
+  { keywords: ['thua thien hue', 'hue', 'dai noi', 'thien mu', 'lang tu duc'], provinceSlug: 'hue' },
+  { keywords: ['ha noi', 'hanoi', 'ho guom', 'hoan kiem', 'van mieu'], provinceSlug: 'ha-noi' },
+  { keywords: ['da nang', 'danang', 'ba na', 'my khe', 'ngu hanh son', 'son tra'], provinceSlug: 'da-nang' },
+  { keywords: ['ha giang', 'hagiang', 'nho que', 'tu san', 'ma pi leng', 'dong van'], provinceSlug: 'ha-giang' },
+];
+
+export const VERIFIED_COVER_PRESETS = [
+  { label: 'Hà Giang – Hẻm Tu Sản', url: '/images/auth/login-hagiang.webp', region: 'Hà Giang' },
+  { label: 'Hạ Long – Vịnh Hạ Long', url: '/images/destinations/ha-long/vinh-ha-long.webp', region: 'Quảng Ninh' },
+  { label: 'Hội An – Phố cổ', url: '/images/destinations/hoi-an/hoi-an.webp', region: 'Quảng Nam' },
+  { label: 'Đà Lạt – Hồ Tuyền Lâm', url: '/images/destinations/da-lat/ho-tuyen-lam.webp', region: 'Lâm Đồng' },
+  { label: 'Sa Pa – Mường Hoa', url: '/images/destinations/sa-pa/thung-lung-muong-hoa.webp', region: 'Lào Cai' },
+  { label: 'Huế – Đại Nội', url: '/images/destinations/hue/dai-noi-hue.webp', region: 'Thừa Thiên Huế' },
+  { label: 'Hà Nội – Hồ Hoàn Kiếm', url: '/images/destinations/ha-noi/ho-guom.webp', region: 'Hà Nội' },
+  { label: 'Nha Trang – Biển Trần Phú', url: '/images/destinations/nha-trang/bien-tran-phu-nha-trang.webp', region: 'Khánh Hòa' },
+];
+
 export const HERO_BANNER_IMAGES = [
   {
     id: 'vinh-ha-long',
@@ -114,11 +138,17 @@ export function resolveTravelImage({
   if (allowRegionalFallback) {
     const query = stripVietnamese([destination, province, name].filter(Boolean).join(' '));
     if (query) {
-      const matches = DESTINATION_IMAGE_MANIFEST.filter(
+      let matches = DESTINATION_IMAGE_MANIFEST.filter(
         item =>
           item.localUrl &&
           (query.includes(stripVietnamese(item.province)) || query.includes(item.provinceSlug.replace(/-/g, ' ')))
       );
+      if (matches.length === 0) {
+        const alias = REGION_ALIASES.find(a => a.keywords.some(kw => query.includes(kw)));
+        if (alias) {
+          matches = DESTINATION_IMAGE_MANIFEST.filter(item => item.localUrl && item.provinceSlug === alias.provinceSlug);
+        }
+      }
       const regional = matches.length > 0 ? matches[Math.abs(variantIndex) % matches.length] : null;
       if (regional) {
         return {
@@ -160,4 +190,19 @@ export function findVerifiedActivityImage(placeName = '') {
     return itemName === q || (itemName.length >= 6 && (q.includes(itemName) || itemName.includes(q)));
   });
   return hit || null;
+}
+
+/**
+ * Thống nhất duy nhất một cơ chế chọn ảnh bìa cho cùng 1 chuyến đi trên
+ * Dashboard, My Trips và Trip Detail (variantIndex cố định = 0 để đồng bộ tuyệt đối).
+ */
+export function resolveTripCoverImage(trip = {}) {
+  return resolveTravelImage({
+    imageUrl: trip?.coverImageUrl || undefined,
+    destination: trip?.destination || undefined,
+    province: trip?.destination || undefined,
+    name: trip?.title || undefined,
+    allowRegionalFallback: true,
+    variantIndex: 0,
+  });
 }

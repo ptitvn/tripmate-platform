@@ -126,8 +126,25 @@ public final class GlobalAiAssistantDtos {
         List<NavActionDto> navActions,
         boolean usedLlm,
         int creditsCharged,
-        Instant createdAt
-    ) {}
+        Instant createdAt,
+        List<DataCardDto> dataCards,
+        List<TripChoiceDto> tripChoices,
+        ActionProposalDto actionProposal
+    ) {
+        public AssistantMessageDto(
+            String messageId,
+            String role,
+            String sourceType,
+            String reply,
+            List<String> suggestions,
+            List<NavActionDto> navActions,
+            boolean usedLlm,
+            int creditsCharged,
+            Instant createdAt
+        ) {
+            this(messageId, role, sourceType, reply, suggestions, navActions, usedLlm, creditsCharged, createdAt, List.of(), List.of(), null);
+        }
+    }
 
     public record ConversationSummaryDto(
         String conversationId,

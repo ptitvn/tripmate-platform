@@ -5,9 +5,11 @@ import Link from 'next/link';
 import PublicLayout from '@/components/layouts/PublicLayout';
 import WorkspaceLayout from '@/components/layouts/WorkspaceLayout';
 import AiItineraryMap from '@/components/ai/AiItineraryMap';
+import AddPlaceToTripForm from '@/components/trips/AddPlaceToTripForm';
 import TravelImage from '@/components/ui/TravelImage';
 import { resolveTravelImage } from '@/lib/travel-images';
 import { useAuth } from '@/context/AuthContext';
+import { useGlobalAiAssistant } from '@/context/GlobalAiAssistantContext';
 import { errorText, mapSearchUrl, money } from '@/lib/api';
 import {
   addFavorite,
@@ -15,7 +17,7 @@ import {
   listFavoriteSlugs,
   removeFavorite,
 } from '@/services/explore.service';
-import { addTripActivity, listWorkspaceTrips } from '@/services/trip-management.service';
+import { listWorkspaceTrips } from '@/services/trip-management.service';
 
 function DestinationDetailInner() {
   const params = useParams();
@@ -23,7 +25,10 @@ function DestinationDetailInner() {
   const fromParam = searchParams.get('from') || '';
   const sourceParam = searchParams.get('source') || (['dashboard', 'favorites', 'map', 'explore'].includes(fromParam) ? fromParam : 'explore');
   const fromWorkspace = ['workspace', 'dashboard', 'favorites', 'map', 'explore'].includes(fromParam);
+  const rawReturnTo = searchParams.get('returnTo') || '';
+  const safeReturnTo = rawReturnTo.startsWith('/') && !rawReturnTo.startsWith('//') ? rawReturnTo : '';
   const { user } = useAuth();
+  const { openGeneralChat } = useGlobalAiAssistant();
 
   const [detail, setDetail] = useState(null);
   const [isFav, setIsFav] = useState(false);
@@ -35,7 +40,6 @@ function DestinationDetailInner() {
   const [trips, setTrips] = useState([]);
   const [showAddTrip, setShowAddTrip] = useState(false);
   const [selectedTripId, setSelectedTripId] = useState('');
-  const [addingTrip, setAddingTrip] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -91,42 +95,21 @@ function DestinationDetailInner() {
     }
   }
 
-  async function handleAddToTrip() {
-    if (!selectedTripId || !detail?.destination || addingTrip) return;
-    setAddingTrip(true);
-    setError('');
-    setBanner('');
-    const d = detail.destination;
-    try {
-      await addTripActivity(Number(selectedTripId), 1, {
-        title: `Tham quan ${d.name}`,
-        category: d.category || 'Tham quan',
-        placeName: d.name,
-        address: d.address || d.province,
-        description: d.shortDescription || '',
-        startTime: '09:00',
-        endTime: '11:00',
-        estimatedCost: d.estimatedMinCostVnd || 0,
-      });
-      setBanner(`Đã thêm "${d.name}" vào Ngày 1 của chuyến đi đã chọn.`);
-      setShowAddTrip(false);
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setAddingTrip(false);
-    }
+  function handleTripActivityAdded(result) {
+    setBanner(result?.message || `Đã thêm "${detail?.destination?.name}" vào lịch trình chuyến đi.`);
+    setShowAddTrip(false);
   }
 
   const inAuthWorkspace = Boolean(fromWorkspace && user);
   const backMeta = !inAuthWorkspace
-    ? { href: '/explore', label: 'Quay lại Khám phá' }
+    ? { href: safeReturnTo || '/explore', label: 'Quay lại Khám phá' }
     : sourceParam === 'dashboard'
       ? { href: '/app/dashboard', label: 'Quay lại Tổng quan' }
       : sourceParam === 'favorites'
         ? { href: '/app/favorites', label: 'Quay lại Địa điểm yêu thích' }
         : sourceParam === 'map'
-          ? { href: '/app/map', label: 'Quay lại Bản đồ' }
-          : { href: '/app/explore', label: 'Quay lại Khám phá' };
+          ? { href: safeReturnTo || '/app/map', label: 'Quay lại Bản đồ' }
+          : { href: safeReturnTo || '/app/explore', label: 'Quay lại Khám phá' };
   const plannerHref = inAuthWorkspace ? '/app/ai-planner' : '/ai-planner';
   const staysHref = inAuthWorkspace ? '/app/stays' : '/stays';
 
@@ -272,6 +255,18 @@ function DestinationDetailInner() {
                       <span className="text-[#64748B] block">Thời lượng tham quan gợi ý</span>
                       <strong className="tm-num text-sm text-[#142D29]">~{detail.destination.suggestedDurationMinutes} phút</strong>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openGeneralChat(
+                          `Tư vấn về địa điểm ${detail.destination.name} (${detail.destination.province}): nên đi vào thời điểm nào, phù hợp với ai và kết hợp với điểm nào gần đó?`
+                        )
+                      }
+                      className="mt-1 w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#103D35] hover:bg-[#087F73] text-white px-3.5 py-2.5 text-xs font-label font-semibold transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[15px] text-[#E5C992]" aria-hidden="true">auto_awesome</span>
+                      <span>Hỏi AI về địa điểm này</span>
+                    </button>
                     <div className="pt-2 border-t border-[#E2E8F0]">
                       <span className="text-[#64748B] block">Trạng thái dữ liệu</span>
                       <strong className="text-[#142D29]">
@@ -339,26 +334,15 @@ function DestinationDetailInner() {
               </div>
 
               {showAddTrip && user && (
-                <div className="rounded-2xl border border-[#087F73]/30 bg-[#F8F7F3] p-4 flex flex-col sm:flex-row sm:items-center gap-3 tm-tab-panel">
-                  <select
-                    value={selectedTripId}
-                    onChange={e => setSelectedTripId(e.target.value)}
-                    className="flex-1 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs sm:text-sm text-[#142D29]"
-                  >
-                    {trips.length === 0 && <option value="">Bạn chưa có chuyến đi nào — hãy tạo chuyến đi trước</option>}
-                    {trips.map(t => (
-                      <option key={t.id} value={t.id}>{t.title} ({t.destination})</option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    disabled={addingTrip || !selectedTripId}
-                    onClick={handleAddToTrip}
-                    className="px-5 py-2 rounded-full bg-[#087F73] hover:bg-[#06665D] text-white text-xs font-label font-semibold disabled:opacity-50"
-                  >
-                    {addingTrip ? 'Đang thêm…' : 'Xác nhận thêm'}
-                  </button>
-                </div>
+                <AddPlaceToTripForm
+                  key={`${detail.destination.slug}-${selectedTripId}`}
+                  place={detail.destination}
+                  trips={trips}
+                  initialTripId={selectedTripId}
+                  defaultTitlePrefix="Tham quan"
+                  onSuccess={handleTripActivityAdded}
+                  onCancel={() => setShowAddTrip(false)}
+                />
               )}
             </div>
           </section>

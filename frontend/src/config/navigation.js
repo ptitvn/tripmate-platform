@@ -37,7 +37,7 @@ export const PUBLIC_FOOTER_LINKS = {
 export const USER_SIDEBAR_GROUPS = [
   {
     id: 'workspace',
-    label: 'KHÔNG GIAN LÀM VIỆC',
+    label: 'KHÔNG GIAN CỦA TÔI',
     defaultOpen: true,
     items: [
       {
@@ -54,7 +54,7 @@ export const USER_SIDEBAR_GROUPS = [
       },
       {
         href: '/app/ai-planner',
-        label: 'AI Travel Planner',
+        label: 'Lên kế hoạch AI',
         icon: 'auto_awesome',
         matchPrefixes: ['/app/ai-planner', '/ai-planner', '/ai-history', '/preferences'],
       },
@@ -98,7 +98,7 @@ export const USER_SIDEBAR_GROUPS = [
     items: [
       {
         href: '/app/budget',
-        label: 'Ngân sách và chi tiêu',
+        label: 'Ngân sách & Chi tiêu',
         icon: 'account_balance_wallet',
         matchExact: ['/app/budget', '/budget'],
       },
@@ -110,7 +110,7 @@ export const USER_SIDEBAR_GROUPS = [
       },
       {
         href: '/app/checklist',
-        label: 'Checklist',
+        label: 'Checklist & Công việc',
         icon: 'checklist',
         matchPrefixes: ['/app/checklist', '/checklist'],
       },
@@ -135,16 +135,16 @@ export const USER_SIDEBAR_GROUPS = [
     defaultOpen: true,
     items: [
       {
+        href: '/app/billing/credits',
+        label: 'AI Credits',
+        icon: 'toll',
+        matchExact: ['/app/billing', '/app/billing/credits', '/app/billing/history', '/ai-credits'],
+      },
+      {
         href: '/app/pricing',
         label: 'Gói dịch vụ',
         icon: 'workspace_premium',
         matchExact: ['/app/pricing', '/pricing'],
-      },
-      {
-        href: '/app/billing/credits',
-        label: 'Quản lý AI Credits',
-        icon: 'toll',
-        matchExact: ['/app/billing', '/app/billing/credits', '/app/billing/history', '/ai-credits'],
       },
       {
         href: '/app/notifications',

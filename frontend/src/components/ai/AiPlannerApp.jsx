@@ -167,9 +167,27 @@ export default function AiPlannerApp() {
     registerPlannerContext,
     unregisterPlannerContext,
     openPlannerChat,
+    openGeneralChat,
     closeChat: closeGlobalChat,
   } = useGlobalAiAssistant();
+  const [conversationalPrompt, setConversationalPrompt] = useState('');
   const [lastFailedAction, setLastFailedAction] = useState(null);
+
+  const CONVERSATIONAL_CHIPS = [
+    { label: 'Du lịch cuối tuần', prompt: 'Mình muốn đi du lịch cuối tuần 2 ngày 1 đêm gần thành phố, ngân sách vừa phải.' },
+    { label: 'Chuyến đi tiết kiệm', prompt: 'Gợi ý chuyến đi 3 ngày 2 đêm tiết kiệm chi phí, ưu tiên ẩm thực địa phương.' },
+    { label: 'Nghỉ dưỡng cho cặp đôi', prompt: 'Gợi ý chuyến nghỉ dưỡng lãng mạn cho cặp đôi 3 ngày 2 đêm, ít đông đúc.' },
+    { label: 'Khám phá ẩm thực', prompt: 'Lên ý tưởng chuyến đi khám phá ẩm thực Việt Nam 3 ngày.' },
+    { label: 'Du lịch cùng gia đình', prompt: 'Gợi ý chuyến đi nhẹ nhàng cho gia đình, ít đi bộ, có điểm nghỉ ngơi.' },
+    { label: 'Đi một mình', prompt: 'Mình đi một mình, thích không gian yên tĩnh, thiên nhiên và quán cà phê đẹp.' },
+    { label: 'Chưa biết nên đi đâu', prompt: 'Mình chưa biết nên đi đâu, hãy gợi ý vài điểm đến ở Việt Nam phù hợp.' },
+  ];
+
+  function handleOpenConversationalPlanner(text) {
+    const cleaned = String(text || '').trim();
+    if (!cleaned) return;
+    openGeneralChat(cleaned);
+  }
 
   const loadMetadata = useCallback(async () => {
     try {
@@ -435,10 +453,10 @@ export default function AiPlannerApp() {
               <span>AI Travel Planner • Trợ lý lập lịch trình cá nhân hóa</span>
             </span>
             <h1 className="font-headline text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white leading-tight tracking-tight">
-              Chuyến đi trong mơ của bạn bắt đầu từ đây.
+              Bạn muốn đi đâu tiếp theo?
             </h1>
             <p className="text-sm text-white/85 max-w-xl leading-relaxed">
-              Chia sẻ sở thích, nhịp độ và ngân sách trong 9 bước ngắn gọn. TripMate AI sẽ thiết kế 3 phương án khác biệt để bạn so sánh và tùy chỉnh theo ý muốn.
+              Hãy chia sẻ mong muốn của bạn, TripMate AI sẽ cùng bạn xây dựng một hành trình phù hợp.
             </p>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs text-white/85">
               <span className="inline-flex items-center gap-1.5">
@@ -496,7 +514,7 @@ export default function AiPlannerApp() {
               <p className="text-xs opacity-90 mt-0.5">{error}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             {lastFailedAction && (
               <button
                 type="button"
@@ -513,6 +531,19 @@ export default function AiPlannerApp() {
                 <span>Thử lại</span>
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => { setMode('questionnaire'); setError(''); setLastFailedAction(null); }}
+              className="px-3 py-1.5 rounded-full border border-error/30 bg-white/80 hover:bg-white text-on-error-container font-label text-xs font-semibold transition-colors"
+            >
+              Sửa yêu cầu
+            </button>
+            <Link
+              href="/ai-history"
+              className="px-3 py-1.5 rounded-full border border-error/30 bg-white/80 hover:bg-white text-on-error-container font-label text-xs font-semibold transition-colors"
+            >
+              Xem lịch sử
+            </Link>
             <button
               type="button"
               onClick={() => { setError(''); setLastFailedAction(null); }}
@@ -572,6 +603,82 @@ export default function AiPlannerApp() {
       {/* MODE: QUESTIONNAIRE */}
       {mode === 'questionnaire' && (
         <>
+          {/* Phase 14B.4 — Dual-mode Entry: Conversational Prompt + Step-by-Step Survey */}
+          <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-5 sm:p-6 shadow-[0_8px_28px_-16px_rgba(16,61,53,0.12)] flex flex-col gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <div className="lg:col-span-8 flex flex-col gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="w-7 h-7 rounded-xl bg-[#DCEDE5] text-[#087F73] flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[17px]" aria-hidden="true">chat_spark</span>
+                  </span>
+                  <div>
+                    <h2 className="font-headline text-sm sm:text-base font-bold text-[#142D29]">
+                      1. Lên kế hoạch bằng hội thoại
+                    </h2>
+                    <p className="text-[11px] text-[#64748B]">
+                      Nhập mong muốn tự nhiên — nội dung sẽ được điền sẵn vào Trợ lý AI để bạn xác nhận trước khi gửi.
+                    </p>
+                  </div>
+                </div>
+
+                <form
+                  onSubmit={e => {
+                    e.preventDefault();
+                    handleOpenConversationalPlanner(conversationalPrompt);
+                  }}
+                  className="flex flex-col sm:flex-row gap-2.5"
+                >
+                  <input
+                    type="text"
+                    value={conversationalPrompt}
+                    onChange={e => setConversationalPrompt(e.target.value)}
+                    placeholder="Ví dụ: Tôi muốn đi Đà Lạt 3 ngày 2 đêm, ngân sách 4 triệu, thích thiên nhiên và những nơi yên tĩnh..."
+                    className="flex-1 rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-4 py-2.5 text-xs sm:text-sm text-[#142D29] focus:border-[#087F73] focus:bg-white transition-colors"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!conversationalPrompt.trim()}
+                    className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#103D35] hover:bg-[#087F73] text-white font-label text-xs font-semibold transition-colors disabled:opacity-45 shrink-0"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-[#E5C992]" aria-hidden="true">auto_awesome</span>
+                    <span>Mở Trợ lý AI</span>
+                  </button>
+                </form>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {CONVERSATIONAL_CHIPS.map(chip => (
+                    <button
+                      key={chip.label}
+                      type="button"
+                      onClick={() => {
+                        setConversationalPrompt(chip.prompt);
+                        handleOpenConversationalPlanner(chip.prompt);
+                      }}
+                      className="px-3 py-1 rounded-full bg-[#F8F7F3] hover:bg-[#DCEDE5] border border-[#E2E8F0] hover:border-[#087F73]/40 text-[11px] font-label font-medium text-[#142D29] transition-colors"
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="lg:col-span-4 rounded-2xl bg-[#F8F7F3] border border-[#E2E8F0]/80 p-4 flex flex-col justify-between gap-2.5">
+                <div>
+                  <h2 className="font-headline text-sm font-bold text-[#142D29]">
+                    2. Lên kế hoạch từng bước
+                  </h2>
+                  <p className="text-[11px] text-[#64748B] mt-1 leading-relaxed">
+                    Khảo sát 9 bước ngắn gọn giúp AI hiểu rõ người đồng hành, nhịp độ, ngân sách, chỗ ở và ăn uống để trả về 3 phương án sát nhu cầu nhất.
+                  </p>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-[#087F73] font-label font-semibold pt-2 border-t border-[#E2E8F0]/80">
+                  <span>Khảo sát: 0 Credit</span>
+                  <span className="tm-num">Đang ở bước {step}/9</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
           {savedProfile?.configured && (
             <section className="rounded-xl border border-primary/40 bg-secondary/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <div>

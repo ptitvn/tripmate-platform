@@ -128,6 +128,13 @@ export function buildExternalAccommodationLinks({ destination, checkIn, checkOut
       description: 'Mở trang tìm kiếm khách sạn và lưu trú trên Traveloka tại Việt Nam.',
       url: `https://www.traveloka.com/vi-vn/hotel/search?spec=${encodeURIComponent(`${ci || ''}.${co || ''}.${roomCount}.${adults}.${(destination || 'Việt Nam').trim()}`)}`,
     },
+    {
+      id: 'expedia',
+      name: 'Expedia',
+      domain: 'www.expedia.com',
+      description: 'Tìm kiếm khách sạn, resort và đánh giá thực tế trên Expedia (giá và phòng trống do Expedia cung cấp).',
+      url: `https://www.expedia.com/Hotel-Search?destination=${dest}&adults=${adults}&rooms=${roomCount}${ci ? `&startDate=${encodeURIComponent(ci)}` : ''}${co ? `&endDate=${encodeURIComponent(co)}` : ''}`,
+    },
   ];
 }
 

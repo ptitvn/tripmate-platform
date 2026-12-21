@@ -4,6 +4,8 @@
  * và sẵn sàng mở rộng Authentication (Session/CSRF hoặc Bearer Token) cho các tuần tiếp theo.
  */
 
+import { fetchCsrfHeader, isMutatingMethod, isSameOriginApiRequest } from '@/lib/csrf';
+
 const DEFAULT_TIMEOUT_MS = 15000;
 
 export function getApiBaseUrl() {
@@ -89,12 +91,22 @@ export async function request(endpoint, options = {}) {
     serializedBody = JSON.stringify(body);
   }
 
+  const targetUrl = buildUrl(endpoint, params);
+  const upperMethod = method.toUpperCase();
+
   try {
-    const response = await fetch(buildUrl(endpoint, params), {
-      method: method.toUpperCase(),
+    // Attach Spring Security CSRF token ONLY for mutating same-origin TripMate `/api/*` requests.
+    // Never auto-retry mutating requests that could duplicate writes/credits.
+    if (isMutatingMethod(upperMethod) && isSameOriginApiRequest(targetUrl) && !headers.has('X-XSRF-TOKEN') && !headers.has('X-CSRF-TOKEN')) {
+      const csrf = await fetchCsrfHeader();
+      headers.set(csrf.headerName, csrf.token);
+    }
+
+    const response = await fetch(targetUrl, {
+      method: upperMethod,
       headers,
       body: serializedBody,
-      credentials,
+      credentials: isSameOriginApiRequest(targetUrl) ? 'same-origin' : credentials,
       cache: 'no-store',
       signal: controller.signal,
       ...rest,

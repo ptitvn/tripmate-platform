@@ -60,9 +60,9 @@ export default function ForgotPasswordPage() {
           <div role="alert" className="p-4 rounded-lg bg-warning/10 border border-warning/40 text-on-surface flex items-start gap-2.5 text-sm leading-relaxed">
             <span className="material-symbols-outlined text-[18px] text-warning shrink-0 mt-0.5" aria-hidden="true">info</span>
             <div>
-              <p className="font-label font-semibold mb-1">Máy chủ gửi email (SMTP) chưa được cấu hình</p>
+              <p className="font-label font-semibold mb-1">Chức năng gửi email tạm thời chưa được kích hoạt</p>
               <p className="text-xs text-on-surface-muted">
-                {result.message || 'Hệ thống chưa cấu hình SMTP nên không thể gửi email đặt lại mật khẩu thật lúc này.'}
+                Hệ thống hiện chưa kết nối dịch vụ gửi email nên chưa thể gửi liên kết đặt lại mật khẩu tự động lúc này. Vui lòng thử lại sau hoặc đăng nhập bằng phương thức khác.
               </p>
             </div>
           </div>

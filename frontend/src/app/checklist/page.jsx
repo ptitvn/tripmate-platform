@@ -41,6 +41,7 @@ function ChecklistAndUtilitiesPageInner() {
   const [taskTitle, setTaskTitle] = useState('');
   const [taskPriority, setTaskPriority] = useState('MEDIUM');
   const [taskDue, setTaskDue] = useState('');
+  const [taskFilter, setTaskFilter] = useState('ALL'); // ALL | PENDING | OVERDUE | DONE
 
   // Notes state
   const [notes, setNotes] = useState([]);
@@ -211,7 +212,8 @@ function ChecklistAndUtilitiesPageInner() {
     }
   }
 
-  async function handleDeleteItem(id) {
+  async function handleDeleteItem(id, titleText) {
+    if (!window.confirm(`Xóa vật dụng "${titleText || ''}" khỏi checklist?`)) return;
     setError('');
     try {
       await utilitiesService.deleteChecklistItem(selectedTripId, id);
@@ -308,7 +310,8 @@ function ChecklistAndUtilitiesPageInner() {
     }
   }
 
-  async function handleDeleteTask(taskId) {
+  async function handleDeleteTask(taskId, titleText) {
+    if (!window.confirm(`Xóa công việc "${titleText || ''}"?`)) return;
     try {
       await utilitiesService.deleteTask(selectedTripId, taskId);
       await refreshAll(selectedTripId);
@@ -337,7 +340,8 @@ function ChecklistAndUtilitiesPageInner() {
     }
   }
 
-  async function handleDeleteNote(noteId) {
+  async function handleDeleteNote(noteId, titleText) {
+    if (!window.confirm(`Xóa ghi chú "${titleText || ''}"?`)) return;
     try {
       await utilitiesService.deleteNote(selectedTripId, noteId);
       await refreshAll(selectedTripId);
@@ -500,7 +504,9 @@ function ChecklistAndUtilitiesPageInner() {
                               <p className="font-semibold text-on-surface">
                                 {s.title} (x{s.quantity}) {s.alreadyInChecklist && <span className="text-emerald-700">[Đã có]</span>}
                               </p>
-                              <p className="text-on-surface-muted">{s.category} · {s.priority}</p>
+                              <p className="text-on-surface-muted">
+                                {s.category} · {({ ESSENTIAL: 'Thiết yếu', RECOMMENDED: 'Nên mang', OPTIONAL: 'Tùy chọn' })[s.priority] || s.priority}
+                              </p>
                               {s.reason && <p className="text-[11px] text-on-surface-muted mt-0.5">{s.reason}</p>}
                             </div>
                           </label>
@@ -511,7 +517,7 @@ function ChecklistAndUtilitiesPageInner() {
                 )}
 
                 {/* Add Item Form */}
-                <form onSubmit={handleAddItem} className="rounded-2xl border border-border bg-surface p-4 grid grid-cols-1 sm:grid-cols-6 gap-2.5">
+                <form onSubmit={handleAddItem} className="rounded-2xl border border-border bg-surface p-4 grid grid-cols-1 sm:grid-cols-7 gap-2.5">
                   <input
                     required
                     type="text"
@@ -527,6 +533,15 @@ function ChecklistAndUtilitiesPageInner() {
                   >
                     {CHECKLIST_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
+                  <input
+                    type="number"
+                    min="1"
+                    max="99"
+                    value={itemQty}
+                    onChange={(e) => setItemQty(e.target.value)}
+                    aria-label="Số lượng"
+                    className="rounded-lg border border-border px-2.5 py-2 text-xs tm-num"
+                  />
                   <select
                     value={itemPriority}
                     onChange={(e) => setItemPriority(e.target.value)}
@@ -545,7 +560,7 @@ function ChecklistAndUtilitiesPageInner() {
                     <option value="PERSONAL">Cá nhân</option>
                   </select>
                   <button type="submit" className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-on-primary">
-                    + Thêm (x{itemQty})
+                    + Thêm
                   </button>
                 </form>
 
@@ -603,7 +618,7 @@ function ChecklistAndUtilitiesPageInner() {
                             </p>
                           </div>
                         </label>
-                        <button type="button" onClick={() => handleDeleteItem(item.id)} className="text-red-600 hover:underline font-label font-semibold">
+                        <button type="button" onClick={() => handleDeleteItem(item.id, item.title)} className="text-red-600 hover:underline font-label font-semibold">
                           Xóa
                         </button>
                       </div>
@@ -645,35 +660,80 @@ function ChecklistAndUtilitiesPageInner() {
                   </button>
                 </form>
 
+                <div className="inline-flex flex-wrap rounded-full border border-[#E2E8F0] bg-[#F8F7F3] p-0.5 text-xs">
+                  {[
+                    ['ALL', 'Tất cả'],
+                    ['PENDING', 'Chưa xong'],
+                    ['OVERDUE', 'Quá hạn'],
+                    ['DONE', 'Đã xong'],
+                  ].map(([k, lbl]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setTaskFilter(k)}
+                      className={`px-3.5 py-1.5 rounded-full font-label font-semibold transition-all ${
+                        taskFilter === k ? 'bg-[#103D35] text-white' : 'text-[#64748B] hover:text-[#142D29]'
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+
                 <div className="rounded-2xl border border-border bg-surface divide-y divide-border">
-                  {tasks.length === 0 ? (
-                    <p className="p-6 text-center text-xs text-on-surface-muted">Chưa có công việc nào.</p>
-                  ) : (
-                    tasks.map((t) => (
-                      <div key={t.id} className="flex items-center justify-between gap-3 px-4 py-3 text-xs">
-                        <div>
-                          <p className={`font-semibold ${t.status === 'DONE' ? 'line-through text-on-surface-muted' : 'text-on-surface'}`}>
-                            {t.title}
-                          </p>
-                          <p className="text-[11px] text-on-surface-muted">
-                            Ưu tiên: {t.priority} {t.dueDate ? `· Hạn: ${t.dueDate}` : ''}
-                          </p>
+                  {(() => {
+                    const todayStr = new Date().toISOString().slice(0, 10);
+                    const STATUS_VI = { TODO: 'Chưa làm', IN_PROGRESS: 'Đang làm', DONE: 'Hoàn thành' };
+                    const PRIO_VI = { HIGH: 'Cao', MEDIUM: 'Trung bình', LOW: 'Thấp' };
+                    const filteredTasks = tasks.filter((t) => {
+                      const overdue = Boolean(t.dueDate && t.dueDate < todayStr && t.status !== 'DONE');
+                      if (taskFilter === 'PENDING') return t.status !== 'DONE';
+                      if (taskFilter === 'OVERDUE') return overdue;
+                      if (taskFilter === 'DONE') return t.status === 'DONE';
+                      return true;
+                    });
+                    if (filteredTasks.length === 0) {
+                      return <p className="p-6 text-center text-xs text-on-surface-muted">Không có công việc nào trong mục này.</p>;
+                    }
+                    return filteredTasks.map((t) => {
+                      const isOverdue = Boolean(t.dueDate && t.dueDate < todayStr && t.status !== 'DONE');
+                      return (
+                        <div key={t.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
+                          <div>
+                            <p className={`font-semibold flex flex-wrap items-center gap-1.5 ${t.status === 'DONE' ? 'line-through text-on-surface-muted' : 'text-on-surface'}`}>
+                              <span>{t.title}</span>
+                              {isOverdue && (
+                                <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700 no-underline">
+                                  Quá hạn
+                                </span>
+                              )}
+                            </p>
+                            <p className="text-[11px] text-on-surface-muted tm-num">
+                              Ưu tiên: {PRIO_VI[t.priority] || t.priority} {t.dueDate ? `· Hạn: ${t.dueDate}` : ''}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleCycleTaskStatus(t)}
+                              className={`rounded-full border px-3 py-1 text-[11px] font-semibold ${
+                                t.status === 'DONE'
+                                  ? 'border-[#087F73]/30 bg-[#DCEDE5] text-[#103D35]'
+                                  : t.status === 'IN_PROGRESS'
+                                    ? 'border-amber-300 bg-amber-50 text-amber-800'
+                                    : 'border-border bg-white text-[#142D29]'
+                              }`}
+                            >
+                              {STATUS_VI[t.status] || t.status}
+                            </button>
+                            <button type="button" onClick={() => handleDeleteTask(t.id, t.title)} className="text-red-600 hover:underline font-medium">
+                              Xóa
+                            </button>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleCycleTaskStatus(t)}
-                            className="rounded-full border border-border px-2.5 py-1 text-[11px] font-semibold"
-                          >
-                            {t.status}
-                          </button>
-                          <button type="button" onClick={() => handleDeleteTask(t.id)} className="text-red-600 hover:underline">
-                            Xóa
-                          </button>
-                        </div>
-                      </div>
-                    ))
-                  )}
+                      );
+                    });
+                  })()}
                 </div>
               </div>
             )}
@@ -726,7 +786,7 @@ function ChecklistAndUtilitiesPageInner() {
                             {n.visibility === 'PERSONAL' ? 'Riêng tư' : 'Dùng chung'}
                           </span>
                         </div>
-                        <button type="button" onClick={() => handleDeleteNote(n.id)} className="text-xs text-red-600 hover:underline">
+                        <button type="button" onClick={() => handleDeleteNote(n.id, n.title)} className="text-xs text-red-600 hover:underline">
                           Xóa
                         </button>
                       </div>

@@ -1,6 +1,18 @@
 'use client';
 import Link from 'next/link';
 import { money, viDate } from '@/lib/api';
+import BudgetProgressWidget from '@/components/trips/BudgetProgressWidget';
+import { useGlobalAiAssistant } from '@/context/GlobalAiAssistantContext';
+
+function normalizeCategory(raw = '') {
+  const s = String(raw || '').toLowerCase();
+  if (s.includes('chuyển') || s.includes('xe') || s.includes('bay') || s.includes('transport')) return 'Di chuyển';
+  if (s.includes('ăn') || s.includes('uống') || s.includes('cafe') || s.includes('food')) return 'Ăn uống';
+  if (s.includes('lưu trú') || s.includes('khách sạn') || s.includes('homestay') || s.includes('stay')) return 'Lưu trú';
+  if (s.includes('tham quan') || s.includes('check-in') || s.includes('sight')) return 'Tham quan';
+  if (s.includes('giải trí') || s.includes('mua sắm') || s.includes('entertain')) return 'Giải trí';
+  return 'Khác';
+}
 
 function daysUntil(dateStr) {
   if (!dateStr) return null;
@@ -29,11 +41,21 @@ export default function TripOverviewTab({
   tasks = [],
   onSwitchTab,
 }) {
+  const { openAssistant } = useGlobalAiAssistant();
   const countdown = daysUntil(trip.startDate);
-  const upcomingActivities = (days || [])
-    .flatMap(d => (d.activities || []).map(a => ({ ...a, dayNumber: d.dayNumber, dayDate: d.date })))
-    .filter(a => a.status !== 'DONE')
-    .slice(0, 4);
+  const allActivities = (days || []).flatMap(d => (d.activities || []).map(a => ({ ...a, dayNumber: d.dayNumber, dayDate: d.date })));
+  const upcomingActivities = allActivities.filter(a => a.status !== 'DONE').slice(0, 4);
+
+  const categoryTotalsMap = new Map();
+  for (const act of allActivities) {
+    const cost = Math.max(0, Number(act.estimatedCostVnd) || 0);
+    if (cost <= 0) continue;
+    const cat = normalizeCategory(act.category);
+    categoryTotalsMap.set(cat, (categoryTotalsMap.get(cat) || 0) + cost);
+  }
+  const budgetCategories = Array.from(categoryTotalsMap.entries())
+    .map(([label, amount]) => ({ label, amount }))
+    .sort((a, b) => b.amount - a.amount);
 
   const checklistItems = checklist?.items || [];
   const checkedCount = checklistItems.filter(i => i.checked).length;
@@ -123,13 +145,31 @@ export default function TripOverviewTab({
             </button>
           </div>
 
-          {upcomingActivities.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#E2E8F0] bg-[#F8F7F3] p-8 text-center text-xs text-[#64748B]">
-              Chưa có hoạt động nào sắp diễn ra. Mở tab Lịch trình để thêm hoạt động cho chuyến đi.
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2.5">
-              {upcomingActivities.map(act => (
+          <div className="flex flex-col gap-2.5">
+            {upcomingActivities.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-[#E2E8F0] bg-[#F8F7F3] p-8 text-center flex flex-col items-center gap-3">
+                <p className="text-xs text-[#64748B]">
+                  Bạn chưa thêm hoạt động nào cho chuyến đi này.
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onSwitchTab('itinerary')}
+                    className="px-4 py-2 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white text-xs font-label font-semibold transition-colors"
+                  >
+                    Thêm hoạt động đầu tiên
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openAssistant?.()}
+                    className="px-4 py-2 rounded-full border border-[#E2E8F0] bg-white hover:border-[#087F73] text-[#142D29] text-xs font-label font-semibold transition-colors"
+                  >
+                    Hỏi AI về chuyến đi
+                  </button>
+                </div>
+              </div>
+            ) : (
+              upcomingActivities.map(act => (
                 <div
                   key={act.id}
                   className="rounded-2xl border border-[#E2E8F0] bg-[#F8F7F3]/60 p-3.5 flex items-center justify-between gap-3"
@@ -148,13 +188,35 @@ export default function TripOverviewTab({
                     {money(act.estimatedCostVnd || 0)}
                   </span>
                 </div>
-              ))}
-            </div>
-          )}
+              ))
+            )}
+          </div>
         </div>
 
-        {/* Right: Saved Accommodations + Members */}
+        {/* Right: Budget Visualization + Saved Accommodations + Members */}
         <div className="lg:col-span-5 flex flex-col gap-5">
+          <div className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-xs flex flex-col gap-3">
+            <BudgetProgressWidget
+              plannedBudgetVnd={trip.plannedBudgetVnd}
+              spentVnd={totalActivitiesCostVnd}
+              spentLabel="Dự toán hoạt động"
+              categories={budgetCategories}
+            />
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E2E8F0]/80">
+              <Link href={`/app/budget?tripId=${trip.id}`} className="text-xs font-label font-semibold text-[#087F73] hover:underline">
+                Mở chi tiêu thực tế →
+              </Link>
+              <button
+                type="button"
+                onClick={() => openAssistant?.()}
+                className="inline-flex items-center gap-1 text-xs font-label font-semibold text-[#103D35] hover:text-[#087F73]"
+              >
+                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">auto_awesome</span>
+                <span>Hỏi AI</span>
+              </button>
+            </div>
+          </div>
+
           <div className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-xs flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E2E8F0]">
               <h2 className="font-headline text-base font-bold text-[#142D29]">

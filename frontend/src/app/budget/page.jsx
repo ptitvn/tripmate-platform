@@ -115,6 +115,7 @@ function BudgetPageInner() {
   // Filters
   const [searchQ, setSearchQ] = useState('');
   const [catFilter, setCatFilter] = useState('');
+  const [payerFilter, setPayerFilter] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -297,8 +298,9 @@ function BudgetPageInner() {
     }
   }
 
-  async function handleCancelExpense(expenseId) {
+  async function handleCancelExpense(expenseId, expenseTitle) {
     if (!selectedTripId) return;
+    if (!window.confirm(`Hủy khoản chi "${expenseTitle || `#${expenseId}`}"? Ngân sách và công nợ nhóm sẽ được tính lại.`)) return;
     setError('');
     setNotice('');
     try {
@@ -310,6 +312,16 @@ function BudgetPageInner() {
       setError(err?.message || 'Không thể hủy khoản chi.');
     }
   }
+
+  const payerNames = Array.from(new Set(expenses.map((e) => e.paidByMemberName).filter(Boolean)));
+  const visibleExpenses = payerFilter
+    ? expenses.filter((e) => e.paidByMemberName === payerFilter)
+    : expenses;
+  const totalBudgetVal = Number(summary?.totalBudgetVnd || 0);
+  const actualSpentVal = Number(summary?.actualExpensesVnd || 0);
+  const remainingVal = Number(summary?.remainingBudgetVnd || 0);
+  const isUnsetBudget = totalBudgetVal <= 0;
+  const isOverBudget = totalBudgetVal > 0 && actualSpentVal > totalBudgetVal;
 
   const maxDailySpend = Math.max(
     1,
@@ -351,6 +363,12 @@ function BudgetPageInner() {
                 ))}
               </select>
             )}
+            <Link
+              href={selectedTripId ? `/app/split?tripId=${selectedTripId}` : '/app/split'}
+              className="rounded-full bg-[#C5A46D] hover:bg-[#d4b681] px-4 py-2 text-xs sm:text-sm font-label font-bold text-[#103D35] transition-colors"
+            >
+              + Thêm khoản chi
+            </Link>
             <Link
               href={selectedTripId ? `/app/split?tripId=${selectedTripId}` : '/app/split'}
               className="rounded-full bg-[#087F73] hover:bg-[#06665D] px-4 py-2 text-xs sm:text-sm font-label font-semibold text-white transition-colors"
@@ -415,11 +433,41 @@ function BudgetPageInner() {
               </div>
             )}
 
-            {/* Summary Cards (UI-701 Tabular Numerals) */}
+            {/* Summary Cards — Còn lại / Đã chi / Ngân sách first (UI-701 Tabular Numerals) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+              <div className={`rounded-[20px] border p-4 shadow-xs ${
+                isOverBudget
+                  ? 'border-red-300 bg-red-50/70'
+                  : isUnsetBudget
+                    ? 'border-amber-200 bg-amber-50/60'
+                    : 'border-[#E2E8F0] bg-white'
+              }`}>
+                <p className="text-[11px] font-label uppercase tracking-wider text-[#64748B]">Còn lại</p>
+                <p className={`font-headline text-xl font-extrabold tm-num mt-1 ${
+                  isOverBudget ? 'text-error' : isUnsetBudget ? 'text-amber-800' : 'text-[#087F73]'
+                }`}>
+                  {isUnsetBudget ? 'Chưa đặt' : formatVnd(remainingVal)}
+                </p>
+                <p className="text-xs text-[#64748B] tm-num mt-1">
+                  {isOverBudget
+                    ? `Vượt ${formatVnd(Math.abs(remainingVal))}`
+                    : isUnsetBudget
+                      ? 'Nhập hạn mức bên dưới'
+                      : `Chưa phân bổ: ${formatVnd(summary.unallocatedBudgetVnd)}`}
+                </p>
+              </div>
+              <div className="rounded-[20px] border border-[#087F73]/30 bg-[#DCEDE5]/35 p-4 shadow-xs">
+                <p className="text-[11px] font-label uppercase tracking-wider text-[#103D35]">Đã chi thực tế</p>
+                <p className="font-headline text-xl font-extrabold text-[#087F73] tm-num mt-1">{formatVnd(actualSpentVal)}</p>
+                <p className="text-xs text-[#103D35] tm-num mt-1">
+                  {isUnsetBudget ? 'Chưa có hạn mức' : <>Đã dùng: <strong>{summary.budgetUsagePercent}%</strong></>}
+                </p>
+              </div>
               <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
-                <p className="text-[11px] font-label uppercase tracking-wider text-[#64748B]">Tổng ngân sách</p>
-                <p className="font-headline text-xl font-extrabold text-[#142D29] tm-num mt-1">{formatVnd(summary.totalBudgetVnd)}</p>
+                <p className="text-[11px] font-label uppercase tracking-wider text-[#64748B]">Ngân sách đặt</p>
+                <p className="font-headline text-xl font-extrabold text-[#142D29] tm-num mt-1">
+                  {isUnsetBudget ? '0 ₫ (Chưa đặt)' : formatVnd(totalBudgetVal)}
+                </p>
                 <p className="text-xs text-[#64748B] tm-num mt-1">
                   Dự phòng: {formatVnd(summary.reserveBudgetVnd)}
                 </p>
@@ -431,22 +479,6 @@ function BudgetPageInner() {
                 </p>
                 <p className="text-xs text-[#64748B] tm-num mt-1">
                   Ước tính hiện tại: {formatVnd(summary.estimatedTripCostVnd)}
-                </p>
-              </div>
-              <div className="rounded-[20px] border border-[#087F73]/30 bg-[#DCEDE5]/35 p-4 shadow-xs">
-                <p className="text-[11px] font-label uppercase tracking-wider text-[#103D35]">Chi tiêu thực tế</p>
-                <p className="font-headline text-xl font-extrabold text-[#087F73] tm-num mt-1">{formatVnd(summary.actualExpensesVnd)}</p>
-                <p className="text-xs text-[#103D35] tm-num mt-1">
-                  Đã dùng: <strong>{summary.budgetUsagePercent}%</strong>
-                </p>
-              </div>
-              <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
-                <p className="text-[11px] font-label uppercase tracking-wider text-[#64748B]">Ngân sách còn lại</p>
-                <p className={`font-headline text-xl font-extrabold tm-num mt-1 ${summary.remainingBudgetVnd < 0 ? 'text-error' : 'text-[#087F73]'}`}>
-                  {formatVnd(summary.remainingBudgetVnd)}
-                </p>
-                <p className="text-xs text-[#64748B] tm-num mt-1">
-                  Chưa phân bổ: {formatVnd(summary.unallocatedBudgetVnd)}
                 </p>
               </div>
               <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
@@ -623,11 +655,23 @@ function BudgetPageInner() {
                   <select
                     value={catFilter}
                     onChange={(e) => setCatFilter(e.target.value)}
+                    aria-label="Lọc theo danh mục"
                     className="rounded-lg border border-border px-3 py-1.5 text-xs"
                   >
                     <option value="">Tất cả danh mục</option>
                     {FINANCE_CATEGORIES.map((c) => (
                       <option key={c.code} value={c.code}>{c.label}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={payerFilter}
+                    onChange={(e) => setPayerFilter(e.target.value)}
+                    aria-label="Lọc theo người trả"
+                    className="rounded-lg border border-border px-3 py-1.5 text-xs"
+                  >
+                    <option value="">Tất cả người trả</option>
+                    {payerNames.map((name) => (
+                      <option key={name} value={name}>{name}</option>
                     ))}
                   </select>
                   <button
@@ -640,52 +684,92 @@ function BudgetPageInner() {
                 </div>
               </div>
 
-              {expenses.length === 0 ? (
+              {visibleExpenses.length === 0 ? (
                 <p className="text-sm text-on-surface-muted py-4 text-center">
                   Chưa có khoản chi nào phù hợp. Chuyển sang trang{' '}
-                  <Link href="/app/split" className="text-[#087F73] font-semibold underline">Chia tiền nhóm</Link> để thêm khoản chi đầu tiên.
+                  <Link href={selectedTripId ? `/app/split?tripId=${selectedTripId}` : '/app/split'} className="text-[#087F73] font-semibold underline">Chia tiền nhóm</Link> để thêm khoản chi đầu tiên.
                 </p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="border-b border-border text-on-surface-muted">
-                      <tr>
-                        <th className="py-2 pr-3">Ngày</th>
-                        <th className="py-2 pr-3">Khoản chi</th>
-                        <th className="py-2 pr-3">Danh mục</th>
-                        <th className="py-2 pr-3">Người trả</th>
-                        <th className="py-2 pr-3">Kiểu chia</th>
-                        <th className="py-2 pr-3 text-right">Số tiền</th>
-                        <th className="py-2 text-right">Thao tác</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {expenses.map((ex) => (
-                        <tr key={ex.id}>
-                          <td className="py-2.5 pr-3 whitespace-nowrap">{ex.expenseDate}</td>
-                          <td className="py-2.5 pr-3 font-medium text-on-surface">{ex.title}</td>
-                          <td className="py-2.5 pr-3">{categoryLabel(ex.category)}</td>
-                          <td className="py-2.5 pr-3">{ex.paidByMemberName}</td>
-                          <td className="py-2.5 pr-3">
-                            {splitMethodLabel(ex.splitMethod)} ({ex.splits?.length || 0} người)
-                          </td>
-                          <td className="py-2.5 pr-3 text-right font-semibold text-on-surface whitespace-nowrap">
-                            {formatVnd(ex.amountVnd)}
-                          </td>
-                          <td className="py-2.5 text-right">
-                            <button
-                              type="button"
-                              onClick={() => handleCancelExpense(ex.id)}
-                              className="text-red-600 hover:underline"
-                            >
-                              Hủy
-                            </button>
-                          </td>
+                <>
+                  {/* Desktop table */}
+                  <div className="hidden sm:block overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-border text-on-surface-muted">
+                        <tr>
+                          <th className="py-2 pr-3">Ngày</th>
+                          <th className="py-2 pr-3">Khoản chi</th>
+                          <th className="py-2 pr-3">Danh mục</th>
+                          <th className="py-2 pr-3">Người trả</th>
+                          <th className="py-2 pr-3">Kiểu chia</th>
+                          <th className="py-2 pr-3 text-right">Số tiền</th>
+                          <th className="py-2 text-right">Thao tác</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {visibleExpenses.map((ex) => (
+                          <tr key={ex.id}>
+                            <td className="py-2.5 pr-3 whitespace-nowrap tm-num">{ex.expenseDate}</td>
+                            <td className="py-2.5 pr-3 font-medium text-on-surface">
+                              {ex.title}
+                              {ex.relatedAccommodationId && (
+                                <span className="ml-1.5 rounded bg-[#DCEDE5] px-1.5 py-0.5 text-[10px] font-semibold text-[#103D35]">
+                                  Lưu trú
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-2.5 pr-3">{categoryLabel(ex.category)}</td>
+                            <td className="py-2.5 pr-3">{ex.paidByMemberName}</td>
+                            <td className="py-2.5 pr-3">
+                              {splitMethodLabel(ex.splitMethod)} ({ex.splits?.length || 0} người)
+                            </td>
+                            <td className="py-2.5 pr-3 text-right font-semibold text-on-surface whitespace-nowrap tm-num">
+                              {formatVnd(ex.amountVnd)}
+                            </td>
+                            <td className="py-2.5 text-right">
+                              <button
+                                type="button"
+                                onClick={() => handleCancelExpense(ex.id, ex.title)}
+                                className="text-red-600 hover:underline font-medium"
+                              >
+                                Hủy
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {/* Mobile transaction cards */}
+                  <div className="sm:hidden space-y-2.5">
+                    {visibleExpenses.map((ex) => (
+                      <div key={ex.id} className="rounded-xl border border-[#E2E8F0] p-3.5 text-xs space-y-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-semibold text-[#142D29] truncate">{ex.title}</p>
+                            <p className="text-[11px] text-[#64748B] tm-num">
+                              {ex.expenseDate} · {categoryLabel(ex.category)} · {ex.paidByMemberName} trả
+                            </p>
+                          </div>
+                          <span className="font-headline font-bold text-[#087F73] tm-num shrink-0">
+                            {formatVnd(ex.amountVnd)}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between pt-1.5 border-t border-[#E2E8F0]/70">
+                          <span className="text-[11px] text-[#64748B]">
+                            {splitMethodLabel(ex.splitMethod)} ({ex.splits?.length || 0} người)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleCancelExpense(ex.id, ex.title)}
+                            className="text-red-600 font-semibold"
+                          >
+                            Hủy khoản chi
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
               )}
             </div>
           </>

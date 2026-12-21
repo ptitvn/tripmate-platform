@@ -38,6 +38,15 @@ public class AiAssistantMessage {
     @Column(name = "nav_actions_json", columnDefinition = "TEXT")
     private String navActionsJson;
 
+    @Column(name = "data_cards_json", columnDefinition = "TEXT")
+    private String dataCardsJson;
+
+    @Column(name = "trip_choices_json", columnDefinition = "TEXT")
+    private String tripChoicesJson;
+
+    @Column(name = "action_proposal_id", length = 36)
+    private String actionProposalId;
+
     @Column(name = "request_id", length = 80)
     private String requestId;
 
@@ -94,6 +103,12 @@ public class AiAssistantMessage {
         this.createdAt = Instant.now();
     }
 
+    public void attachRichMetadata(String dataCardsJson, String tripChoicesJson, String actionProposalId) {
+        this.dataCardsJson = dataCardsJson;
+        this.tripChoicesJson = tripChoicesJson;
+        this.actionProposalId = actionProposalId;
+    }
+
     public String getId() { return id; }
     public String getConversationId() { return conversationId; }
     public Long getUserId() { return userId; }
@@ -102,6 +117,9 @@ public class AiAssistantMessage {
     public String getContent() { return content; }
     public String getSuggestionsJson() { return suggestionsJson; }
     public String getNavActionsJson() { return navActionsJson; }
+    public String getDataCardsJson() { return dataCardsJson; }
+    public String getTripChoicesJson() { return tripChoicesJson; }
+    public String getActionProposalId() { return actionProposalId; }
     public String getRequestId() { return requestId; }
     public boolean isUsedLlm() { return usedLlm; }
     public int getCreditsCharged() { return creditsCharged; }

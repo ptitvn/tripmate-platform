@@ -355,6 +355,9 @@ public class TripManagementService {
             hasText(req.visibility()) ? req.visibility().toUpperCase(Locale.ROOT) : null
         );
         tripRepo.save(t);
+        if (req.plannedBudgetVnd() != null) {
+            budgetInitializer.syncTotalBudgetInCurrentTx(t.getId(), t.getBudgetVnd());
+        }
         return toWorkspaceSummary(t, "OWNER");
     }
 

@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import vn.tripmate.ai.action.AiActionDtos.ActionProposalDto;
 import vn.tripmate.ai.action.AiActionService;
 import vn.tripmate.ai.config.AiProperties;
 import vn.tripmate.ai.dto.GlobalAiAssistantDtos.*;
@@ -197,6 +198,9 @@ public class GlobalAiAssistantService {
             .findByConversationIdAndRoleAndRequestId(conv.getId(), "assistant", requestId);
         if (existingReply.isPresent()) {
             AiAssistantMessage m = existingReply.get();
+            ActionProposalDto replayedProp = m.getActionProposalId() != null
+                ? actionService.findProposalDto(userId, m.getActionProposalId()).orElse(null)
+                : null;
             return new GlobalChatTurnResponseDto(
                 conv.getId(), conv.getTitle(), conv.getScopeType(), conv.getScopeId(),
                 m.getSourceType() != null ? m.getSourceType() : "GEMINI",
@@ -209,7 +213,10 @@ public class GlobalAiAssistantService {
                 usageService.getQuotaStatus(userId).creditsRemaining(),
                 countTotalChatDailyUsed(userId),
                 props.getChatDailyLimit(),
-                true
+                true,
+                readDataCards(m.getDataCardsJson()),
+                readTripChoices(m.getTripChoicesJson()),
+                replayedProp
             );
         }
 
@@ -242,7 +249,10 @@ public class GlobalAiAssistantService {
             saveTurnMessages(
                 conv, userId, requestId, userText, "ACTION",
                 actionOutcome.reply(), actionOutcome.suggestions(), actionOutcome.navActions(),
-                false, 0, null, null, 0L
+                false, 0, null, null, 0L,
+                List.of(),
+                actionOutcome.tripChoices(),
+                actionOutcome.proposal() != null ? actionOutcome.proposal().proposalId() : null
             );
             conv.updateMemory(null, conv.getSummaryText(), conv.getConstraintsJson(), pagePath);
             conversationRepo.saveAndFlush(conv);
@@ -269,7 +279,10 @@ public class GlobalAiAssistantService {
             saveTurnMessages(
                 conv, userId, requestId, userText, "DATA",
                 dataRes.directReply(), dataRes.suggestions(), dataRes.navActions(),
-                false, 0, null, null, 0L
+                false, 0, null, null, 0L,
+                dataRes.dataCards(),
+                dataRes.tripChoices(),
+                null
             );
             conv.updateMemory(null, conv.getSummaryText(), conv.getConstraintsJson(), pagePath);
             conversationRepo.saveAndFlush(conv);
@@ -379,8 +392,11 @@ public class GlobalAiAssistantService {
 
             saveTurnMessages(
                 conv, userId, requestId, userText,
-                "GEMINI", parsed.reply(), parsed.suggestions(), parsed.navActions(),
-                true, chatCost, llmResult.inputTokens(), llmResult.outputTokens(), latencyMs
+                isTripAnalysis ? "ANALYSIS" : "GEMINI", parsed.reply(), parsed.suggestions(), parsed.navActions(),
+                true, chatCost, llmResult.inputTokens(), llmResult.outputTokens(), latencyMs,
+                isTripAnalysis ? dataRes.dataCards() : List.of(),
+                List.of(),
+                null
             );
 
             usageService.recordUsageLog(
@@ -466,19 +482,50 @@ public class GlobalAiAssistantService {
         Integer outputTokens,
         Long latencyMs
     ) {
+        saveTurnMessages(
+            conv, userId, requestId, userText, sourceType, reply, suggestions, navActions,
+            usedLlm, creditsCharged, inputTokens, outputTokens, latencyMs,
+            List.of(), List.of(), null
+        );
+    }
+
+    private void saveTurnMessages(
+        AiAssistantConversation conv,
+        Long userId,
+        String requestId,
+        String userText,
+        String sourceType,
+        String reply,
+        List<String> suggestions,
+        List<NavActionDto> navActions,
+        boolean usedLlm,
+        int creditsCharged,
+        Integer inputTokens,
+        Integer outputTokens,
+        Long latencyMs,
+        List<DataCardDto> dataCards,
+        List<TripChoiceDto> tripChoices,
+        String actionProposalId
+    ) {
         if (messageRepo.findByConversationIdAndRoleAndRequestId(conv.getId(), "user", requestId).isEmpty()) {
             messageRepo.save(new AiAssistantMessage(
                 UUID.randomUUID().toString(), conv.getId(), userId, "user", null,
                 userText, null, null, requestId, false, 0, null, null, null
             ));
         }
-        messageRepo.saveAndFlush(new AiAssistantMessage(
+        AiAssistantMessage msg = new AiAssistantMessage(
             UUID.randomUUID().toString(), conv.getId(), userId, "assistant", sourceType,
             reply,
             suggestions != null && !suggestions.isEmpty() ? toJson(suggestions) : null,
             navActions != null && !navActions.isEmpty() ? toJson(navActions) : null,
             requestId, usedLlm, creditsCharged, inputTokens, outputTokens, latencyMs
-        ));
+        );
+        msg.attachRichMetadata(
+            dataCards != null && !dataCards.isEmpty() ? toJson(dataCards) : null,
+            tripChoices != null && !tripChoices.isEmpty() ? toJson(tripChoices) : null,
+            actionProposalId
+        );
+        messageRepo.saveAndFlush(msg);
     }
 
     private ParsedGlobalTurn parseGlobalTurn(String raw) {
@@ -523,11 +570,37 @@ public class GlobalAiAssistantService {
     }
 
     private AssistantMessageDto toMessageDto(AiAssistantMessage m) {
+        ActionProposalDto prop = m.getActionProposalId() != null
+            ? actionService.findProposalDto(m.getUserId(), m.getActionProposalId()).orElse(null)
+            : null;
         return new AssistantMessageDto(
             m.getId(), m.getRole(), m.getSourceType(), m.getContent(),
             readStringList(m.getSuggestionsJson()), readNavActions(m.getNavActionsJson()),
-            m.isUsedLlm(), m.getCreditsCharged(), m.getCreatedAt()
+            m.isUsedLlm(), m.getCreditsCharged(), m.getCreatedAt(),
+            readDataCards(m.getDataCardsJson()),
+            readTripChoices(m.getTripChoicesJson()),
+            prop
         );
+    }
+
+    private List<DataCardDto> readDataCards(String json) {
+        if (json == null || json.isBlank()) return List.of();
+        try {
+            List<DataCardDto> list = objectMapper.readValue(json, new TypeReference<List<DataCardDto>>() {});
+            return list != null ? list : List.of();
+        } catch (Exception ex) {
+            return List.of();
+        }
+    }
+
+    private List<TripChoiceDto> readTripChoices(String json) {
+        if (json == null || json.isBlank()) return List.of();
+        try {
+            List<TripChoiceDto> list = objectMapper.readValue(json, new TypeReference<List<TripChoiceDto>>() {});
+            return list != null ? list : List.of();
+        } catch (Exception ex) {
+            return List.of();
+        }
     }
 
     private String toJson(Object value) {

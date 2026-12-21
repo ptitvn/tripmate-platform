@@ -122,24 +122,51 @@ export default function AiActionCard({ proposal, onRequestRefine }) {
     );
   }
 
-  if (status === 'EXECUTED' && execResult) {
+  if (status === 'EXPIRED') {
+    return (
+      <div className="tc-datacard" role="status">
+        <div className="tc-datacard-head">
+          <strong>Đề xuất đã hết hạn · {proposal.title}</strong>
+          <span>Vui lòng gửi lại yêu cầu để tạo đề xuất mới. Không có dữ liệu nào bị thay đổi.</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === 'SUPERSEDED') {
+    return (
+      <div className="tc-datacard" role="status">
+        <div className="tc-datacard-head">
+          <strong>Đã thay thế bằng đề xuất mới hơn · {proposal.title}</strong>
+          <span>Hãy xem bản xem trước cập nhật bên dưới.</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === 'EXECUTED') {
+    const viewHref =
+      execResult?.viewHref ||
+      (isChecklist ? `/app/checklist?tripId=${proposal.tripId}` : `/app/trips/${proposal.tripId}`);
+    const message = execResult?.message || `Đã xác nhận & thực hiện · ${proposal.title}`;
+    const canUndo = execResult ? Boolean(execResult.canUndo) : true;
     return (
       <div className="tc-datacard" role="status" style={{ borderColor: '#087F73', background: '#effaf6' }}>
         <div className="tc-datacard-head">
           <strong className="flex items-center gap-1.5 text-[#103D35]">
             <span className="material-symbols-outlined text-[17px] text-[#087F73]" aria-hidden="true">check_circle</span>
-            <span>{execResult.message}</span>
+            <span>{message}</span>
           </strong>
           <span>Chuyến đi: {proposal.tripTitle} · Đã đồng bộ giao diện</span>
         </div>
         <div className="tc-nav-actions">
-          {execResult.viewHref && (
-            <Link href={execResult.viewHref} className="tc-nav-link">
+          {viewHref && (
+            <Link href={viewHref} className="tc-nav-link">
               <span>Xem dữ liệu vừa cập nhật</span>
               <span className="material-symbols-outlined text-[14px]" aria-hidden="true">arrow_forward</span>
             </Link>
           )}
-          {execResult.canUndo && (
+          {canUndo && (
             <button type="button" className="tc-undo" disabled={busy} onClick={handleUndo}>
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">undo</span>
               <span>{busy ? 'Đang hoàn tác…' : 'Hoàn tác'}</span>

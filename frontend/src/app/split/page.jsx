@@ -1,8 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import WorkspaceLayout from '@/components/layouts/WorkspaceLayout';
+import { useAuth } from '@/context/AuthContext';
+import { useGlobalAiAssistant } from '@/context/GlobalAiAssistantContext';
 import { apiClient } from '@/lib/api-client';
 import {
   FINANCE_CATEGORIES,
@@ -20,6 +23,11 @@ const SETTLEMENT_STATUS_LABELS = {
   CANCELLED: 'Đã hủy',
 };
 
+function makeIdemKey(prefix) {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return `${prefix}-${crypto.randomUUID()}`;
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
 function initialsOf(name = '') {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return 'TM';
@@ -27,9 +35,17 @@ function initialsOf(name = '') {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-export default function SplitBillPage() {
+function SplitBillInner() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const urlTripId = searchParams.get('tripId');
+  const { user } = useAuth();
+  const { registerTripContext, unregisterTripContext } = useGlobalAiAssistant();
+
   const [trips, setTrips] = useState([]);
-  const [selectedTripId, setSelectedTripId] = useState('');
+  const [tripsLoaded, setTripsLoaded] = useState(false);
+  const [manualTripId, setManualTripId] = useState('');
   const [members, setMembers] = useState([]);
   const [balances, setBalances] = useState(null);
   const [settlements, setSettlements] = useState([]);
@@ -41,15 +57,24 @@ export default function SplitBillPage() {
   const [newMemberName, setNewMemberName] = useState('');
 
   // Expense & Split form
+  const todayIso = new Date().toISOString().slice(0, 10);
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('FOOD');
   const [amountVnd, setAmountVnd] = useState('');
+  const [expenseDate, setExpenseDate] = useState(todayIso);
+  const [expenseNotes, setExpenseNotes] = useState('');
   const [paidByMemberId, setPaidByMemberId] = useState('');
   const [splitMethod, setSplitMethod] = useState('EQUAL');
   const [selectedMemberIds, setSelectedMemberIds] = useState([]);
   const [splitInputs, setSplitInputs] = useState({});
   const [preview, setPreview] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [busySettlementId, setBusySettlementId] = useState(null);
+
+  // Stable idempotency keys per form draft (prevents duplicate writes on double click / slow network)
+  const expenseIdemRef = useRef(makeIdemKey('ui-exp'));
+  const settleIdemRef = useRef(makeIdemKey('ui-set'));
+  const submitLockRef = useRef(false);
 
   // Settlement form
   const [fromMemberId, setFromMemberId] = useState('');
@@ -67,20 +92,64 @@ export default function SplitBillPage() {
         const list = res?.data || [];
         if (!active) return;
         setTrips(list);
-        if (list.length > 0) {
-          setSelectedTripId(String(list[0].id));
-        } else {
-          setLoading(false);
-        }
+        setTripsLoaded(true);
+        if (list.length === 0) setLoading(false);
       } catch (err) {
         if (!active) return;
         setError(err?.message || 'Vui lòng đăng nhập để sử dụng tính năng chia tiền nhóm.');
+        setTripsLoaded(true);
         setLoading(false);
       }
     }
     init();
     return () => { active = false; };
   }, []);
+
+  const matchedUrlTrip = urlTripId ? trips.find((t) => String(t.id) === String(urlTripId)) : null;
+  const invalidUrlTrip = Boolean(tripsLoaded && urlTripId && !matchedUrlTrip);
+  const selectedTripId = !tripsLoaded
+    ? ''
+    : urlTripId
+      ? (matchedUrlTrip ? String(matchedUrlTrip.id) : '')
+      : (manualTripId && trips.some((t) => String(t.id) === String(manualTripId))
+          ? String(manualTripId)
+          : (trips.length > 0 ? String(trips[0].id) : ''));
+
+  const effectiveError = invalidUrlTrip
+    ? 'Chuyến đi được chỉ định không tồn tại hoặc bạn không còn quyền truy cập. Vui lòng chọn một chuyến đi khác.'
+    : error;
+  const effectiveLoading = loading && !invalidUrlTrip && (Boolean(selectedTripId) || !tripsLoaded);
+
+  useEffect(() => {
+    if (!selectedTripId) {
+      unregisterTripContext();
+      return;
+    }
+    const activeTrip = trips.find((t) => String(t.id) === String(selectedTripId));
+    if (activeTrip) {
+      registerTripContext({
+        tripId: Number(activeTrip.id),
+        title: activeTrip.title,
+        destination: activeTrip.destination,
+      });
+    }
+    return () => unregisterTripContext();
+  }, [selectedTripId, trips, registerTripContext, unregisterTripContext]);
+
+  function handleSelectTrip(nextTripId) {
+    setError('');
+    setNotice('');
+    setPreview(null);
+    expenseIdemRef.current = makeIdemKey('ui-exp');
+    settleIdemRef.current = makeIdemKey('ui-set');
+    setLoading(Boolean(nextTripId));
+    setManualTripId(nextTripId);
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextTripId) params.set('tripId', String(nextTripId));
+    else params.delete('tripId');
+    const qs = params.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }
 
   async function loadSplitData(tripId) {
     if (!tripId) return;
@@ -97,12 +166,13 @@ export default function SplitBillPage() {
       setMembers(mems);
       setSettlements(setRes?.data || []);
       if (mems.length > 0) {
-        setPaidByMemberId((prev) => prev || String(mems[0].memberId));
-        setSelectedMemberIds((prev) => (prev.length > 0 ? prev : mems.map((m) => m.memberId)));
-        setFromMemberId((prev) => prev || String(mems[0].memberId));
-        if (mems.length > 1) {
-          setToMemberId((prev) => prev || String(mems[1].memberId));
-        }
+        setPaidByMemberId((prev) => (prev && mems.some((m) => String(m.memberId) === String(prev)) ? prev : String(mems[0].memberId)));
+        setSelectedMemberIds((prev) => {
+          const valid = prev.filter((id) => mems.some((m) => m.memberId === id));
+          return valid.length > 0 ? valid : mems.map((m) => m.memberId);
+        });
+        setFromMemberId((prev) => (prev && mems.some((m) => String(m.memberId) === String(prev)) ? prev : String(mems[0].memberId)));
+        setToMemberId((prev) => (prev && mems.some((m) => String(m.memberId) === String(prev)) ? prev : mems.length > 1 ? String(mems[1].memberId) : ''));
       }
     } catch (err) {
       setError(err?.message || 'Không thể tải dữ liệu chia tiền nhóm.');
@@ -143,6 +213,19 @@ export default function SplitBillPage() {
     return () => { active = false; };
   }, [selectedTripId]);
 
+  const myMember = useMemo(
+    () =>
+      user?.id
+        ? members.find((m) => m.linkedUserId != null && String(m.linkedUserId) === String(user.id)) ||
+          members.find((m) => m.memberName === 'Bạn') ||
+          null
+        : null,
+    [members, user]
+  );
+  const myNet = Number(myMember?.netBalanceVnd || 0);
+  const youOwe = myNet < 0 ? Math.abs(myNet) : 0;
+  const owedToYou = myNet > 0 ? myNet : 0;
+
   function toggleParticipant(memberId) {
     setSelectedMemberIds((prev) =>
       prev.includes(memberId) ? prev.filter((id) => id !== memberId) : [...prev, memberId]
@@ -153,15 +236,9 @@ export default function SplitBillPage() {
   function buildParticipantsPayload() {
     return selectedMemberIds.map((memberId) => {
       const val = splitInputs[memberId];
-      if (splitMethod === 'EXACT_AMOUNT') {
-        return { memberId, exactAmountVnd: Number(val || 0) };
-      }
-      if (splitMethod === 'PERCENTAGE') {
-        return { memberId, percentage: Number(val || 0) };
-      }
-      if (splitMethod === 'SHARES') {
-        return { memberId, shares: Math.max(1, Number(val || 1)) };
-      }
+      if (splitMethod === 'EXACT_AMOUNT') return { memberId, exactAmountVnd: Number(val || 0) };
+      if (splitMethod === 'PERCENTAGE') return { memberId, percentage: Number(val || 0) };
+      if (splitMethod === 'SHARES') return { memberId, shares: Math.max(1, Number(val || 1)) };
       return { memberId };
     });
   }
@@ -199,7 +276,8 @@ export default function SplitBillPage() {
 
   async function handleCreateExpense(e) {
     e.preventDefault();
-    if (!selectedTripId) return;
+    if (!selectedTripId || submitLockRef.current) return;
+    submitLockRef.current = true;
     setSubmitting(true);
     setError('');
     setNotice('');
@@ -208,27 +286,33 @@ export default function SplitBillPage() {
         title: title.trim(),
         category,
         amountVnd: Number(amountVnd || 0),
+        expenseDate: expenseDate || undefined,
+        notes: expenseNotes.trim() || undefined,
         currency: 'VND',
         paidByMemberId: Number(paidByMemberId),
         splitMethod,
         participants: buildParticipantsPayload(),
-        idempotencyKey: `ui-exp-${Date.now()}`,
+        idempotencyKey: expenseIdemRef.current,
       });
+      expenseIdemRef.current = makeIdemKey('ui-exp');
       setTitle('');
       setAmountVnd('');
+      setExpenseNotes('');
       setPreview(null);
       setNotice('Đã ghi nhận khoản chi và cập nhật công nợ nhóm (0 AI Credit).');
       await loadSplitData(selectedTripId);
     } catch (err) {
       setError(err?.message || 'Không thể lưu khoản chi.');
     } finally {
+      submitLockRef.current = false;
       setSubmitting(false);
     }
   }
 
   async function handleCreateSettlement(e) {
     e.preventDefault();
-    if (!selectedTripId) return;
+    if (!selectedTripId || submitLockRef.current) return;
+    submitLockRef.current = true;
     setSubmitting(true);
     setError('');
     setNotice('');
@@ -241,31 +325,34 @@ export default function SplitBillPage() {
         paymentMethod,
         paymentReference: paymentRef.trim() || null,
         notes: settleNotes.trim() || null,
-        idempotencyKey: `ui-set-${Date.now()}`,
+        idempotencyKey: settleIdemRef.current,
       });
+      settleIdemRef.current = makeIdemKey('ui-set');
       setSettleAmount('');
       setPaymentRef('');
       setSettleNotes('');
       setNotice(
         res?.data?.balanceChangeWarning ||
-          'Đã tạo yêu cầu ghi nhận thanh toán (đang chờ người nhận xác nhận).'
+          'Đã tạo yêu cầu ghi nhận thanh toán (đang chờ người nhận xác nhận). Đối soát không làm tăng tổng chi phí chuyến đi.'
       );
       await loadSplitData(selectedTripId);
     } catch (err) {
       setError(err?.message || 'Không thể ghi nhận thanh toán.');
     } finally {
+      submitLockRef.current = false;
       setSubmitting(false);
     }
   }
 
   async function handleSettlementAction(settlementId, action) {
-    if (!selectedTripId) return;
+    if (!selectedTripId || busySettlementId) return;
+    setBusySettlementId(settlementId);
     setError('');
     setNotice('');
     try {
       if (action === 'confirm') {
         await financeService.confirmSettlement(selectedTripId, settlementId);
-        setNotice('Đã xác nhận nhận tiền và cập nhật Net Balance.');
+        setNotice('Đã xác nhận nhận tiền và cập nhật số dư ròng.');
       } else if (action === 'reject') {
         await financeService.rejectSettlement(selectedTripId, settlementId);
         setNotice('Đã từ chối giao dịch thanh toán.');
@@ -276,11 +363,13 @@ export default function SplitBillPage() {
       await loadSplitData(selectedTripId);
     } catch (err) {
       setError(err?.message || 'Không thể xử lý giao dịch thanh toán.');
+    } finally {
+      setBusySettlementId(null);
     }
   }
 
   return (
-    <WorkspaceLayout>
+    <WorkspaceLayout title="Chia tiền nhóm">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6 tm-tab-panel">
         <div className="rounded-[24px] bg-[#103D35] text-white p-6 sm:p-8 shadow-[0_14px_38px_-16px_rgba(16,61,53,0.4)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
@@ -291,20 +380,20 @@ export default function SplitBillPage() {
               Chia tiền &amp; Thanh toán công nợ
             </h1>
             <p className="text-xs sm:text-sm text-white/80 mt-1">
-              Tính toán chính xác đến từng đồng VND (không dùng AI để tính tiền, không giữ tiền người dùng).
+              Số nguyên VND chính xác tuyệt đối, phân bổ phần dư nhất quán (chênh lệch tối đa 1 ₫). Không chuyển tiền thật.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             {trips.length > 0 && (
               <select
                 value={selectedTripId}
-                onChange={(e) => {
-                  setPreview(null);
-                  setSelectedTripId(e.target.value);
-                }}
+                onChange={(e) => handleSelectTrip(e.target.value)}
                 className="rounded-full border border-white/25 bg-white/15 backdrop-blur-md px-4 py-2 text-xs sm:text-sm text-white font-medium"
                 aria-label="Chọn chuyến đi"
               >
+                {!selectedTripId && (
+                  <option value="" className="text-[#142D29]">Chọn chuyến đi…</option>
+                )}
                 {trips.map((t) => (
                   <option key={t.id} value={t.id} className="text-[#142D29]">
                     {t.title} ({t.destination})
@@ -313,7 +402,7 @@ export default function SplitBillPage() {
               </select>
             )}
             <Link
-              href="/app/budget"
+              href={selectedTripId ? `/app/budget?tripId=${selectedTripId}` : '/app/budget'}
               className="rounded-full bg-[#087F73] hover:bg-[#06665D] px-4 py-2 text-xs sm:text-sm font-label font-semibold text-white transition-colors"
             >
               Ngân sách chuyến đi
@@ -321,18 +410,18 @@ export default function SplitBillPage() {
           </div>
         </div>
 
-        {error && (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {error}
+        {effectiveError && (
+          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {effectiveError}
           </div>
         )}
         {notice && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
             {notice}
           </div>
         )}
 
-        {!loading && trips.length === 0 && (
+        {!effectiveLoading && trips.length === 0 && (
           <div className="rounded-2xl border border-border bg-surface p-8 text-center space-y-3">
             <h2 className="text-lg font-semibold text-on-surface">Chưa có chuyến đi nào</h2>
             <Link href="/app/trips" className="inline-block rounded-full bg-[#103D35] px-5 py-2 text-xs font-label font-semibold text-white">
@@ -341,8 +430,45 @@ export default function SplitBillPage() {
           </div>
         )}
 
-        {!loading && selectedTripId && (
+        {effectiveLoading && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {[1, 2, 3].map((i) => <div key={i} className="h-24 rounded-2xl bg-white border border-[#E2E8F0] animate-pulse" />)}
+          </div>
+        )}
+
+        {!effectiveLoading && !invalidUrlTrip && selectedTripId && (
           <>
+            {/* Personal Balance Summary: Bạn cần trả / Bạn được nhận */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-5 shadow-xs">
+                <p className="text-[11px] font-label font-semibold uppercase tracking-wider text-[#64748B]">Bạn cần trả</p>
+                <p className={`font-headline text-2xl font-extrabold tm-num mt-1 ${youOwe > 0 ? 'text-red-600' : 'text-[#142D29]'}`}>
+                  {formatVnd(youOwe)}
+                </p>
+                <p className="text-xs text-[#64748B] mt-1">
+                  {youOwe > 0 ? 'Cần chuyển cho thành viên đã ứng trước' : 'Bạn không nợ khoản nào'}
+                </p>
+              </div>
+              <div className="rounded-[20px] border border-[#087F73]/30 bg-[#DCEDE5]/35 p-5 shadow-xs">
+                <p className="text-[11px] font-label font-semibold uppercase tracking-wider text-[#103D35]">Bạn được nhận</p>
+                <p className="font-headline text-2xl font-extrabold text-[#087F73] tm-num mt-1">
+                  {formatVnd(owedToYou)}
+                </p>
+                <p className="text-xs text-[#103D35] mt-1">
+                  {owedToYou > 0 ? 'Khoản bạn đã ứng trước cho nhóm' : 'Chưa có khoản cần thu lại'}
+                </p>
+              </div>
+              <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-5 shadow-xs">
+                <p className="text-[11px] font-label font-semibold uppercase tracking-wider text-[#64748B]">Tổng kiểm tra số dư ròng</p>
+                <p className="font-headline text-2xl font-extrabold text-[#142D29] tm-num mt-1">
+                  {formatVnd(balances?.netBalanceCheckSumVnd || 0)}
+                </p>
+                <p className="text-xs text-[#64748B] mt-1 tm-num">
+                  Tổng chi thực tế: <strong>{formatVnd(balances?.totalExpensesVnd ?? balances?.totalActiveExpensesVnd ?? 0)}</strong>
+                </p>
+              </div>
+            </div>
+
             {/* Quick add member */}
             <form onSubmit={handleAddMember} className="rounded-xl border border-border bg-surface p-4 flex flex-wrap items-center gap-3">
               <span className="text-xs font-semibold text-on-surface">
@@ -363,10 +489,7 @@ export default function SplitBillPage() {
                   onChange={(e) => setNewMemberName(e.target.value)}
                   className="rounded-lg border border-border px-3 py-1.5 text-xs"
                 />
-                <button
-                  type="submit"
-                  className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-on-primary"
-                >
+                <button type="submit" className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-on-primary">
                   + Thêm
                 </button>
               </div>
@@ -378,7 +501,7 @@ export default function SplitBillPage() {
                 <h2 className="text-base font-semibold text-on-surface">Thêm khoản chi &amp; Chia tiền</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs text-on-surface-muted mb-1">Tên khoản chi</label>
+                    <label className="block text-xs text-on-surface-muted mb-1">Tên khoản chi *</label>
                     <input
                       required
                       type="text"
@@ -389,15 +512,15 @@ export default function SplitBillPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-on-surface-muted mb-1">Số tiền (VND)</label>
+                    <label className="block text-xs text-on-surface-muted mb-1">Số tiền (VND) *</label>
                     <input
                       required
                       type="number"
                       min="1"
-                      placeholder="1200000"
+                      placeholder="100000"
                       value={amountVnd}
                       onChange={(e) => { setAmountVnd(e.target.value); setPreview(null); }}
-                      className="w-full rounded-lg border border-border px-3 py-2 text-sm"
+                      className="w-full rounded-lg border border-border px-3 py-2 text-sm tm-num"
                     />
                   </div>
                   <div>
@@ -407,9 +530,7 @@ export default function SplitBillPage() {
                       onChange={(e) => setCategory(e.target.value)}
                       className="w-full rounded-lg border border-border px-3 py-2 text-sm"
                     >
-                      {FINANCE_CATEGORIES.map((c) => (
-                        <option key={c.code} value={c.code}>{c.label}</option>
-                      ))}
+                      {FINANCE_CATEGORIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
                     </select>
                   </div>
                   <div>
@@ -419,10 +540,27 @@ export default function SplitBillPage() {
                       onChange={(e) => setPaidByMemberId(e.target.value)}
                       className="w-full rounded-lg border border-border px-3 py-2 text-sm"
                     >
-                      {members.map((m) => (
-                        <option key={m.memberId} value={m.memberId}>{m.memberName}</option>
-                      ))}
+                      {members.map((m) => <option key={m.memberId} value={m.memberId}>{m.memberName}</option>)}
                     </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs text-on-surface-muted mb-1">Ngày chi</label>
+                    <input
+                      type="date"
+                      value={expenseDate}
+                      onChange={(e) => setExpenseDate(e.target.value)}
+                      className="w-full rounded-lg border border-border px-3 py-2 text-sm tm-num"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-on-surface-muted mb-1">Ghi chú (tùy chọn)</label>
+                    <input
+                      type="text"
+                      placeholder="VD: Quán gần chợ"
+                      value={expenseNotes}
+                      onChange={(e) => setExpenseNotes(e.target.value)}
+                      className="w-full rounded-lg border border-border px-3 py-2 text-sm"
+                    />
                   </div>
                 </div>
 
@@ -448,7 +586,7 @@ export default function SplitBillPage() {
 
                 <div className="space-y-2">
                   <label className="block text-xs text-on-surface-muted">
-                    Thành viên hưởng khoản chi (có thể bỏ chọn người trả nếu trả hộ)
+                    Thành viên cùng chia ({selectedMemberIds.length} người — có thể bỏ chọn người trả nếu trả hộ)
                   </label>
                   <div className="space-y-2">
                     {members.map((m) => {
@@ -456,11 +594,7 @@ export default function SplitBillPage() {
                       return (
                         <div key={m.memberId} className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
                           <label className="flex items-center gap-2 text-xs font-medium text-on-surface">
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() => toggleParticipant(m.memberId)}
-                            />
+                            <input type="checkbox" checked={checked} onChange={() => toggleParticipant(m.memberId)} />
                             {m.memberName}
                           </label>
                           {checked && splitMethod !== 'EQUAL' && (
@@ -468,16 +602,13 @@ export default function SplitBillPage() {
                               type="number"
                               step={splitMethod === 'PERCENTAGE' ? '0.01' : '1'}
                               min="0"
-                              placeholder={
-                                splitMethod === 'EXACT_AMOUNT' ? 'VND' :
-                                splitMethod === 'PERCENTAGE' ? '%' : 'Phần'
-                              }
+                              placeholder={splitMethod === 'EXACT_AMOUNT' ? 'VND' : splitMethod === 'PERCENTAGE' ? '%' : 'Phần'}
                               value={splitInputs[m.memberId] ?? ''}
                               onChange={(e) => {
                                 setSplitInputs((prev) => ({ ...prev, [m.memberId]: e.target.value }));
                                 setPreview(null);
                               }}
-                              className="w-28 rounded-md border border-border px-2 py-1 text-xs text-right"
+                              className="w-28 rounded-md border border-border px-2 py-1 text-xs text-right tm-num"
                             />
                           )}
                         </div>
@@ -488,11 +619,11 @@ export default function SplitBillPage() {
 
                 {preview && (
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 space-y-1">
-                    <p className="text-xs font-semibold text-emerald-900">
+                    <p className="text-xs font-semibold text-emerald-900 tm-num">
                       Xem trước kết quả chia (Tổng: {formatVnd(preview.sumOwedVnd)})
                     </p>
                     {preview.splits.map((s) => (
-                      <div key={s.memberId} className="flex justify-between text-xs text-emerald-800">
+                      <div key={s.memberId} className="flex justify-between text-xs text-emerald-800 tm-num">
                         <span>{s.memberName}</span>
                         <span className="font-semibold">{formatVnd(s.owedAmountVnd)}</span>
                       </div>
@@ -521,20 +652,15 @@ export default function SplitBillPage() {
               {/* Member Net Balances & Debt Simplification */}
               <div className="space-y-6">
                 <div className="rounded-2xl border border-border bg-surface p-5 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-base font-semibold text-on-surface">Số dư công nợ từng thành viên</h2>
-                    <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
-                      Tổng kiểm tra: {formatVnd(balances?.netBalanceCheckSumVnd || 0)}
-                    </span>
-                  </div>
-                  <div className="overflow-x-auto">
+                  <h2 className="text-base font-semibold text-on-surface">Số dư công nợ từng thành viên</h2>
+                  <div className="hidden sm:block overflow-x-auto">
                     <table className="w-full text-left text-xs">
                       <thead className="border-b border-border text-on-surface-muted">
                         <tr>
                           <th className="py-2 pr-2">Thành viên</th>
                           <th className="py-2 pr-2 text-right">Đã trả</th>
                           <th className="py-2 pr-2 text-right">Phải chịu</th>
-                          <th className="py-2 text-right">Net Balance</th>
+                          <th className="py-2 text-right">Số dư ròng</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border">
@@ -561,22 +687,41 @@ export default function SplitBillPage() {
                       </tbody>
                     </table>
                   </div>
+                  {/* Mobile cards */}
+                  <div className="sm:hidden space-y-2">
+                    {members.map((m) => (
+                      <div key={m.memberId} className="rounded-xl border border-[#E2E8F0] p-3 text-xs flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-7 h-7 rounded-full bg-[#103D35] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                            {initialsOf(m.memberName)}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-semibold text-[#142D29] truncate">{m.memberName}</p>
+                            <p className="text-[11px] text-[#64748B] tm-num">Trả {formatVnd(m.totalPaidVnd)} · Chịu {formatVnd(m.totalOwedVnd)}</p>
+                          </div>
+                        </div>
+                        <span className={`font-bold tm-num shrink-0 ${
+                          m.netBalanceVnd > 0 ? 'text-[#087F73]' : m.netBalanceVnd < 0 ? 'text-red-600' : 'text-[#64748B]'
+                        }`}>
+                          {m.netBalanceVnd > 0 ? `+${formatVnd(m.netBalanceVnd)}` : formatVnd(m.netBalanceVnd)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="rounded-2xl border border-border bg-surface p-5 space-y-3">
                   <h2 className="text-base font-semibold text-on-surface">Đề xuất đơn giản hóa công nợ</h2>
                   <p className="text-xs text-on-surface-muted">{balances?.simplificationNote}</p>
                   {!balances?.suggestions?.length ? (
-                    <p className="text-xs text-emerald-700 font-medium py-2">
-                      Tất cả thành viên đã cân bằng công nợ!
-                    </p>
+                    <p className="text-xs text-emerald-700 font-medium py-2">Tất cả thành viên đã cân bằng công nợ (0 ₫)!</p>
                   ) : (
                     <div className="space-y-2">
                       {balances.suggestions.map((sg, idx) => (
                         <div key={idx} className="flex items-center justify-between gap-2 rounded-xl border border-border px-3 py-2.5 text-xs">
                           <span>
                             <strong>{sg.fromMemberName}</strong> trả <strong>{sg.toMemberName}</strong>:{' '}
-                            <strong className="text-primary">{formatVnd(sg.amountVnd)}</strong>
+                            <strong className="text-primary tm-num">{formatVnd(sg.amountVnd)}</strong>
                           </span>
                           <button
                             type="button"
@@ -585,7 +730,7 @@ export default function SplitBillPage() {
                               setToMemberId(String(sg.toMemberId));
                               setSettleAmount(String(sg.amountVnd));
                             }}
-                            className="rounded-md bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/20"
+                            className="rounded-md bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/20 shrink-0"
                           >
                             Điền thanh toán
                           </button>
@@ -602,92 +747,49 @@ export default function SplitBillPage() {
               <form onSubmit={handleCreateSettlement} className="rounded-2xl border border-border bg-surface p-5 space-y-3">
                 <h2 className="text-base font-semibold text-on-surface">Ghi nhận thanh toán công nợ</h2>
                 <p className="text-[11px] text-on-surface-muted">
-                  TripMate chỉ ghi nhận việc thanh toán giữa các thành viên, không trực tiếp chuyển tiền hay thu hộ.
+                  TripMate chỉ ghi nhận đối soát thủ công, không chuyển tiền thật. Đối soát không làm tăng tổng chi phí chuyến đi.
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="block text-xs text-on-surface-muted mb-1">Người trả</label>
-                    <select
-                      value={fromMemberId}
-                      onChange={(e) => setFromMemberId(e.target.value)}
-                      className="w-full rounded-lg border border-border px-2.5 py-1.5 text-xs"
-                    >
-                      {members.map((m) => (
-                        <option key={m.memberId} value={m.memberId}>{m.memberName}</option>
-                      ))}
+                    <select value={fromMemberId} onChange={(e) => setFromMemberId(e.target.value)} className="w-full rounded-lg border border-border px-2.5 py-1.5 text-xs">
+                      {members.map((m) => <option key={m.memberId} value={m.memberId}>{m.memberName}</option>)}
                     </select>
                   </div>
                   <div>
                     <label className="block text-xs text-on-surface-muted mb-1">Người nhận</label>
-                    <select
-                      value={toMemberId}
-                      onChange={(e) => setToMemberId(e.target.value)}
-                      className="w-full rounded-lg border border-border px-2.5 py-1.5 text-xs"
-                    >
-                      {members.map((m) => (
-                        <option key={m.memberId} value={m.memberId}>{m.memberName}</option>
-                      ))}
+                    <select value={toMemberId} onChange={(e) => setToMemberId(e.target.value)} className="w-full rounded-lg border border-border px-2.5 py-1.5 text-xs">
+                      {members.map((m) => <option key={m.memberId} value={m.memberId}>{m.memberName}</option>)}
                     </select>
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs text-on-surface-muted mb-1">Số tiền (VND)</label>
-                  <input
-                    required
-                    type="number"
-                    min="1"
-                    value={settleAmount}
-                    onChange={(e) => setSettleAmount(e.target.value)}
-                    className="w-full rounded-lg border border-border px-3 py-1.5 text-xs"
-                  />
+                  <input required type="number" min="1" value={settleAmount} onChange={(e) => setSettleAmount(e.target.value)} className="w-full rounded-lg border border-border px-3 py-1.5 text-xs tm-num" />
                 </div>
                 <div>
                   <label className="block text-xs text-on-surface-muted mb-1">Phương thức</label>
-                  <select
-                    value={paymentMethod}
-                    onChange={(e) => setPaymentMethod(e.target.value)}
-                    className="w-full rounded-lg border border-border px-3 py-1.5 text-xs"
-                  >
-                    {PAYMENT_METHODS.map((pm) => (
-                      <option key={pm.code} value={pm.code}>{pm.label}</option>
-                    ))}
+                  <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full rounded-lg border border-border px-3 py-1.5 text-xs">
+                    {PAYMENT_METHODS.map((pm) => <option key={pm.code} value={pm.code}>{pm.label}</option>)}
                   </select>
                 </div>
-                <input
-                  type="text"
-                  placeholder="Mã giao dịch tham chiếu (tùy chọn)"
-                  value={paymentRef}
-                  onChange={(e) => setPaymentRef(e.target.value)}
-                  className="w-full rounded-lg border border-border px-3 py-1.5 text-xs"
-                />
-                <input
-                  type="text"
-                  placeholder="Ghi chú (tùy chọn)"
-                  value={settleNotes}
-                  onChange={(e) => setSettleNotes(e.target.value)}
-                  className="w-full rounded-lg border border-border px-3 py-1.5 text-xs"
-                />
-                <button
-                  type="submit"
-                  disabled={submitting || members.length < 2}
-                  className="w-full rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-on-primary disabled:opacity-50"
-                >
-                  Gửi yêu cầu xác nhận
+                <input type="text" placeholder="Mã giao dịch tham chiếu (tùy chọn)" value={paymentRef} onChange={(e) => setPaymentRef(e.target.value)} className="w-full rounded-lg border border-border px-3 py-1.5 text-xs" />
+                <input type="text" placeholder="Ghi chú (tùy chọn)" value={settleNotes} onChange={(e) => setSettleNotes(e.target.value)} className="w-full rounded-lg border border-border px-3 py-1.5 text-xs" />
+                <button type="submit" disabled={submitting || members.length < 2} className="w-full rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-on-primary disabled:opacity-50">
+                  {submitting ? 'Đang gửi...' : 'Gửi yêu cầu xác nhận'}
                 </button>
               </form>
 
               <div className="lg:col-span-2 rounded-2xl border border-border bg-surface p-5 space-y-3">
                 <h2 className="text-base font-semibold text-on-surface">Lịch sử giao dịch thanh toán</h2>
                 {settlements.length === 0 ? (
-                  <p className="text-xs text-on-surface-muted py-4 text-center">
-                    Chưa có giao dịch thanh toán công nợ nào.
-                  </p>
+                  <p className="text-xs text-on-surface-muted py-4 text-center">Chưa có giao dịch thanh toán công nợ nào.</p>
                 ) : (
                   <div className="space-y-2.5">
                     {settlements.map((s) => (
                       <div key={s.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-border p-3 text-xs">
                         <div>
-                          <p className="font-semibold text-on-surface">
+                          <p className="font-semibold text-on-surface tm-num">
                             {s.fromMemberName} → {s.toMemberName}: {formatVnd(s.amountVnd)}
                           </p>
                           <p className="text-on-surface-muted mt-0.5">
@@ -696,7 +798,7 @@ export default function SplitBillPage() {
                             {s.notes ? ` · ${s.notes}` : ''}
                           </p>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                             s.status === 'CONFIRMED' ? 'bg-[#DCEDE5] text-[#103D35]' :
                             s.status === 'PENDING' ? 'bg-amber-100 text-amber-800' :
@@ -708,7 +810,7 @@ export default function SplitBillPage() {
                             <>
                               <button
                                 type="button"
-                                disabled={submitting}
+                                disabled={busySettlementId === s.id}
                                 onClick={() => handleSettlementAction(s.id, 'confirm')}
                                 className="rounded-full bg-[#087F73] hover:bg-[#06665D] px-3 py-1 text-[11px] font-semibold text-white disabled:opacity-50"
                               >
@@ -716,15 +818,17 @@ export default function SplitBillPage() {
                               </button>
                               <button
                                 type="button"
+                                disabled={busySettlementId === s.id}
                                 onClick={() => handleSettlementAction(s.id, 'reject')}
-                                className="rounded-md border border-red-200 px-2 py-1 text-[11px] font-medium text-red-600"
+                                className="rounded-md border border-red-200 px-2 py-1 text-[11px] font-medium text-red-600 disabled:opacity-50"
                               >
                                 Từ chối
                               </button>
                               <button
                                 type="button"
+                                disabled={busySettlementId === s.id}
                                 onClick={() => handleSettlementAction(s.id, 'cancel')}
-                                className="rounded-md border border-border px-2 py-1 text-[11px] text-on-surface-muted"
+                                className="rounded-md border border-border px-2 py-1 text-[11px] text-on-surface-muted disabled:opacity-50"
                               >
                                 Hủy
                               </button>
@@ -741,5 +845,13 @@ export default function SplitBillPage() {
         )}
       </div>
     </WorkspaceLayout>
+  );
+}
+
+export default function SplitBillPage() {
+  return (
+    <Suspense fallback={<WorkspaceLayout title="Chia tiền nhóm"><div className="p-8 text-center text-sm text-[#64748B]">Đang tải chia tiền nhóm…</div></WorkspaceLayout>}>
+      <SplitBillInner />
+    </Suspense>
   );
 }

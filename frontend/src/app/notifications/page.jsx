@@ -1,8 +1,38 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import WorkspaceLayout from '@/components/layouts/WorkspaceLayout';
 import { utilitiesService } from '@/services/utilities.service';
+
+function dateBucketLabel(iso) {
+  if (!iso) return 'Trước đó';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'Trước đó';
+  const now = new Date();
+  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startYesterday = startToday - 86400000;
+  const t = d.getTime();
+  if (t >= startToday) return 'Hôm nay';
+  if (t >= startYesterday) return 'Hôm qua';
+  return 'Trước đó';
+}
+
+function resolveNotifHref(n) {
+  const refType = String(n?.referenceType || '').toUpperCase();
+  const refId = n?.referenceId ? String(n.referenceId).trim() : '';
+  const type = String(n?.type || '').toUpperCase();
+  if (!refId || !/^\d+$/.test(refId)) return null;
+  if (refType === 'TRIP') {
+    if (type.includes('TASK') || type.includes('CHECKLIST')) return `/app/checklist?tripId=${refId}`;
+    if (type.includes('SETTLE') || type.includes('EXPENSE')) return `/app/split?tripId=${refId}`;
+    if (type.includes('BUDGET')) return `/app/budget?tripId=${refId}`;
+    return `/app/trips/${refId}`;
+  }
+  if (refType === 'TASK' || refType === 'CHECKLIST') return '/app/checklist';
+  if (refType === 'EXPENSE' || refType === 'SETTLEMENT') return '/app/split';
+  return null;
+}
 
 const NOTIF_FILTERS = [
   ['ALL', 'Tất cả'],
@@ -197,36 +227,69 @@ export default function NotificationsPage() {
                 Không có thông báo nào trong mục này. Thông báo sẽ tự động xuất hiện khi bạn có công việc được giao, chuyến đi sắp khởi hành hoặc giao dịch nhóm.
               </p>
             ) : (
-              filteredItems.map((n) => {
-                const meta = classifyNotif(n.type);
+              ['Hôm nay', 'Hôm qua', 'Trước đó'].map((bucket) => {
+                const groupItems = filteredItems.filter((n) => dateBucketLabel(n.createdAt) === bucket);
+                if (groupItems.length === 0) return null;
                 return (
-                <div key={n.id} className={`p-4 flex items-start justify-between gap-3 ${n.read ? '' : 'bg-[#DCEDE5]/35'}`}>
-                  <div className="flex items-start gap-3">
-                    <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${n.read ? 'bg-[#F8F7F3] text-[#64748B]' : 'bg-[#103D35] text-[#E5C992]'}`}>
-                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{meta.icon}</span>
-                    </span>
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        {!n.read && <span className="h-2 w-2 rounded-full bg-[#087F73]" />}
-                        <p className="text-sm font-semibold text-[#142D29]">{n.title}</p>
-                      </div>
-                      <p className="text-xs text-[#64748B]">{n.message}</p>
-                      <p className="text-[11px] text-[#64748B] tm-num">
-                        {meta.label}{n.createdAt ? ` · ${new Date(n.createdAt).toLocaleString('vi-VN')}` : ''}
-                      </p>
+                  <div key={bucket}>
+                    <div className="bg-[#F8F7F3] px-4 py-2 text-[11px] font-label font-bold uppercase tracking-wider text-[#64748B] border-b border-[#E2E8F0]">
+                      {bucket} ({groupItems.length})
+                    </div>
+                    <div className="divide-y divide-border">
+                      {groupItems.map((n) => {
+                        const meta = classifyNotif(n.type);
+                        const href = resolveNotifHref(n);
+                        return (
+                          <div key={n.id} className={`p-4 flex items-start justify-between gap-3 ${n.read ? '' : 'bg-[#DCEDE5]/35'}`}>
+                            <div className="flex items-start gap-3 min-w-0">
+                              <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${n.read ? 'bg-[#F8F7F3] text-[#64748B]' : 'bg-[#103D35] text-[#E5C992]'}`}>
+                                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{meta.icon}</span>
+                              </span>
+                              <div className="space-y-1 min-w-0">
+                                <div className="flex items-center gap-2">
+                                  {!n.read && <span className="h-2 w-2 rounded-full bg-[#087F73] shrink-0" />}
+                                  {href ? (
+                                    <Link
+                                      href={href}
+                                      onClick={() => { if (!n.read) handleMarkRead(n.id); }}
+                                      className="text-sm font-semibold text-[#142D29] hover:text-[#087F73] hover:underline truncate"
+                                    >
+                                      {n.title}
+                                    </Link>
+                                  ) : (
+                                    <p className="text-sm font-semibold text-[#142D29]">{n.title}</p>
+                                  )}
+                                </div>
+                                <p className="text-xs text-[#64748B]">{n.message}</p>
+                                <p className="text-[11px] text-[#64748B] tm-num">
+                                  {meta.label}{n.createdAt ? ` · ${new Date(n.createdAt).toLocaleString('vi-VN')}` : ''}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0 text-xs">
+                              {href && (
+                                <Link
+                                  href={href}
+                                  onClick={() => { if (!n.read) handleMarkRead(n.id); }}
+                                  className="text-[#087F73] font-semibold hover:underline"
+                                >
+                                  Mở
+                                </Link>
+                              )}
+                              {!n.read && (
+                                <button type="button" onClick={() => handleMarkRead(n.id)} className="text-primary hover:underline">
+                                  Đã đọc
+                                </button>
+                              )}
+                              <button type="button" onClick={() => handleDelete(n.id)} className="text-red-600 hover:underline">
+                                Xóa
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0 text-xs">
-                    {!n.read && (
-                      <button type="button" onClick={() => handleMarkRead(n.id)} className="text-primary hover:underline">
-                        Đã đọc
-                      </button>
-                    )}
-                    <button type="button" onClick={() => handleDelete(n.id)} className="text-red-600 hover:underline">
-                      Xóa
-                    </button>
-                  </div>
-                </div>
                 );
               })
             )}

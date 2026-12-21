@@ -34,6 +34,8 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
   const urlRegion = searchParams.get('region') || 'ALL';
   const urlMaxBudget = searchParams.get('maxBudget') || '';
   const urlSort = searchParams.get('sort') || 'name';
+  const urlPageRaw = Number.parseInt(searchParams.get('page') || '1', 10);
+  const urlPage = Number.isFinite(urlPageRaw) && urlPageRaw > 1 ? urlPageRaw - 1 : 0;
 
   const [query, setQuery] = useState(urlQ);
   const [debouncedQuery, setDebouncedQuery] = useState(urlQ);
@@ -42,8 +44,24 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
   const [region, setRegion] = useState(urlRegion);
   const [maxBudget, setMaxBudget] = useState(urlMaxBudget);
   const [sort, setSort] = useState(urlSort);
-  const [page, setPage] = useState(0);
-  const [viewMode, setViewMode] = useState('grid');
+  const [page, setPage] = useState(urlPage);
+  const [viewMode, setViewMode] = useState(() => {
+    if (typeof window === 'undefined') return 'grid';
+    try {
+      const saved = window.sessionStorage.getItem('tripmate:explore-view');
+      return saved === 'list' ? 'list' : 'grid';
+    } catch {
+      return 'grid';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem('tripmate:explore-view', viewMode);
+    } catch {
+      // ignore storage errors
+    }
+  }, [viewMode]);
 
   const [categories, setCategories] = useState([]);
   const [provinces, setProvinces] = useState([]);
@@ -52,7 +70,7 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const urlSig = `${urlQ}|${urlCategory}|${urlProvince}|${urlRegion}|${urlMaxBudget}|${urlSort}`;
+  const urlSig = `${urlQ}|${urlCategory}|${urlProvince}|${urlRegion}|${urlMaxBudget}|${urlSort}|${urlPage}`;
   const [prevUrlSig, setPrevUrlSig] = useState(urlSig);
   if (prevUrlSig !== urlSig) {
     setPrevUrlSig(urlSig);
@@ -63,7 +81,7 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
     setRegion(urlRegion);
     setMaxBudget(urlMaxBudget);
     setSort(urlSort);
-    setPage(0);
+    setPage(urlPage);
   }
 
   useEffect(() => {
@@ -73,6 +91,7 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
   }, [urlQ]);
 
   useEffect(() => {
+    if (query === debouncedQuery) return undefined;
     const t = setTimeout(() => {
       setDebouncedQuery(query);
       setPage(0);
@@ -81,9 +100,9 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
       }
     }, 300);
     return () => clearTimeout(t);
-  }, [query]);
+  }, [query, debouncedQuery]);
 
-  // Keep URL query params synced with active filters so reload & Back preserve search state
+  // Keep URL query params (including page) synced with active filters so reload & Back preserve exact state
   useEffect(() => {
     const params = new URLSearchParams();
     if (debouncedQuery.trim()) params.set('q', debouncedQuery.trim());
@@ -92,6 +111,7 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
     if (region && region !== 'ALL') params.set('region', region);
     if (maxBudget !== '') params.set('maxBudget', maxBudget);
     if (sort && sort !== 'name') params.set('sort', sort);
+    if (page > 0) params.set('page', String(page + 1));
 
     const nextQs = params.toString();
     const curParams = new URLSearchParams();
@@ -101,11 +121,44 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
     if (urlRegion && urlRegion !== 'ALL') curParams.set('region', urlRegion);
     if (urlMaxBudget !== '') curParams.set('maxBudget', urlMaxBudget);
     if (urlSort && urlSort !== 'name') curParams.set('sort', urlSort);
+    if (urlPage > 0) curParams.set('page', String(urlPage + 1));
 
     if (nextQs !== curParams.toString()) {
       router.replace(nextQs ? `${pathname}?${nextQs}` : pathname, { scroll: false });
     }
-  }, [debouncedQuery, category, province, region, maxBudget, sort, urlQ, urlCategory, urlProvince, urlRegion, urlMaxBudget, urlSort, pathname, router]);
+  }, [debouncedQuery, category, province, region, maxBudget, sort, page, urlQ, urlCategory, urlProvince, urlRegion, urlMaxBudget, urlSort, urlPage, pathname, router]);
+
+  // Restore scroll position when returning from destination detail page
+  useEffect(() => {
+    if (loading || typeof window === 'undefined') return;
+    try {
+      const raw = window.sessionStorage.getItem('tripmate:explore-scroll');
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      const currentUrl = `${window.location.pathname}${window.location.search}`;
+      if (saved && saved.restore && saved.path === currentUrl && Number.isFinite(saved.scrollY)) {
+        window.sessionStorage.removeItem('tripmate:explore-scroll');
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: saved.scrollY, behavior: 'auto' });
+        });
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [loading, result.items.length]);
+
+  function rememberExploreScroll() {
+    if (typeof window === 'undefined') return;
+    try {
+      const currentUrl = `${window.location.pathname}${window.location.search}`;
+      window.sessionStorage.setItem(
+        'tripmate:explore-scroll',
+        JSON.stringify({ path: currentUrl, scrollY: window.scrollY, restore: true })
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -202,10 +255,10 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
                 Khám phá Việt Nam • Ảnh địa danh xác minh
               </span>
               <h1 className="font-headline text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight mt-2.5">
-                Tìm điểm đến tiếp theo cho hành trình của bạn.
+                Khám phá điểm đến tiếp theo của bạn
               </h1>
               <p className="text-xs sm:text-sm text-white/85 mt-2 leading-relaxed">
-                Khám phá các địa danh chọn lọc trên khắp ba miền, lọc theo tỉnh thành, loại hình trải nghiệm và chi phí tham khảo thực tế.
+                Tìm những địa điểm phù hợp với sở thích, ngân sách và phong cách du lịch của bạn.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -377,6 +430,13 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
                 <span className="material-symbols-outlined text-[14px]" aria-hidden="true">view_list</span>
                 <span>Danh sách</span>
               </button>
+              <Link
+                href={`${mapHref}${debouncedQuery.trim() || (category && category !== 'ALL') ? `?${new URLSearchParams({ ...(debouncedQuery.trim() ? { q: debouncedQuery.trim() } : {}), ...(category && category !== 'ALL' ? { category } : {}) }).toString()}` : ''}`}
+                className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-label font-semibold text-[#64748B] hover:text-[#103D35] transition-all"
+              >
+                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">map</span>
+                <span>Bản đồ</span>
+              </Link>
             </div>
           </div>
         </div>
@@ -427,7 +487,11 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
         <div className={viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6' : 'flex flex-col gap-4'}>
           {result.items.map((d, idx) => {
             const isFav = favSlugs.includes(d.slug);
-            const detailHref = inWorkspace ? `/explore/${d.slug}?from=workspace` : `/explore/${d.slug}`;
+            const currentQs = searchParams.toString();
+            const exploreReturnUrl = `${pathname}${currentQs ? `?${currentQs}` : ''}`;
+            const detailHref = inWorkspace
+              ? `/explore/${d.slug}?from=workspace&source=explore&returnTo=${encodeURIComponent(exploreReturnUrl)}`
+              : `/explore/${d.slug}?returnTo=${encodeURIComponent(exploreReturnUrl)}`;
             return (
               <article
                 key={d.id}
@@ -437,7 +501,7 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
                 }`}
               >
                 <div className={`relative ${viewMode === 'list' ? 'sm:w-64 shrink-0' : ''}`}>
-                  <Link href={detailHref} className="block h-full">
+                  <Link href={detailHref} onClick={rememberExploreScroll} className="block h-full">
                     <TravelImage
                       slug={d.slug}
                       province={d.province}
@@ -474,6 +538,7 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
                   <div className="flex flex-col gap-2">
                     <Link
                       href={detailHref}
+                      onClick={rememberExploreScroll}
                       className="font-headline text-lg font-bold text-[#142D29] group-hover:text-[#087F73] transition-colors leading-snug"
                     >
                       {d.name}
@@ -500,6 +565,7 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
                   <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#E2E8F0] text-xs">
                     <Link
                       href={detailHref}
+                      onClick={rememberExploreScroll}
                       className="inline-flex items-center gap-1 font-label font-semibold text-[#103D35] hover:text-[#087F73] transition-colors"
                     >
                       <span>Xem chi tiết</span>

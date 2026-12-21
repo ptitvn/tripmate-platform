@@ -3,6 +3,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { useGlobalAiAssistant } from '@/context/GlobalAiAssistantContext';
 import { addDaysIso, errorText, money, viDate } from '@/lib/api';
 import {
   buildExternalAccommodationLinks,
@@ -33,6 +34,7 @@ function AccommodationInner({ inWorkspace = false }) {
   const searchParams = useSearchParams();
   const initialDest = searchParams.get('destination') || 'Đà Lạt';
   const { user } = useAuth();
+  const { openGeneralChat } = useGlobalAiAssistant();
   const today = new Date().toISOString().slice(0, 10);
 
   const [form, setForm] = useState({
@@ -211,6 +213,20 @@ function AccommodationInner({ inWorkspace = false }) {
         <p className="text-xs sm:text-sm text-white/80 max-w-3xl leading-relaxed">
           Nhập thông tin điểm đến, ngày nhận – trả phòng và ngân sách dự kiến để mở nhanh trang tìm kiếm trên các nền tảng đặt phòng phổ biến, sau đó lưu lại lựa chọn của bạn vào chuyến đi. Giá phòng, tình trạng trống và giao dịch do nền tảng bên ngoài cung cấp.
         </p>
+        <div className="flex flex-wrap items-center gap-2.5 pt-1">
+          <button
+            type="button"
+            onClick={() =>
+              openGeneralChat(
+                `Mình đang tìm chỗ ở tại ${form.destination || 'Việt Nam'} (${nights > 0 ? `${nights} đêm, ` : ''}${form.guests} người, ngân sách khoảng ${money(form.budgetVnd)}). Nên ở khu vực nào và chọn homestay hay khách sạn?`
+              )
+            }
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-label font-semibold transition-colors"
+          >
+            <span className="material-symbols-outlined text-[15px] text-[#E5C992]" aria-hidden="true">auto_awesome</span>
+            <span>Hỏi AI nên ở khu vực nào</span>
+          </button>
+        </div>
       </section>
 
       {/* Search Criteria Bar */}
@@ -311,15 +327,18 @@ function AccommodationInner({ inWorkspace = false }) {
         </div>
       )}
 
-      {/* External Platform Cards (Booking.com, Agoda, Traveloka — UI-506) */}
+      {/* External Platform Cards (Booking.com, Agoda, Traveloka, Expedia — UI-506) */}
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-headline text-lg font-bold text-[#142D29]">Mở tìm kiếm trên nền tảng bên ngoài</h2>
           <span className="text-[11px] text-[#64748B]">
-            Bạn sẽ được chuyển sang website bên ngoài để xem giá thật và đặt phòng trực tiếp
+            Mở tab mới trên tên miền được phép; chưa tự động đặt phòng hay thanh toán
           </span>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <p className="text-[11px] text-[#64748B] bg-[#F8F7F3] border border-[#E2E8F0] rounded-xl px-3.5 py-2">
+          TripMate truyền sẵn điểm đến, ngày nhận/trả, số khách và số phòng qua liên kết chuẩn. Một số nền tảng có thể yêu cầu chọn lại ngày hoặc số phòng tùy phiên truy cập — mở liên kết không đồng nghĩa với đã giữ phòng.
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {providers.map(p => (
             <article
               key={p.id}

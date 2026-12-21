@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import Script from 'next/script';
 import { Analytics as VercelAnalytics } from '@vercel/analytics/next';
@@ -8,11 +8,18 @@ import { isLocalOrAutomatedEnv, sendActiveHeartbeat, trackEvent } from '@/lib/an
 
 const GA_ID = (process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || '').trim();
 const GA_ENABLED = process.env.NEXT_PUBLIC_GA_ENABLED === 'true' && /^G-[A-Z0-9]+$/i.test(GA_ID);
+const noopSubscribe = () => () => {};
 
 export default function AnalyticsProvider() {
   const pathname = usePathname();
   const { user } = useAuth();
   const lastTrackedPathRef = useRef('');
+  const isProdBrowser = useSyncExternalStore(
+    noopSubscribe,
+    () => !isLocalOrAutomatedEnv(),
+    () => false
+  );
+  const shouldLoadGa = GA_ENABLED && isProdBrowser;
 
   // 1. Deduplicated SPA Page View tracking
   useEffect(() => {
@@ -38,11 +45,9 @@ export default function AnalyticsProvider() {
     return () => clearInterval(interval);
   }, [user?.id]);
 
-  const shouldLoadGa = GA_ENABLED && typeof window !== 'undefined' && !isLocalOrAutomatedEnv();
-
   return (
     <>
-      <VercelAnalytics />
+      {isProdBrowser && <VercelAnalytics />}
       {shouldLoadGa && (
         <>
           <Script
