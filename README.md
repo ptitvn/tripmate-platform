@@ -121,10 +121,12 @@ cd backend
 mvn test
 mvn clean package -DskipTests
 
-# 2. Kiểm tra route, ESLint & Production Build Frontend
+# 2. Kiểm tra unit test, route, ESLint, audit & Production Build Frontend
 cd ../frontend
+npm test
 npm run check:routes
 npm run lint
+npm audit --audit-level=high
 npm run build
 ```
 

@@ -14,7 +14,10 @@
    - `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` (mạnh, ngẫu nhiên)
    - `CORS_ALLOWED_ORIGINS=https://your-domain.com`
    - `SESSION_COOKIE_SECURE=true`
-   - `AI_PROVIDER=gemini`, `AI_API_KEY=...`, `AI_MODEL=gemini-2.5-flash`, `AI_ENABLED=true`
+   - `AI_PROVIDER=gemini`, `AI_API_KEY=...`, `AI_MODEL=gemini-3.5-flash-lite`, `AI_ENABLED=true` *(tự xác minh tên model hiện hành trên tài liệu chính thức Google Gemini API trước khi phát hành)*
+   - `MAIL_ENABLED=true`, `MAIL_FROM=no-reply@your-domain.com`, SMTP credentials (cần thiết cho xác minh email & đặt lại mật khẩu)
+   - `tripmate.payment.sandbox-enabled=false` (giữ `false` trên production)
+   - `NEXT_PUBLIC_SENTRY_DSN=` *(tùy chọn — chỉ kích hoạt khi cấu hình Sentry SDK)*
    - `NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY=...` (chỉ bật Maps Embed API, giới hạn HTTP Referrer)
    - `ADMIN_BOOTSTRAP_EMAIL=...`, `ADMIN_BOOTSTRAP_PASSWORD=...` (`>= 12` ký tự, chỉ dùng lần đầu khởi tạo Admin)
 

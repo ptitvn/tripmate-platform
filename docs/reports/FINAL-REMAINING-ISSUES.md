@@ -1,18 +1,20 @@
 # TRIPMATE AI – FINAL REMAINING ISSUES & DEFERRED ITEMS
 
-- **Ngày cập nhật:** 2026-12-18
+- **Ngày cập nhật:** 2026-12-21 (Sau đợt Production-Readiness Hardening trên nhánh `hardening/production-readiness`)
 
 ## 1. Lỗi P0 / P1 còn tồn tại
 - **P0 (Blocker):** `0` lỗi.
 - **P1 (Critical):** `0` lỗi.
 
-## 2. Cảnh báo kỹ thuật mức độ thấp (P3 — Không chặn phát hành)
-1. **ESLint `@next/next/no-img-element` warnings (~218 warnings, 0 errors):** Các file màn hình cũ trong `src/screens/` và một số thẻ ảnh cục bộ đang dùng `<img>` chuẩn với `loading="lazy"` và `decoding="async"` cho file WebP đã tối ưu sẵn. Không ảnh hưởng chức năng hoặc Production Build.
-2. **Backend live server lúc chạy Maven Test:** Khi chạy toàn bộ `mvn test`, tiến trình Backend local ở cổng `8080` đang tạm dừng. Để sử dụng local full-stack, chỉ cần chạy `.\start-backend.bat` (hoặc Run `TripMateApplication` trong IntelliJ IDEA) và `npm run dev` trong `frontend/`.
+## 2. Việc cần chủ sở hữu tự thực hiện trước khi phát hành thật (Owner Actions)
+1. **Rà soát pháp lý `/privacy` và `/terms`:** Hai trang hiện là bản nháp kỹ thuật phản ánh trung thực luồng dữ liệu, không phải tư vấn pháp lý.
+2. **Cấu hình SMTP thật cho Production:** Đặt `MAIL_ENABLED=true`, `MAIL_FROM`, thông tin SMTP để gửi email xác minh tài khoản & đặt lại mật khẩu.
+3. **Tự xác minh tên model Gemini:** Kiểm tra tài liệu chính thức Google Gemini Developer API cho `gemini-3.5-flash-lite` trước khi vận hành lâu dài.
+4. **Cấu hình Sentry DSN (tùy chọn):** Điền `NEXT_PUBLIC_SENTRY_DSN` và cài Sentry SDK nếu cần theo dõi lỗi tập trung.
+5. **Cài đặt Playwright & chạy E2E trên CI/môi trường staging:** File mẫu đã sẵn sàng tại `frontend/e2e/auth-hardening.spec.mjs`.
+6. **Bật Gitleaks & Dependabot trên GitHub:** Đã tạo `.github/dependabot.yml` và job `secret-scan` trong `.github/workflows/ci-cd.yml`; xác nhận kết quả khi push nhánh.
+7. **Thanh toán tiền thật & VPS/HTTPS:** Vẫn giữ `tripmate.payment.sandbox-enabled=false` và `CD deploy-production` ở chế độ manual gate.
 
-## 3. Các hạng mục tạm hoãn có chủ đích (`DEFERRED`)
-1. **Commit & Push GitHub + Xác minh Vercel Deployment mới nhất (`UI-1012`, `UI-1013`):** Đang chờ người dùng xem trực tiếp giao diện Stage 01–10 trên `localhost:3000` và cho phép commit/push lên `origin main`.
-2. **Thanh toán tiền thật (VNPay / MoMo / Stripe) & Mở bán gói Credits chính thức:** Tạm hoãn theo thống nhất sản phẩm; hiện giữ nguyên chế độ giá thử nghiệm và Sandbox.
-3. **Triển khai VPS, Domain, Nginx & HTTPS:** Tạm hoãn cho tới sau kỳ thi.
-4. **Tính năng tự xóa tài khoản (Self-service Account Deletion):** Tạm khóa an toàn để bảo vệ tính toàn vẹn dữ liệu công nợ nhóm & chuyến đi cộng tác, đã hiển thị trạng thái trung thực trong Danger Zone.
-5. **SMTP Email Provider thật cho Quên mật khẩu & Google Places API trả phí:** Tạm hoãn để tránh phát sinh chi phí vận hành; hệ thống đã có thông báo trạng thái rõ ràng và cơ chế fallback Google Maps Search hợp lệ.
+## 3. Hạng mục kỹ thuật mức độ thấp (P3 — Không chặn phát hành)
+1. **ESLint `@next/next/no-img-element` warnings:** Chủ yếu nằm trong `frontend/src/screens/` (216 màn hình gốc) và 26 thẻ `<img>` cục bộ ngoài `screens/` (xem `docs/reports/SCREENS-AUDIT.md`).
+2. **Không xóa file cũ trong `src/screens/`:** Giữ nguyên toàn bộ để tránh làm gãy liên kết cũ; có thể thu gọn kèm redirect 308 sau kỳ demo/thi.

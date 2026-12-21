@@ -4,15 +4,26 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, hardening/production-readiness]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  secret-scan:
+    name: Secret Scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   frontend-ci:
-    name: Frontend Lint, Routes & Production Build
+    name: Frontend Unit Tests, Audit, Lint, Routes & Build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -25,6 +36,8 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: npm test
+      - run: npm audit --audit-level=high
       - run: npm run check:routes
       - run: npm run lint
       - run: npm run build

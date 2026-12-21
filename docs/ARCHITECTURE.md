@@ -113,3 +113,12 @@ TripMate/
 2. **Kiến trúc Backend Modular & Layered:** Áp dụng phân tầng rõ ràng (`Controller → Service → Repository → Database`, kèm `DTO`, `Mapper`, `ApiResponse`, `GlobalExceptionHandler`) theo nguyên lý SOLID và Dependency Injection qua Constructor.
 3. **Quản lý Schema An toàn với Flyway:** Sử dụng Flyway Migration (`baseline-on-migrate: true`) kết hợp `hibernate.ddl-auto: validate` trên PostgreSQL để kiểm soát chặt chẽ schema giữa code Java và Database mà không bao giờ làm mất dữ liệu hiện có.
 4. **Cấu hình Tách biệt qua Biến Môi trường:** Không hardcode bất kỳ mật khẩu DB, secret hay API key nào trong mã nguồn.
+
+---
+
+## 4. Lớp Bảo mật & Vận hành (Production-Readiness Hardening — `V21`)
+
+- **Xác thực & Phiên:** `RateLimitFilter` (429 + `Retry-After`), `ClientIpResolver` (chống giả mạo XFF), `LoginProtectionService` (khóa 5 lần sai / 15 phút + BCrypt timing-safe), `PasswordPolicyValidator` (10–72 byte UTF-8 + blocklist), `EmailVerificationService` (SHA-256 24h single-use), `changeSessionId()` + `ActiveAccountStatusFilter` thu hồi phiên khi đổi mật khẩu.
+- **Quyền riêng tư & Dữ liệu:** `/privacy`, `/terms`, `analyticsConsent` (mặc định OFF cho GA4/Vercel Analytics), `AccountLifecycleService` (`GET /api/users/me/export` JSON không kèm mật khẩu/token; `POST /api/users/me/delete` ẩn danh hóa tài khoản solo và chặn `409` nếu còn làm chủ chuyến đi chung).
+- **Quan sát & CI/CD:** `RequestCorrelationFilter` (`X-Request-Id` + MDC), `GET /api/health/liveness` & `/readiness`, `monitoring.js` (scrub PII, hook Sentry tùy chọn), `.github/dependabot.yml`, Gitleaks + `npm audit` + `npm test` trong `.github/workflows/ci-cd.yml`.
+- **Chi tiết kiểm toán:** [AUTHZ-AUDIT.md](./reports/AUTHZ-AUDIT.md) · [SCREENS-AUDIT.md](./reports/SCREENS-AUDIT.md).

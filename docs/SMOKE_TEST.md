@@ -1,8 +1,13 @@
 # Smoke test (chạy sau khi tải dependency)
 
-- [ ] `npm install`, `npm run typecheck`, `npm run lint`, `npm run build`.
-- [ ] `mvn test`, `mvn clean package`, `mvn spring-boot:run`.
-- [ ] GET /api/health → 200, status UP.
+- [ ] `npm ci`, `npm test`, `npm run check:routes`, `npm run lint`, `npm run build` (dự án dùng pure JSX, không có `typecheck`).
+- [ ] `mvn -B clean test`, `mvn spring-boot:run`.
+- [ ] `GET /api/health`, `/api/health/liveness`, `/api/health/readiness` → 200, status `UP`.
+- [ ] Trang `/privacy` & `/terms` hiển thị đầy đủ disclaimer bản nháp kỹ thuật; `/verify-email` hiển thị form gửi lại xác minh.
+- [ ] Đăng ký với mật khẩu `< 10` ký tự bị chặn phía client & server; mật khẩu phổ biến bị server từ chối.
+- [ ] Đăng nhập sai 5 lần liên tiếp bị khóa tạm 15 phút; trả về thông báo lỗi chung không dò được email.
+- [ ] Analytics (GA4 & Vercel) mặc định tắt cho tới khi người dùng chủ động bật trong Cài đặt → Thông báo & Riêng tư.
+- [ ] `GET /api/users/me/export` xuất JSON không chứa `passwordHash`/token; `POST /api/users/me/delete` ẩn danh hóa tài khoản solo và trả `409` nếu còn làm chủ chuyến đi chung.
 - [ ] Mở http://localhost:3000 → landing page; Explore truy cập không login.
 - [ ] Tìm “da lat”, lọc danh mục, mở địa điểm → thông tin mẫu, ảnh minh họa, link map.
 - [ ] Truy cập /dashboard khi chưa login → chuyển /login; GET /api/trips trực tiếp → 401.

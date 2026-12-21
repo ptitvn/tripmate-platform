@@ -1,5 +1,30 @@
 # CHANGELOG — TripMate AI
 
+## [1.1.0-hardening] — 2026-12-21
+
+### Added & Changed (Production-Readiness Hardening)
+- **Bảo mật xác thực (Group A, `V21`):**
+  - Rate limit (`RateLimitFilter`, HTTP 429 + `Retry-After`) + `ClientIpResolver` chống giả mạo `X-Forwarded-For` + `RequestCorrelationFilter` (`X-Request-Id`).
+  - Khóa đăng nhập sai 5 lần (15 phút tự mở khóa) & BCrypt giả lập chống dò email (`LoginProtectionService`).
+  - Xác minh email (`EmailVerificationService`, SHA-256 single-use 24h) + gửi email tiếng Việt HTML/text (`MailDeliveryService`); chặn AI Credits miễn phí khi chưa xác minh (khi bật cờ cấu hình).
+  - Chính sách mật khẩu 10–72 byte UTF-8 + blocklist mật khẩu yếu (`PasswordPolicyValidator`).
+  - Chống session fixation (`changeSessionId()`), thu hồi phiên cũ khi đổi mật khẩu (`ActiveAccountStatusFilter`).
+  - HTTP Security Headers (CSP Report-Only, HSTS ở prod, `Permissions-Policy`, COOP) và siết chặt CORS ở prod (`CorsConfig`).
+- **Phân quyền, tài chính & API (Group B):**
+  - Kiểm toán toàn bộ 25 controller (`docs/reports/AUTHZ-AUDIT.md`), kiểm thử IDOR & RBAC (`SecurityHardeningGroupBCTest`).
+  - Rate limit `POST /api/community/posts/{postId}/report` (10 lượt/giờ/IP).
+  - Tắt thanh toán Sandbox mặc định (`tripmate.payment.sandbox-enabled=false`) + CSPRNG HMAC fallback + pessimistic locking.
+- **Quyền riêng tư & vòng đời tài khoản (Group C):**
+  - Trang `/privacy`, `/terms` (bản nháp kỹ thuật tiếng Việt kèm disclaimer), `/verify-email`.
+  - Bắt buộc đồng ý điều khoản khi đăng ký (`termsAccepted`, `termsVersion`), consent toggle GA4/Vercel Analytics (mặc định **tắt**).
+  - Xuất dữ liệu cá nhân JSON (`GET /api/users/me/export`) và xóa/ẩn danh hóa tài khoản (`POST /api/users/me/delete`, chặn 409 nếu làm chủ chuyến đi chung còn thành viên).
+- **Vận hành, CI & SEO (Groups D & E):**
+  - Probe `GET /api/health/liveness` & `/api/health/readiness`.
+  - `.github/dependabot.yml`, `gitleaks` & `npm audit` & `npm test` trong `.github/workflows/ci-cd.yml`.
+  - Unit test frontend (`frontend/tests/security-utils.test.mjs`, Node built-in `node --test`) và Playwright smoke spec (`frontend/e2e/auth-hardening.spec.mjs`).
+  - `robots.js`, `sitemap.js`, `global-error.jsx`, `monitoring.js` (PII-scrubbed optional Sentry hook).
+  - Kiểm toán màn hình `docs/reports/SCREENS-AUDIT.md`.
+
 ## [1.0.0-mvp] — 2026-12-14
 
 ### Added
