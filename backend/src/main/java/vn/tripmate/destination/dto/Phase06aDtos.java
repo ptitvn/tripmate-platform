@@ -33,11 +33,39 @@ public final class Phase06aDtos {
         Instant lastVerifiedAt
     ) {}
 
+    public record DestinationImageSummaryDto(
+        Long id,
+        String imageUrl,
+        String thumbnailUrl,
+        String sourceUrl,
+        String sourceType,
+        String author,
+        String license,
+        String licenseUrl,
+        String attribution,
+        String altText,
+        String description,
+        Integer width,
+        Integer height,
+        boolean isCover,
+        int displayOrder,
+        String verificationStatus
+    ) {}
+
     public record DestinationDetailDto(
         DestinationDto destination,
         List<DestinationDto> relatedDestinations,
-        String dataNotice
-    ) {}
+        String dataNotice,
+        List<DestinationImageSummaryDto> gallery
+    ) {
+        public DestinationDetailDto(
+            DestinationDto destination,
+            List<DestinationDto> relatedDestinations,
+            String dataNotice
+        ) {
+            this(destination, relatedDestinations, dataNotice, List.of());
+        }
+    }
 
     public record PagedDestinationsDto(
         List<DestinationDto> items,

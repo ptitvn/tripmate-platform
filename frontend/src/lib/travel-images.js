@@ -82,20 +82,58 @@ export function stripVietnamese(input = '') {
 function isUsableUrl(url) {
   if (!url || typeof url !== 'string') return false;
   const trimmed = url.trim();
-  if (trimmed.startsWith('/images/destinations/')) return true;
+  if (trimmed.startsWith('/api/media/')) return true;
+  if (trimmed.startsWith('/images/destinations/') || trimmed.startsWith('/images/auth/')) return true;
   if (trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
     return !trimmed.includes('placeholder');
   }
   return false;
 }
 
+export function getImageStatusLabel(status = '') {
+  const s = String(status || '').trim().toUpperCase();
+  switch (s) {
+    case 'VERIFIED':
+      return 'Đã xác minh';
+    case 'PENDING':
+    case 'IMPORTED_CANDIDATE':
+    case 'CANDIDATE_IMPORTED':
+      return 'Chờ kiểm duyệt';
+    case 'REJECTED':
+      return 'Bị từ chối';
+    case 'BROKEN':
+      return 'Ảnh bị lỗi';
+    case 'MISSING':
+      return 'Chưa có ảnh';
+    default:
+      return s ? 'Đã cập nhật' : 'Chưa xác minh';
+  }
+}
+
+export function getImageSourceLabel(sourceType = '', url = '') {
+  const s = String(sourceType || '').trim().toUpperCase();
+  if (s === 'UPLOAD' || String(url || '').startsWith('/api/media/')) return 'Tải lên nội bộ';
+  if (s === 'WIKIMEDIA' || String(url || '').includes('wikimedia.org')) return 'Wikimedia Commons';
+  if (s === 'SEED' || String(url || '').startsWith('/images/destinations/')) return 'Kho ảnh cục bộ';
+  if (s === 'NONE' || !url) return 'Chưa có';
+  return 'Nguồn xác minh';
+}
+
+export function formatFileSize(bytes = 0) {
+  const n = Number(bytes) || 0;
+  if (n <= 0) return '—';
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+}
+
 /**
- * Resolve ảnh địa điểm theo thứ tự ưu tiên:
- * 1. Exact slug trong manifest ảnh Wikimedia Commons cục bộ (35/35 địa điểm).
- * 2. imageUrl hợp lệ trả về từ Destination API.
- * 3. Chỉ khi cho phép ảnh minh họa khu vực (allowRegionalFallback=true, dùng cho AI Options / thẻ tỉnh thành),
- *    tìm ảnh đại diện đúng tỉnh thành trong manifest và gắn cờ isRegionalIllustration=true.
- * 4. Ngược lại trả placeholder trung tính (hasImage=false), tuyệt đối không gán nhầm ảnh địa điểm khác.
+ * Resolve ảnh địa điểm theo thứ tự ưu tiên (Phase 17.1 — Database là nguồn dữ liệu chính):
+ * 1. imageUrl hợp lệ từ Database API (ảnh bìa Admin mới cập nhật / upload / Wikimedia).
+ *    Nếu imageUrl khớp chính xác file trong manifest cục bộ thì kế thừa metadata tác giả & giấy phép.
+ * 2. Fallback sang exact slug trong manifest cục bộ khi API chưa trả coverImageUrl hợp lệ.
+ * 3. Chỉ khi allowRegionalFallback=true (AI Options / thẻ khu vực), dùng ảnh minh họa cùng tỉnh thành.
+ * 4. Ngược lại trả placeholder trung tính (hasImage=false), tuyệt đối không gán nhầm ảnh địa danh khác.
  */
 export function resolveTravelImage({
   slug,
@@ -103,32 +141,55 @@ export function resolveTravelImage({
   name,
   destination,
   imageUrl,
+  credit,
+  license,
+  sourceUrl,
   allowRegionalFallback = false,
   variantIndex = 0,
 } = {}) {
-  if (slug && BY_SLUG.has(slug)) {
-    const entry = BY_SLUG.get(slug);
-    if (entry.localUrl) {
-      return {
-        url: entry.localUrl,
-        alt: name || entry.name,
-        credit: entry.attribution,
-        author: entry.author,
-        license: entry.license,
-        sourceUrl: entry.sourceUrl,
-        hasImage: true,
-        isRegionalIllustration: false,
-        fallbackUrl: FALLBACK_TRAVEL_SVG,
-      };
-    }
-  }
+  const manifestBySlug = slug && BY_SLUG.has(slug) ? BY_SLUG.get(slug) : null;
+  const manifestFallbackUrl = manifestBySlug?.localUrl || FALLBACK_TRAVEL_SVG;
 
   if (isUsableUrl(imageUrl)) {
+    const trimmed = imageUrl.trim();
+    const matchedManifest =
+      DESTINATION_IMAGE_MANIFEST.find(item => item.localUrl === trimmed) ||
+      (manifestBySlug && manifestBySlug.localUrl === trimmed ? manifestBySlug : null);
+
+    const isLocalUpload = trimmed.startsWith('/api/media/');
+    const isWikimedia = trimmed.includes('wikimedia.org');
+
     return {
-      url: imageUrl,
-      alt: name || destination || province || 'Địa điểm du lịch Việt Nam',
-      credit: 'Wikimedia Commons / TripMate Media',
-      license: 'Verified Source',
+      url: trimmed,
+      alt: name || matchedManifest?.name || destination || province || 'Địa điểm du lịch Việt Nam',
+      credit:
+        credit ||
+        matchedManifest?.attribution ||
+        (isLocalUpload
+          ? 'Ảnh do Quản trị viên tải lên'
+          : isWikimedia
+            ? 'Wikimedia Commons (đã xác minh)'
+            : 'TripMate Media'),
+      author: matchedManifest?.author || (isLocalUpload ? 'Quản trị viên TripMate' : ''),
+      license:
+        license ||
+        matchedManifest?.license ||
+        (isLocalUpload ? 'Nội bộ TripMate' : isWikimedia ? 'Wikimedia' : 'Đã xác minh'),
+      sourceUrl: sourceUrl || matchedManifest?.sourceUrl || '',
+      hasImage: true,
+      isRegionalIllustration: false,
+      fallbackUrl: trimmed !== manifestFallbackUrl ? manifestFallbackUrl : FALLBACK_TRAVEL_SVG,
+    };
+  }
+
+  if (manifestBySlug && manifestBySlug.localUrl) {
+    return {
+      url: manifestBySlug.localUrl,
+      alt: name || manifestBySlug.name,
+      credit: manifestBySlug.attribution,
+      author: manifestBySlug.author,
+      license: manifestBySlug.license,
+      sourceUrl: manifestBySlug.sourceUrl,
       hasImage: true,
       isRegionalIllustration: false,
       fallbackUrl: FALLBACK_TRAVEL_SVG,

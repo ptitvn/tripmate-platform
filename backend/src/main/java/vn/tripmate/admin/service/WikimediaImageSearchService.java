@@ -5,11 +5,11 @@ import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -21,15 +21,15 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Công cụ tự động tìm ảnh ứng viên từ Wikimedia Commons API công khai
- * (không cần API key, không phát sinh chi phí, tuân thủ User-Agent & kiểm tra giấy phép mở).
+ * Tìm ảnh ứng viên từ Wikimedia Commons API công khai (miễn phí, không cần API key).
+ * Phân biệt rõ NO_RESULTS, RATE_LIMITED (429), TIMEOUT và UPSTREAM_ERROR — không bao giờ nuốt lỗi trả mảng rỗng.
  */
 @Service
 public class WikimediaImageSearchService {
 
     private static final Logger log = LoggerFactory.getLogger(WikimediaImageSearchService.class);
     private static final String USER_AGENT =
-        "TripMateAI-AdminImageFinder/1.0 (https://github.com/ptitvn/tripmate-platform; student-project)";
+        "TripMateAI-AdminImageFinder/1.1 (https://github.com/ptitvn/tripmate-platform; student-project)";
     private static final Set<String> ALLOWED_MIMES = Set.of("image/jpeg", "image/png", "image/webp");
     private static final List<String> ALLOWED_LICENSES = List.of(
         "cc-by-sa", "cc by-sa", "cc-by", "cc by", "cc0", "public domain", "pd-", "pd "
@@ -59,15 +59,27 @@ public class WikimediaImageSearchService {
         String sha1
     ) {}
 
+    public record SearchResult(
+        String status, // OK | NO_RESULTS | RATE_LIMITED | TIMEOUT | ERROR
+        String message,
+        List<CandidateImage> items
+    ) {}
+
     public List<CandidateImage> searchCandidates(String query, int limit) {
-        if (query == null || query.isBlank()) return List.of();
-        int maxItems = Math.max(1, Math.min(limit <= 0 ? 8 : limit, 15));
+        return searchCandidatesDetailed(query, limit).items();
+    }
+
+    public SearchResult searchCandidatesDetailed(String query, int limit) {
+        if (query == null || query.isBlank()) {
+            return new SearchResult("NO_RESULTS", "Vui lòng nhập từ khóa địa điểm.", List.of());
+        }
+        int maxItems = Math.max(1, Math.min(limit <= 0 ? 12 : limit, 20));
 
         try {
             String encoded = URLEncoder.encode(query.trim(), StandardCharsets.UTF_8);
             String url = "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6"
                 + "&gsrsearch=" + encoded
-                + "&gsrlimit=" + Math.min(maxItems * 2, 20)
+                + "&gsrlimit=" + Math.min(maxItems * 2, 24)
                 + "&prop=imageinfo&iiprop=url%7Cextmetadata%7Csize%7Cmime%7Csha1&iiurlwidth=960&format=json";
 
             HttpRequest req = HttpRequest.newBuilder()
@@ -79,13 +91,32 @@ public class WikimediaImageSearchService {
                 .build();
 
             HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
-            if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
-                log.warn("Wikimedia Commons search returned HTTP {}", resp.statusCode());
-                return List.of();
+            int status = resp.statusCode();
+            if (status == 429) {
+                log.warn("Wikimedia Commons rate limited (HTTP 429)");
+                return new SearchResult(
+                    "RATE_LIMITED",
+                    "Wikimedia Commons đang giới hạn tốc độ yêu cầu (HTTP 429). Vui lòng thử lại sau ít phút hoặc tải ảnh trực tiếp từ máy tính.",
+                    List.of()
+                );
+            }
+            if (status < 200 || status >= 300) {
+                log.warn("Wikimedia Commons search returned HTTP {}", status);
+                return new SearchResult(
+                    "ERROR",
+                    "Dịch vụ Wikimedia Commons trả về lỗi HTTP " + status + ". Bạn vẫn có thể tải ảnh từ máy tính hoặc chọn từ thư viện.",
+                    List.of()
+                );
             }
 
             JsonNode pages = objectMapper.readTree(resp.body()).path("query").path("pages");
-            if (!pages.isObject()) return List.of();
+            if (!pages.isObject()) {
+                return new SearchResult(
+                    "NO_RESULTS",
+                    "Không tìm thấy ảnh Wikimedia Commons có giấy phép mở phù hợp. Hãy thử từ khóa tiếng Anh ngắn gọn hơn.",
+                    List.of()
+                );
+            }
 
             List<CandidateImage> results = new ArrayList<>();
             for (Map.Entry<String, JsonNode> entry : pages.properties()) {
@@ -119,25 +150,49 @@ public class WikimediaImageSearchService {
                 String attribution = author + " / Wikimedia Commons (" + license + ")";
 
                 results.add(new CandidateImage(
-                    title,
-                    previewUrl,
-                    originalUrl,
-                    sourceUrl,
-                    author,
-                    license,
+                    title, previewUrl, originalUrl, sourceUrl, author, license,
                     licenseUrl.isBlank() ? "https://commons.wikimedia.org/wiki/Commons:Licensing" : licenseUrl,
-                    attribution,
-                    width,
-                    height,
-                    sha1
+                    attribution, width, height, sha1
                 ));
             }
 
             results.sort(Comparator.comparingInt(CandidateImage::width).reversed());
-            return results.size() > maxItems ? results.subList(0, maxItems) : results;
+            List<CandidateImage> limited = results.size() > maxItems ? results.subList(0, maxItems) : results;
+            if (limited.isEmpty()) {
+                return new SearchResult(
+                    "NO_RESULTS",
+                    "Không tìm thấy ảnh Wikimedia Commons có giấy phép mở phù hợp. Hãy thử từ khóa tiếng Anh ngắn gọn hơn.",
+                    List.of()
+                );
+            }
+            return new SearchResult("OK", "Tìm thấy " + limited.size() + " ảnh ứng viên hợp lệ từ Wikimedia Commons.", limited);
+        } catch (HttpTimeoutException ex) {
+            log.warn("Wikimedia Commons timeout: {}", ex.getMessage());
+            return new SearchResult(
+                "TIMEOUT",
+                "Kết nối tới Wikimedia Commons quá thời gian chờ (timeout). Bạn vẫn có thể tải ảnh từ máy tính hoặc thử lại.",
+                List.of()
+            );
         } catch (Exception ex) {
             log.warn("Wikimedia Commons search error: {}", ex.getMessage());
-            return List.of();
+            return new SearchResult(
+                "ERROR",
+                "Không thể kết nối tới dịch vụ Wikimedia Commons lúc này. Vui lòng thử lại hoặc tải ảnh trực tiếp từ máy tính.",
+                List.of()
+            );
+        }
+    }
+
+    public static boolean isAllowedWikimediaUrl(String url) {
+        if (url == null || url.isBlank()) return false;
+        try {
+            URI uri = URI.create(url.trim());
+            if (!"https".equalsIgnoreCase(uri.getScheme())) return false;
+            String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
+            return host.equals("upload.wikimedia.org") || host.equals("commons.wikimedia.org")
+                || host.endsWith(".wikimedia.org");
+        } catch (Exception ex) {
+            return false;
         }
     }
 

@@ -40,6 +40,9 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:8080/login/oauth2/code/google}
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - tripmate_uploads:/app/uploads
     ports:
       - "127.0.0.1:8080:8080"
 
@@ -58,3 +61,4 @@ services:
 
 volumes:
   tripmate_db:
+  tripmate_uploads:

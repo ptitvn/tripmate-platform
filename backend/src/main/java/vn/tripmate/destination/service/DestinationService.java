@@ -5,6 +5,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.tripmate.destination.dto.Phase06aDtos.*;
 import vn.tripmate.destination.entity.Destination;
+import vn.tripmate.destination.entity.DestinationImage;
+import vn.tripmate.destination.repository.DestinationImageRepository;
 import vn.tripmate.destination.repository.DestinationRepository;
 import vn.tripmate.exception.BusinessException;
 
@@ -16,9 +18,11 @@ public class DestinationService {
     private static final int DEFAULT_GROUNDING_LIMIT = 8;
 
     private final DestinationRepository repo;
+    private final DestinationImageRepository imageRepo;
 
-    public DestinationService(DestinationRepository repo) {
+    public DestinationService(DestinationRepository repo, DestinationImageRepository imageRepo) {
         this.repo = repo;
+        this.imageRepo = imageRepo;
     }
 
     @Transactional(readOnly = true)
@@ -89,10 +93,38 @@ public class DestinationService {
             .map(this::toDto)
             .toList();
 
+        List<DestinationImageSummaryDto> gallery = imageRepo
+            .findByDestinationIdAndIsDeletedFalseOrderByIsCoverDescDisplayOrderAscIdAsc(dest.getId())
+            .stream()
+            .map(this::toImageSummary)
+            .toList();
+
         return new DestinationDetailDto(
             toDto(dest),
             related,
-            "Chi phí và thời lượng mang tính tham khảo. Giờ mở cửa và tình trạng hoạt động thực tế cần kiểm tra trước chuyến đi."
+            "Chi phí và thời lượng mang tính tham khảo. Giờ mở cửa và tình trạng hoạt động thực tế cần kiểm tra trước chuyến đi.",
+            gallery
+        );
+    }
+
+    private DestinationImageSummaryDto toImageSummary(DestinationImage img) {
+        return new DestinationImageSummaryDto(
+            img.getId(),
+            img.getImageUrl(),
+            img.getThumbnailUrl(),
+            img.getSourceUrl(),
+            img.getSourceType(),
+            img.getAuthor(),
+            img.getLicense(),
+            img.getLicenseUrl(),
+            img.getAttribution(),
+            img.getAltText(),
+            img.getDescription(),
+            img.getWidth(),
+            img.getHeight(),
+            img.isCover(),
+            img.getDisplayOrder(),
+            img.getVerificationStatus()
         );
     }
 

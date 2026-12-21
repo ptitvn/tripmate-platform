@@ -61,9 +61,12 @@ services:
       SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
       SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
       SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+      UPLOAD_DIR: /app/uploads
       ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:-}
       ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:-}
       JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--Xmx512m -Xss512k}
+    volumes:
+      - tripmate_uploads:/app/uploads
     networks:
       - tripmate_internal
     healthcheck:
@@ -138,3 +141,4 @@ networks:
 
 volumes:
   tripmate_pg_data:
+  tripmate_uploads:

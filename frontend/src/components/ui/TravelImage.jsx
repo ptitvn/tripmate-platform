@@ -31,7 +31,9 @@ function InnerTravelImage({
         decoding="async"
         onLoad={() => setLoaded(true)}
         onError={() => {
-          if (src !== FALLBACK_TRAVEL_SVG) {
+          if (resolved.fallbackUrl && src !== resolved.fallbackUrl && src !== FALLBACK_TRAVEL_SVG) {
+            setSrc(resolved.fallbackUrl);
+          } else if (src !== FALLBACK_TRAVEL_SVG) {
             setSrc(FALLBACK_TRAVEL_SVG);
           }
           setLoaded(true);
@@ -47,7 +49,7 @@ function InnerTravelImage({
       )}
       {showAttribution && resolved.license && (
         <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/60 text-white text-[10px] backdrop-blur-sm max-w-[75%] truncate">
-          {resolved.license} • Wikimedia Commons
+          {resolved.license}{resolved.url?.includes('wikimedia.org') || resolved.url?.startsWith('/images/destinations/') ? ' • Wikimedia Commons' : ''}
         </span>
       )}
       {children}

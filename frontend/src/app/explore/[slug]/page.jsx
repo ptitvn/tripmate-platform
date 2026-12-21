@@ -7,6 +7,7 @@ import WorkspaceLayout from '@/components/layouts/WorkspaceLayout';
 import AiItineraryMap from '@/components/ai/AiItineraryMap';
 import AddPlaceToTripForm from '@/components/trips/AddPlaceToTripForm';
 import TravelImage from '@/components/ui/TravelImage';
+import DestinationGalleryLightbox from '@/components/ui/DestinationGalleryLightbox';
 import { resolveTravelImage } from '@/lib/travel-images';
 import { useAuth } from '@/context/AuthContext';
 import { useGlobalAiAssistant } from '@/context/GlobalAiAssistantContext';
@@ -160,7 +161,7 @@ function DestinationDetailInner() {
               aspectClass="aspect-[21/9] min-h-[240px] max-h-[440px] w-full"
               priority
               hoverZoom={false}
-              showAttribution
+              showAttribution={false}
             >
               <div className="absolute inset-0 bg-gradient-to-t from-[#103D35]/85 via-transparent to-black/15" />
               <div className="absolute bottom-5 left-6 right-6 flex flex-wrap items-end justify-between gap-4 text-white">
@@ -198,12 +199,17 @@ function DestinationDetailInner() {
                       rel="noopener noreferrer"
                       className="text-[#087F73] font-label font-semibold hover:underline"
                     >
-                      Xem bản gốc Wikimedia Commons ↗
+                      Xem bản gốc ↗
                     </a>
                   )}
                 </div>
               ) : null;
             })()}
+
+            <DestinationGalleryLightbox
+              gallery={Array.isArray(detail.gallery) ? detail.gallery : []}
+              destinationName={detail.destination.name}
+            />
 
             <div className="p-6 sm:p-8 flex flex-col gap-6">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

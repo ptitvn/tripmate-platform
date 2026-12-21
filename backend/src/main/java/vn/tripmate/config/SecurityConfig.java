@@ -106,6 +106,7 @@ public class SecurityConfig {
                     "/api/auth/providers",
                     "/api/public/trips/**",
                     "/api/destinations/**",
+                    "/api/media/**",
                     "/api/places/**",
                     "/api/billing/packages",
                     "/api/destination-categories",
