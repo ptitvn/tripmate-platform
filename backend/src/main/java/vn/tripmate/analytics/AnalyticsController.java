@@ -1,5 +1,8 @@
 package vn.tripmate.analytics;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.security.Principal;
 import java.util.List;
 import java.util.Locale;
@@ -23,21 +26,24 @@ public class AnalyticsController {
     }
 
     public record TrackEventRequest(
-        String eventName,
-        String sessionKey,
-        String routePath,
-        String targetKey,
-        String environment
+        @NotBlank @Size(max = 64) String eventName,
+        @Size(max = 64) String sessionKey,
+        @Size(max = 160) String routePath,
+        @Size(max = 100) String targetKey,
+        @Size(max = 20) String environment
     ) {}
 
     @PostMapping("/api/analytics/events")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    public ApiResponse<Map<String, Boolean>> trackEvent(Principal principal, @RequestBody TrackEventRequest req) {
+    public ApiResponse<Map<String, Boolean>> trackEvent(
+        Principal principal,
+        @Valid @RequestBody TrackEventRequest req
+    ) {
         Long userId = resolveUserId(principal);
         boolean recorded = analyticsService.recordEvent(
             userId, req.eventName(), req.sessionKey(), req.routePath(), req.targetKey(), req.environment()
         );
-        return ApiResponse.ok("Recorded.", Map.of("recorded", recorded));
+        return ApiResponse.ok("Đã ghi nhận sự kiện.", Map.of("recorded", recorded));
     }
 
     @PostMapping("/api/analytics/heartbeat")
@@ -65,7 +71,7 @@ public class AnalyticsController {
     @GetMapping("/api/admin/analytics/feature-usage")
     public ApiResponse<Map<String, Object>> featureUsage(@RequestParam(defaultValue = "30") int days) {
         AnalyticsService.OverviewDto ov = analyticsService.getOverview(days);
-        return ApiResponse.ok("Thống kê mức sử dụng tính năng & địa điểm.", Map.of(
+        return ApiResponse.ok("Thống kê mức sử dụng tính năng và địa điểm.", Map.of(
             "rangeDays", ov.rangeDays(),
             "topFeatures", ov.topFeatures(),
             "topDestinations", ov.topDestinations()

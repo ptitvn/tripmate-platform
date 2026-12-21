@@ -51,7 +51,7 @@ class Phase15CompoundIntentTest {
         return accountService.register(new RegisterRequest(
             "Phase 15 QA",
             "p15-" + UUID.randomUUID().toString().substring(0, 8) + "@tripmate.local",
-            "Pass@12345"
+            "TripMateQa!2026"
         ));
     }
 

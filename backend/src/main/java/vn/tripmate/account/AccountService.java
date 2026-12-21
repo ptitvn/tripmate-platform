@@ -1,8 +1,8 @@
 package vn.tripmate.account;
 
-import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -18,11 +18,24 @@ public class AccountService {
     private final UserRepository users;
     private final PasswordEncoder passwords;
     private final AiUsageService aiUsageService;
+    private final PasswordPolicyValidator passwordPolicy;
+    private final EmailVerificationService emailVerification;
+    private final boolean requireEmailVerification;
 
-    public AccountService(UserRepository users, PasswordEncoder passwords, AiUsageService aiUsageService) {
+    public AccountService(
+        UserRepository users,
+        PasswordEncoder passwords,
+        AiUsageService aiUsageService,
+        PasswordPolicyValidator passwordPolicy,
+        EmailVerificationService emailVerification,
+        @Value("${tripmate.auth.require-email-verification:true}") boolean requireEmailVerification
+    ) {
         this.users = users;
         this.passwords = passwords;
         this.aiUsageService = aiUsageService;
+        this.passwordPolicy = passwordPolicy;
+        this.emailVerification = emailVerification;
+        this.requireEmailVerification = requireEmailVerification;
     }
 
     @Transactional
@@ -32,14 +45,21 @@ public class AccountService {
         if (name.length() < 2) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tên phải có ít nhất 2 ký tự.");
         }
-        if (request.password().getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu vượt quá 72 byte UTF-8.");
-        }
+        passwordPolicy.validate(request.password(), email, name);
         if (users.existsByEmail(email)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email đã được đăng ký.");
         }
-        UserAccount saved = users.saveAndFlush(new UserAccount(name, email, passwords.encode(request.password())));
-        aiUsageService.getQuotaStatus(saved.getId());
+        UserAccount newUser = new UserAccount(name, email, passwords.encode(request.password()));
+        if (Boolean.TRUE.equals(request.termsAccepted())) {
+            newUser.acceptTerms(request.termsVersion());
+        }
+        newUser.setEmailVerified(!requireEmailVerification);
+        UserAccount saved = users.saveAndFlush(newUser);
+        if (requireEmailVerification) {
+            emailVerification.issueAndSendVerificationEmail(saved);
+        } else {
+            aiUsageService.getQuotaStatus(saved.getId());
+        }
         return UserDto.from(saved);
     }
 
@@ -84,6 +104,13 @@ public class AccountService {
     }
 
     @Transactional
+    public UserDto updateAnalyticsConsent(String email, String consent) {
+        UserAccount user = getByEmail(email);
+        user.updateAnalyticsConsent(consent);
+        return UserDto.from(users.saveAndFlush(user));
+    }
+
+    @Transactional
     public void changePassword(String email, String currentPassword, String newPassword) {
         UserAccount user = getByEmail(email);
         if (user.isHasPassword()) {
@@ -94,12 +121,7 @@ public class AccountService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu mới không được trùng mật khẩu hiện tại.");
             }
         }
-        if (newPassword == null || newPassword.length() < 8) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu mới phải có ít nhất 8 ký tự.");
-        }
-        if (newPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu mới vượt quá 72 byte UTF-8.");
-        }
+        passwordPolicy.validate(newPassword, user.getEmail(), user.getName());
         user.changePasswordHash(passwords.encode(newPassword));
         users.saveAndFlush(user);
     }

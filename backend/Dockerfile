@@ -13,7 +13,7 @@ FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
 RUN addgroup -S tripmate && adduser -S tripmate -G tripmate \
-    && mkdir -p /app/data && chown -R tripmate:tripmate /app
+    && mkdir -p /app/data /app/uploads && chown -R tripmate:tripmate /app
 
 COPY --from=build /workspace/target/*.jar /app/app.jar
 

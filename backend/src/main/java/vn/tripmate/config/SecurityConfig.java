@@ -13,11 +13,14 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.oauth2.client.CommonOAuth2Provider;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -35,9 +38,11 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
 import vn.tripmate.account.GoogleOAuthAccountService;
 import vn.tripmate.account.GoogleOAuthAccountService.GoogleOidcClaims;
 import vn.tripmate.account.GoogleOAuthAccountService.OAuthLoginOutcome;
+import vn.tripmate.account.LoginProtectionService;
 import vn.tripmate.account.UserAccount;
 import vn.tripmate.account.UserRepository;
 
@@ -77,9 +82,33 @@ public class SecurityConfig {
     }
 
     @Bean
+    AuthenticationProvider timingSafeLockoutProvider(LoginProtectionService loginProtection) {
+        return new AuthenticationProvider() {
+            @Override
+            public Authentication authenticate(Authentication authentication) throws AuthenticationException {
+                String email = authentication.getName();
+                String password = authentication.getCredentials() == null ? "" : String.valueOf(authentication.getCredentials());
+                UserAccount user = loginProtection.authenticate(email, password);
+                String role = user.getRole() == null || user.getRole().isBlank() ? "USER" : user.getRole().toUpperCase(Locale.ROOT);
+                UsernamePasswordAuthenticationToken token = new UsernamePasswordAuthenticationToken(
+                    user.getEmail(), null, List.of(new SimpleGrantedAuthority("ROLE_" + role))
+                );
+                token.setDetails(user.getPasswordChangedAt() != null ? user.getPasswordChangedAt().toEpochMilli() : 0L);
+                return token;
+            }
+
+            @Override
+            public boolean supports(Class<?> authentication) {
+                return UsernamePasswordAuthenticationToken.class.isAssignableFrom(authentication);
+            }
+        };
+    }
+
+    @Bean
     SecurityFilterChain securityFilterChain(
         HttpSecurity http,
         ActiveAccountStatusFilter activeAccountStatusFilter,
+        AuthenticationProvider timingSafeLockoutProvider,
         GoogleOAuthProperties oauthProps,
         ObjectProvider<GoogleOAuthAccountService> googleOAuthAccountServiceProvider,
         @Value("${tripmate.frontend.url:http://localhost:3000}") String frontendUrl
@@ -88,10 +117,16 @@ public class SecurityConfig {
         HttpSessionSecurityContextRepository contextRepo = new HttpSessionSecurityContextRepository();
 
         http.cors(Customizer.withDefaults())
+            .authenticationProvider(timingSafeLockoutProvider)
             .headers(headers -> headers
                 .contentTypeOptions(Customizer.withDefaults())
                 .frameOptions(frame -> frame.sameOrigin())
                 .referrerPolicy(ref -> ref.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31536000))
+                .addHeaderWriter(new StaticHeadersWriter("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)"))
+                .addHeaderWriter(new StaticHeadersWriter("Cross-Origin-Opener-Policy", "same-origin-allow-popups"))
+                .addHeaderWriter(new StaticHeadersWriter("Content-Security-Policy-Report-Only",
+                    "default-src 'self'; img-src 'self' data: https://upload.wikimedia.org https://*.googleusercontent.com; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'self'"))
             )
             .addFilterAfter(activeAccountStatusFilter, UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(auth -> auth
@@ -100,7 +135,9 @@ public class SecurityConfig {
                     HttpMethod.GET,
                     "/api/v1/health",
                     "/api/health",
+                    "/api/health/**",
                     "/actuator/health",
+                    "/actuator/health/**",
                     "/actuator/info",
                     "/api/auth/csrf",
                     "/api/auth/providers",
@@ -126,16 +163,21 @@ public class SecurityConfig {
                     "/api/auth/oauth/link",
                     "/api/auth/forgot-password",
                     "/api/auth/reset-password",
+                    "/api/auth/verify-email",
+                    "/api/auth/resend-verification",
                     "/api/analytics/events"
                 ).permitAll()
                 .requestMatchers("/api/admin/**", "/api/v1/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated())
             .formLogin(form -> form.loginProcessingUrl("/api/auth/login")
                 .successHandler((req, res, auth) -> {
-                    if ("true".equalsIgnoreCase(req.getParameter("rememberMe"))) {
-                        HttpSession session = req.getSession(false);
-                        if (session != null) {
+                    HttpSession session = req.getSession(false);
+                    if (session != null) {
+                        if ("true".equalsIgnoreCase(req.getParameter("rememberMe"))) {
                             session.setMaxInactiveInterval(REMEMBER_ME_SESSION_SECONDS);
+                        }
+                        if (auth.getDetails() instanceof Long pwdMs) {
+                            session.setAttribute(ActiveAccountStatusFilter.SESSION_PWD_CHANGED_ATTR, pwdMs);
                         }
                     }
                     res.setContentType("application/json;charset=UTF-8");
@@ -206,7 +248,14 @@ public class SecurityConfig {
             SecurityContext context = SecurityContextHolder.createEmptyContext();
             context.setAuthentication(sessionAuth);
             SecurityContextHolder.setContext(context);
-            req.getSession(true);
+            HttpSession session = req.getSession(true);
+            if (!session.isNew()) {
+                req.changeSessionId();
+            }
+            session.setAttribute(
+                ActiveAccountStatusFilter.SESSION_PWD_CHANGED_ATTR,
+                user.getPasswordChangedAt() != null ? user.getPasswordChangedAt().toEpochMilli() : 0L
+            );
             contextRepo.saveContext(context, req, res);
             res.sendRedirect(safeFrontendBase + "/app/dashboard?auth=google_success");
             return;

@@ -2,6 +2,7 @@ package vn.tripmate.account;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -17,6 +18,7 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
 import vn.tripmate.common.ApiResponse;
+import vn.tripmate.config.ActiveAccountStatusFilter;
 import vn.tripmate.config.GoogleOAuthProperties;
 
 @RestController
@@ -25,6 +27,7 @@ public class AuthController {
     private final AccountService accounts;
     private final GoogleOAuthAccountService googleOAuth;
     private final PasswordResetService passwordReset;
+    private final EmailVerificationService emailVerification;
     private final GoogleOAuthProperties oauthProperties;
     private final HttpSessionSecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
@@ -32,11 +35,13 @@ public class AuthController {
         AccountService accounts,
         GoogleOAuthAccountService googleOAuth,
         PasswordResetService passwordReset,
+        EmailVerificationService emailVerification,
         GoogleOAuthProperties oauthProperties
     ) {
         this.accounts = accounts;
         this.googleOAuth = googleOAuth;
         this.passwordReset = passwordReset;
+        this.emailVerification = emailVerification;
         this.oauthProperties = oauthProperties;
     }
 
@@ -54,6 +59,8 @@ public class AuthController {
         @NotBlank String newPassword
     ) {}
 
+    public record VerifyEmailRequest(@NotBlank String token) {}
+
     @GetMapping("/csrf")
     public Map<String, String> csrf(CsrfToken token) {
         return Map.of("headerName", token.getHeaderName(), "token", token.getToken());
@@ -67,7 +74,8 @@ public class AuthController {
             "googleConfigured", configured,
             "authorizationUrl", "/oauth2/authorization/google",
             "callbackPath", "/login/oauth2/code/google",
-            "mailConfigured", passwordReset.isMailConfigured()
+            "mailConfigured", passwordReset.isMailConfigured(),
+            "emailVerificationRequired", emailVerification.isRequired()
         );
     }
 
@@ -80,6 +88,20 @@ public class AuthController {
     @GetMapping("/me")
     public UserDto me(Principal principal) {
         return UserDto.from(accounts.getByEmail(principal.getName()));
+    }
+
+    @PostMapping("/verify-email")
+    public ApiResponse<UserDto> verifyEmail(@Valid @RequestBody VerifyEmailRequest req) {
+        UserDto verified = emailVerification.confirmVerification(req.token());
+        return ApiResponse.ok("Đã xác minh địa chỉ email thành công. Bạn đã có thể sử dụng đầy đủ AI Credits.", verified);
+    }
+
+    @PostMapping("/resend-verification")
+    public ApiResponse<EmailVerificationService.ResendVerificationResponse> resendVerification(
+        @Valid @RequestBody ForgotPasswordRequest req
+    ) {
+        EmailVerificationService.ResendVerificationResponse res = emailVerification.resendVerification(req.email());
+        return ApiResponse.ok(res.message(), res);
     }
 
     @PostMapping("/oauth/link")
@@ -104,7 +126,7 @@ public class AuthController {
     @PostMapping("/reset-password")
     public ApiResponse<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest req) {
         passwordReset.confirmPasswordReset(req.token(), req.newPassword());
-        return ApiResponse.ok("Đã đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới.", null);
+        return ApiResponse.ok("Đã đặt lại mật khẩu thành công. Các phiên đăng nhập cũ đã bị thu hồi; vui lòng đăng nhập bằng mật khẩu mới.", null);
     }
 
     private void establishSession(UserAccount user, HttpServletRequest request, HttpServletResponse response) {
@@ -117,7 +139,15 @@ public class AuthController {
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(auth);
         SecurityContextHolder.setContext(context);
-        request.getSession(true);
+        // Prevent session fixation explicitly
+        HttpSession session = request.getSession(true);
+        if (!session.isNew()) {
+            request.changeSessionId();
+        }
+        session.setAttribute(
+            ActiveAccountStatusFilter.SESSION_PWD_CHANGED_ATTR,
+            user.getPasswordChangedAt() != null ? user.getPasswordChangedAt().toEpochMilli() : 0L
+        );
         securityContextRepository.saveContext(context, request, response);
     }
 }

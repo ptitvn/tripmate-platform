@@ -50,8 +50,8 @@ public class PaymentSandboxService {
         AiUserQuotaRepository quotaRepository,
         AiCreditTransactionRepository creditTxRepository,
         AdminAuditLogRepository auditLogRepository,
-        @Value("${tripmate.payment.sandbox-enabled:true}") boolean sandboxEnabled,
-        @Value("${PAYMENT_SANDBOX_SECRET:tripmate-sandbox-dev-signing-secret}") String hmacSecret
+        @Value("${tripmate.payment.sandbox-enabled:false}") boolean sandboxEnabled,
+        @Value("${PAYMENT_SANDBOX_SECRET:}") String hmacSecret
     ) {
         this.packageRepository = packageRepository;
         this.orderRepository = orderRepository;
@@ -59,7 +59,9 @@ public class PaymentSandboxService {
         this.creditTxRepository = creditTxRepository;
         this.auditLogRepository = auditLogRepository;
         this.sandboxEnabled = sandboxEnabled;
-        this.hmacSecret = hmacSecret;
+        this.hmacSecret = (hmacSecret == null || hmacSecret.isBlank())
+            ? UUID.randomUUID().toString() + UUID.randomUUID()
+            : hmacSecret;
     }
 
     public record CreditPackageDto(
@@ -200,7 +202,7 @@ public class PaymentSandboxService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạng thái xác nhận không hợp lệ (SUCCESS | FAILED | CANCELLED).");
         }
 
-        AiUserQuota quota = quotaRepository.findById(userId)
+        AiUserQuota quota = quotaRepository.findByUserIdForUpdate(userId)
             .orElseGet(() -> quotaRepository.save(new AiUserQuota(userId, 20)));
         int before = quota.getCreditsRemaining();
         quota.adjustCredits(order.getCredits());

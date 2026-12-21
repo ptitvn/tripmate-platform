@@ -55,6 +55,33 @@ public class UserAccount {
     @Column(name = "last_active_at")
     private Instant lastActiveAt;
 
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = true;
+
+    @Column(name = "email_verified_at")
+    private Instant emailVerifiedAt;
+
+    @Column(name = "failed_login_attempts", nullable = false)
+    private int failedLoginAttempts = 0;
+
+    @Column(name = "locked_until")
+    private Instant lockedUntil;
+
+    @Column(name = "password_changed_at")
+    private Instant passwordChangedAt;
+
+    @Column(name = "terms_accepted_at")
+    private Instant termsAcceptedAt;
+
+    @Column(name = "terms_version", length = 20)
+    private String termsVersion;
+
+    @Column(name = "analytics_consent", nullable = false, length = 16)
+    private String analyticsConsent = "UNSET";
+
+    @Column(name = "anonymized_at")
+    private Instant anonymizedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -85,6 +112,8 @@ public class UserAccount {
         u.authProvider = provider != null && !provider.isBlank() ? provider : "GOOGLE";
         u.hasPassword = false;
         u.profileCustomized = false;
+        u.emailVerified = true;
+        u.emailVerifiedAt = Instant.now();
         u.avatarUrl = avatarUrl != null && !avatarUrl.isBlank() ? avatarUrl.strip() : null;
         return u;
     }
@@ -153,7 +182,75 @@ public class UserAccount {
         if ("GOOGLE".equalsIgnoreCase(this.authProvider)) {
             this.authProvider = "LOCAL+GOOGLE";
         }
+        Instant now = Instant.now();
+        this.passwordChangedAt = now;
+        this.updatedAt = now;
+    }
+
+    public void setEmailVerified(boolean verified) {
+        this.emailVerified = verified;
+        this.emailVerifiedAt = verified ? Instant.now() : null;
         this.updatedAt = Instant.now();
+    }
+
+    public void markEmailVerified() {
+        this.emailVerified = true;
+        this.emailVerifiedAt = Instant.now();
+        this.updatedAt = Instant.now();
+    }
+
+    public boolean isLocked(Instant now) {
+        return this.lockedUntil != null && this.lockedUntil.isAfter(now);
+    }
+
+    public void recordFailedLogin(int maxAttempts, Instant lockUntilIfReached) {
+        this.failedLoginAttempts += 1;
+        if (this.failedLoginAttempts >= maxAttempts) {
+            this.lockedUntil = lockUntilIfReached;
+        }
+        this.updatedAt = Instant.now();
+    }
+
+    public void clearLoginFailures() {
+        this.failedLoginAttempts = 0;
+        this.lockedUntil = null;
+        this.updatedAt = Instant.now();
+    }
+
+    public void acceptTerms(String version) {
+        this.termsAcceptedAt = Instant.now();
+        this.termsVersion = version != null && !version.isBlank() ? version.strip() : "2026-12";
+        this.updatedAt = Instant.now();
+    }
+
+    public void updateAnalyticsConsent(String consent) {
+        String norm = consent == null ? "UNSET" : consent.strip().toUpperCase(java.util.Locale.ROOT);
+        if ("GRANTED".equals(norm) || "DENIED".equals(norm) || "UNSET".equals(norm)) {
+            this.analyticsConsent = norm;
+            this.updatedAt = Instant.now();
+        }
+    }
+
+    public void anonymizeAccount(String dummyPasswordHash) {
+        Instant now = Instant.now();
+        this.name = "Tài khoản đã xóa";
+        this.email = "deleted-" + this.id + "-" + Long.toHexString(now.toEpochMilli()) + "@anonymized.invalid";
+        this.passwordHash = dummyPasswordHash;
+        this.hasPassword = false;
+        this.city = null;
+        this.bio = null;
+        this.avatarUrl = null;
+        this.profilePublic = false;
+        this.profileCustomized = true;
+        this.status = "ANONYMIZED";
+        this.authProvider = "ANONYMIZED";
+        this.emailVerified = false;
+        this.emailVerifiedAt = null;
+        this.failedLoginAttempts = 0;
+        this.lockedUntil = null;
+        this.passwordChangedAt = now;
+        this.anonymizedAt = now;
+        this.updatedAt = now;
     }
 
     public void changeStatus(String newStatus) {
@@ -201,6 +298,15 @@ public class UserAccount {
     public boolean isHasPassword() { return hasPassword; }
     public boolean isProfileCustomized() { return profileCustomized; }
     public Instant getLastActiveAt() { return lastActiveAt; }
+    public boolean isEmailVerified() { return emailVerified; }
+    public Instant getEmailVerifiedAt() { return emailVerifiedAt; }
+    public int getFailedLoginAttempts() { return failedLoginAttempts; }
+    public Instant getLockedUntil() { return lockedUntil; }
+    public Instant getPasswordChangedAt() { return passwordChangedAt; }
+    public Instant getTermsAcceptedAt() { return termsAcceptedAt; }
+    public String getTermsVersion() { return termsVersion; }
+    public String getAnalyticsConsent() { return analyticsConsent; }
+    public Instant getAnonymizedAt() { return anonymizedAt; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

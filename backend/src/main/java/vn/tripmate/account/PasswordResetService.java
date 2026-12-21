@@ -1,17 +1,10 @@
 package vn.tripmate.account;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 import java.util.Optional;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,38 +12,31 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class PasswordResetService {
-    private static final Logger log = LoggerFactory.getLogger(PasswordResetService.class);
     private static final int MAX_REQUESTS_PER_HOUR = 3;
     private static final long TOKEN_TTL_MINUTES = 15;
 
     private final UserRepository users;
     private final PasswordResetTokenRepository resetTokens;
     private final PasswordEncoder passwords;
-    private final ObjectProvider<JavaMailSender> mailSenderProvider;
-    private final boolean mailEnabled;
-    private final String mailFrom;
-    private final String frontendUrl;
+    private final MailDeliveryService mailDelivery;
+    private final PasswordPolicyValidator passwordPolicy;
 
     public PasswordResetService(
         UserRepository users,
         PasswordResetTokenRepository resetTokens,
         PasswordEncoder passwords,
-        ObjectProvider<JavaMailSender> mailSenderProvider,
-        @Value("${tripmate.mail.enabled:false}") boolean mailEnabled,
-        @Value("${tripmate.mail.from:no-reply@tripmate.vn}") String mailFrom,
-        @Value("${tripmate.frontend.url:http://localhost:3000}") String frontendUrl
+        MailDeliveryService mailDelivery,
+        PasswordPolicyValidator passwordPolicy
     ) {
         this.users = users;
         this.resetTokens = resetTokens;
         this.passwords = passwords;
-        this.mailSenderProvider = mailSenderProvider;
-        this.mailEnabled = mailEnabled;
-        this.mailFrom = mailFrom;
-        this.frontendUrl = frontendUrl;
+        this.mailDelivery = mailDelivery;
+        this.passwordPolicy = passwordPolicy;
     }
 
     public boolean isMailConfigured() {
-        return mailEnabled && mailSenderProvider.getIfAvailable() != null;
+        return mailDelivery.isConfigured();
     }
 
     public record ForgotPasswordResponse(
@@ -67,8 +53,8 @@ public class PasswordResetService {
         }
         String email = rawEmail.strip().toLowerCase(Locale.ROOT);
 
-        // Do not fake email delivery when SMTP provider is not configured
-        if (!isMailConfigured()) {
+        // Do not fake email delivery when SMTP provider is not configured (outside dev/test fallback log)
+        if (!isMailConfigured() && !mailDelivery.isDevOrTestProfile()) {
             return new ForgotPasswordResponse(
                 false,
                 false,
@@ -85,16 +71,25 @@ public class PasswordResetService {
                 long recentCount = resetTokens.countByUserIdAndCreatedAtAfter(user.getId(), oneHourAgo);
                 if (recentCount < MAX_REQUESTS_PER_HOUR) {
                     String rawToken = issueTokenForUser(user.getId());
-                    sendResetEmail(user.getEmail(), rawToken);
+                    String link = mailDelivery.buildFrontendLink("/reset-password?token=" + rawToken);
+                    mailDelivery.sendActionEmail(
+                        user.getEmail(),
+                        "TripMate AI — Đặt lại mật khẩu tài khoản",
+                        "Yêu cầu đặt lại mật khẩu",
+                        "Bạn vừa yêu cầu đặt lại mật khẩu cho tài khoản TripMate AI. Nhấn nút bên dưới để tạo mật khẩu mới (chỉ sử dụng một lần).",
+                        "Đặt lại mật khẩu",
+                        link,
+                        "Liên kết có hiệu lực trong vòng 15 phút. Nếu bạn không yêu cầu thao tác này, hãy bỏ qua email."
+                    );
                 }
             }
         }
 
-        // Generic response: never disclose whether the email is registered
+        // Generic response ALWAYS: never disclose whether the email is registered
         return new ForgotPasswordResponse(
             true,
-            true,
-            true,
+            isMailConfigured(),
+            isMailConfigured(),
             "Nếu địa chỉ email đã được đăng ký, hướng dẫn đặt lại mật khẩu (hiệu lực 15 phút) đã được gửi tới hộp thư của bạn."
         );
     }
@@ -116,7 +111,6 @@ public class PasswordResetService {
         if (rawToken == null || rawToken.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Liên kết đặt lại mật khẩu không hợp lệ.");
         }
-        validatePasswordStrength(newPassword);
 
         PasswordResetToken token = resetTokens.findByTokenHash(GoogleOAuthAccountService.sha256Hex(rawToken.strip()))
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn."));
@@ -132,42 +126,11 @@ public class PasswordResetService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản đang bị khóa, không thể đặt lại mật khẩu.");
         }
 
+        passwordPolicy.validate(newPassword, user.getEmail(), user.getName());
         user.changePasswordHash(passwords.encode(newPassword));
         users.saveAndFlush(user);
 
         token.markUsed();
         resetTokens.saveAndFlush(token);
-    }
-
-    private void sendResetEmail(String toEmail, String rawToken) {
-        try {
-            JavaMailSender sender = mailSenderProvider.getIfAvailable();
-            if (sender == null) return;
-            String base = frontendUrl.endsWith("/") ? frontendUrl.substring(0, frontendUrl.length() - 1) : frontendUrl;
-            String link = base + "/reset-password?token=" + rawToken;
-            SimpleMailMessage msg = new SimpleMailMessage();
-            msg.setFrom(mailFrom);
-            msg.setTo(toEmail);
-            msg.setSubject("TripMate AI — Đặt lại mật khẩu tài khoản");
-            msg.setText(
-                "Xin chào,\n\n"
-                    + "Bạn vừa yêu cầu đặt lại mật khẩu tài khoản TripMate AI.\n"
-                    + "Vui lòng mở liên kết sau trong vòng 15 phút (chỉ sử dụng một lần):\n"
-                    + link + "\n\n"
-                    + "Nếu bạn không yêu cầu thao tác này, hãy bỏ qua email này.\n"
-            );
-            sender.send(msg);
-        } catch (Exception ex) {
-            log.warn("Failed to send password reset email: {}", ex.getClass().getSimpleName());
-        }
-    }
-
-    private static void validatePasswordStrength(String password) {
-        if (password == null || password.length() < 8) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu mới phải có ít nhất 8 ký tự.");
-        }
-        if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu mới vượt quá 72 byte UTF-8.");
-        }
     }
 }

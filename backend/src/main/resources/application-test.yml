@@ -18,6 +18,8 @@ logging:
     vn.tripmate: INFO
 
 tripmate:
+  auth:
+    require-email-verification: false
   oauth:
     google-enabled: false
     google-client-id: ""

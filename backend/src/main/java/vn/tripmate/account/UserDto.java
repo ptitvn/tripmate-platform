@@ -17,6 +17,9 @@ public record UserDto(
     String avatarUrl,
     String authProvider,
     boolean hasPassword,
+    boolean emailVerified,
+    String termsVersion,
+    String analyticsConsent,
     Instant createdAt
 ) {
     public static UserDto from(UserAccount u) {
@@ -35,6 +38,9 @@ public record UserDto(
             u.getAvatarUrl(),
             u.getAuthProvider(),
             u.isHasPassword(),
+            u.isEmailVerified(),
+            u.getTermsVersion(),
+            u.getAnalyticsConsent(),
             u.getCreatedAt()
         );
     }

@@ -1,9 +1,12 @@
 package vn.tripmate.ai.service;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import vn.tripmate.account.UserAccount;
+import vn.tripmate.account.UserRepository;
 import vn.tripmate.ai.config.AiProperties;
 import vn.tripmate.ai.dto.AiQuotaStatusDto;
 import vn.tripmate.ai.dto.Phase05AiDtos.*;
@@ -39,6 +42,8 @@ public class AiUsageService {
     private final AiCreditTransactionRepository txRepo;
     private final AiUsageLogRepository usageLogRepo;
     private final AiProperties props;
+    private final UserRepository userRepo;
+    private final boolean requireEmailVerification;
 
     public AiUsageService(
         AiUserQuotaRepository quotaRepo,
@@ -47,7 +52,9 @@ public class AiUsageService {
         AiItineraryProposalRepository proposalRepo,
         AiCreditTransactionRepository txRepo,
         AiUsageLogRepository usageLogRepo,
-        AiProperties props
+        AiProperties props,
+        UserRepository userRepo,
+        @Value("${tripmate.auth.require-email-verification:true}") boolean requireEmailVerification
     ) {
         this.quotaRepo = quotaRepo;
         this.generationRepo = generationRepo;
@@ -56,10 +63,30 @@ public class AiUsageService {
         this.txRepo = txRepo;
         this.usageLogRepo = usageLogRepo;
         this.props = props;
+        this.userRepo = userRepo;
+        this.requireEmailVerification = requireEmailVerification;
+    }
+
+    private boolean isEmailVerifiedOrExempt(Long userId) {
+        if (!requireEmailVerification) return true;
+        return userRepo.findById(userId).map(UserAccount::isEmailVerified).orElse(false);
+    }
+
+    public void assertEmailVerifiedForAi(Long userId) {
+        if (!isEmailVerifiedOrExempt(userId)) {
+            throw new BusinessException(
+                HttpStatus.FORBIDDEN,
+                "EMAIL_NOT_VERIFIED",
+                "Vui lòng xác minh địa chỉ email trước khi nhận và sử dụng AI Credits miễn phí."
+            );
+        }
     }
 
     @Transactional
     public AiQuotaStatusDto getQuotaStatus(Long userId) {
+        if (!isEmailVerifiedOrExempt(userId) && quotaRepo.findById(userId).isEmpty()) {
+            return new AiQuotaStatusDto(0, 0, 0, props.getDailyRequestLimit(), GENERATION_CREDIT_COST);
+        }
         AiUserQuota quota = getOrCreateQuota(userId);
         Instant since = Instant.now().minus(24, ChronoUnit.HOURS);
         int dailyUsed = (int) (
@@ -87,6 +114,7 @@ public class AiUsageService {
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public int reserveCreditOrThrow(Long userId, int creditCost) {
+        assertEmailVerifiedForAi(userId);
         if (!props.isEnabled()) {
             throw new BusinessException(
                 HttpStatus.SERVICE_UNAVAILABLE,
@@ -191,6 +219,9 @@ public class AiUsageService {
 
     @Transactional
     public CreditWalletDto getWallet(Long userId) {
+        if (!isEmailVerifiedOrExempt(userId) && quotaRepo.findById(userId).isEmpty()) {
+            return new CreditWalletDto(userId, "FREE_UNVERIFIED", 0, 0, 0, 0, props.getDailyRequestLimit(), 0L, Instant.now());
+        }
         AiUserQuota quota = getOrCreateQuota(userId);
         Instant since = Instant.now().minus(24, ChronoUnit.HOURS);
         int dailyUsed = (int) (
