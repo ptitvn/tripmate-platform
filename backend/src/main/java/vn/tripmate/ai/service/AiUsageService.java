@@ -1,10 +1,15 @@
 package vn.tripmate.ai.service;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import vn.tripmate.account.UserAccount;
 import vn.tripmate.account.UserRepository;
 import vn.tripmate.ai.config.AiProperties;
@@ -26,6 +31,7 @@ import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -44,6 +50,7 @@ public class AiUsageService {
     private final AiProperties props;
     private final UserRepository userRepo;
     private final boolean requireEmailVerification;
+    private final TransactionTemplate requiresNewTx;
 
     public AiUsageService(
         AiUserQuotaRepository quotaRepo,
@@ -54,6 +61,7 @@ public class AiUsageService {
         AiUsageLogRepository usageLogRepo,
         AiProperties props,
         UserRepository userRepo,
+        PlatformTransactionManager txManager,
         @Value("${tripmate.auth.require-email-verification:true}") boolean requireEmailVerification
     ) {
         this.quotaRepo = quotaRepo;
@@ -65,6 +73,8 @@ public class AiUsageService {
         this.props = props;
         this.userRepo = userRepo;
         this.requireEmailVerification = requireEmailVerification;
+        this.requiresNewTx = new TransactionTemplate(txManager);
+        this.requiresNewTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     private boolean isEmailVerifiedOrExempt(Long userId) {
@@ -288,8 +298,20 @@ public class AiUsageService {
     }
 
     private AiUserQuota getOrCreateQuota(Long userId) {
-        return quotaRepo.findById(userId)
-            .orElseGet(() -> createWalletWithGrant(userId));
+        Optional<AiUserQuota> existing = quotaRepo.findById(userId);
+        if (existing.isPresent()) {
+            return existing.get();
+        }
+        try {
+            if (TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
+                return requiresNewTx.execute(status ->
+                    quotaRepo.findById(userId).orElseGet(() -> createWalletWithGrant(userId))
+                );
+            }
+            return createWalletWithGrant(userId);
+        } catch (DataIntegrityViolationException race) {
+            return quotaRepo.findById(userId).orElseThrow(() -> race);
+        }
     }
 
     private AiUserQuota createWalletWithGrant(Long userId) {

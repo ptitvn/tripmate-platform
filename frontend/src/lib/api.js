@@ -1,9 +1,10 @@
 import { fetchCsrfHeader, isMutatingMethod, isSameOriginApiRequest } from '@/lib/csrf';
 
 export class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, retryAfterSeconds = null) {
     super(message);
     this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -24,6 +25,9 @@ export async function api(path, init = {}) {
   const response = await fetch(`/api${path}`, { ...init, headers, credentials: 'same-origin', cache: 'no-store' });
   const responseType = response.headers.get('content-type') || '';
   if (!response.ok) {
+    const retryRaw = response.headers.get('Retry-After');
+    const parsedRetry = retryRaw ? Number.parseInt(retryRaw, 10) : NaN;
+    const retryAfterSeconds = Number.isFinite(parsedRetry) && parsedRetry > 0 ? parsedRetry : null;
     const body = responseType.includes('application/json') ? await response.json().catch(() => ({})) : {};
     const rawText = !responseType.includes('application/json') ? await response.text().catch(() => '') : '';
     const isCorsRejection = response.status === 403 && rawText.includes('Invalid CORS request');
@@ -39,11 +43,14 @@ export async function api(path, init = {}) {
           ? 'Máy chủ Backend đang khởi động hoặc tạm thời chưa khả dụng. Vui lòng thử lại sau 15–30 giây.'
           : isHtmlFallback
           ? 'Máy chủ Backend chưa khả dụng (trên bản xem trước Vercel, vui lòng kiểm tra trạng thái Backend hoặc chạy đầy đủ tại localhost).'
+          : response.status === 429
+          ? `Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau ${retryAfterSeconds || 60} giây.`
           : response.status === 401
           ? 'Vui lòng đăng nhập.'
           : response.status === 403
           ? 'Phiên xác thực CSRF đã hết hạn hoặc bạn không có quyền thực hiện thao tác này. Vui lòng tải lại trang và thử lại.'
-          : `Yêu cầu thất bại (${response.status}).`)
+          : `Yêu cầu thất bại (${response.status}).`),
+      retryAfterSeconds
     );
   }
   if (response.status === 204) return null;

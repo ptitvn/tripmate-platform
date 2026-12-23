@@ -25,8 +25,12 @@ function ResetPasswordContent() {
       setError('Thiếu mã xác thực đặt lại mật khẩu trong đường dẫn.');
       return;
     }
-    if (newPassword.length < 8) {
-      setError('Mật khẩu mới phải có ít nhất 8 ký tự.');
+    if ([...newPassword].length < 10) {
+      setError('Mật khẩu mới phải có ít nhất 10 ký tự.');
+      return;
+    }
+    if (new TextEncoder().encode(newPassword).length > 72) {
+      setError('Mật khẩu mới không được vượt quá 72 byte UTF-8.');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -52,7 +56,7 @@ function ResetPasswordContent() {
       locationLabel="Chùa Cầu, Phố cổ Hội An"
       imageCredit="Wikimedia Commons (CC BY-SA 4.0 · Steffen Schmitz)"
       headline="Thiết lập mật khẩu mới an toàn"
-      subheadline="Chọn mật khẩu mạnh tối thiểu 8 ký tự kết hợp chữ hoa, chữ thường và chữ số để bảo vệ tài khoản TripMate AI."
+      subheadline="Chọn mật khẩu mạnh tối thiểu 10 ký tự (tối đa 72 byte UTF-8), không trùng tên, email hoặc mật khẩu phổ biến."
     >
       <div className="flex flex-col gap-5 tm-slide-up">
         <div className="flex flex-col gap-1.5">

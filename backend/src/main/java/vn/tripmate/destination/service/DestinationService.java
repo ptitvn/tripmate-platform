@@ -3,6 +3,8 @@ package vn.tripmate.destination.service;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.tripmate.admin.entity.DestinationCategory;
+import vn.tripmate.admin.repository.DestinationCategoryRepository;
 import vn.tripmate.destination.dto.Phase06aDtos.*;
 import vn.tripmate.destination.entity.Destination;
 import vn.tripmate.destination.entity.DestinationImage;
@@ -19,10 +21,16 @@ public class DestinationService {
 
     private final DestinationRepository repo;
     private final DestinationImageRepository imageRepo;
+    private final DestinationCategoryRepository categoryRepo;
 
-    public DestinationService(DestinationRepository repo, DestinationImageRepository imageRepo) {
+    public DestinationService(
+        DestinationRepository repo,
+        DestinationImageRepository imageRepo,
+        DestinationCategoryRepository categoryRepo
+    ) {
         this.repo = repo;
         this.imageRepo = imageRepo;
+        this.categoryRepo = categoryRepo;
     }
 
     @Transactional(readOnly = true)
@@ -141,6 +149,13 @@ public class DestinationService {
 
     @Transactional(readOnly = true)
     public List<String> listCategories() {
+        List<DestinationCategory> configured = categoryRepo.findAllByOrderByDisplayOrderAscIdAsc();
+        if (!configured.isEmpty()) {
+            return configured.stream()
+                .filter(DestinationCategory::isActive)
+                .map(DestinationCategory::getName)
+                .toList();
+        }
         return repo.findAllByStatusOrderByProvinceAscNameAsc("ACTIVE").stream()
             .map(Destination::getCategory).distinct().sorted().toList();
     }

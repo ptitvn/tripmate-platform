@@ -1,14 +1,16 @@
 package vn.tripmate.security;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * Thread-safe in-memory fixed-window rate limiter with bounded size eviction.
+ * Thread-safe in-memory fixed-window rate limiter with bounded size eviction and injectable Clock.
  * LIMITATION: state is local to one JVM process. For multi-instance production deployments,
  * replace this bean with a shared Redis or PostgreSQL-backed RateLimitStore implementation.
  */
@@ -20,10 +22,20 @@ public class InMemoryRateLimitStore implements RateLimitStore {
     private record WindowBucket(Instant windowEnd, AtomicInteger count) {}
 
     private final Map<String, WindowBucket> buckets = new ConcurrentHashMap<>();
+    private final Clock clock;
+
+    @Autowired
+    public InMemoryRateLimitStore() {
+        this(Clock.systemUTC());
+    }
+
+    public InMemoryRateLimitStore(Clock clock) {
+        this.clock = clock == null ? Clock.systemUTC() : clock;
+    }
 
     @Override
     public Decision checkAndIncrement(String key, int maxRequests, Duration window) {
-        Instant now = Instant.now();
+        Instant now = clock.instant();
         if (buckets.size() > MAX_ENTRIES) {
             buckets.entrySet().removeIf(e -> !e.getValue().windowEnd().isAfter(now));
         }

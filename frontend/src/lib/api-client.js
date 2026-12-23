@@ -15,12 +15,13 @@ export function getApiBaseUrl() {
 }
 
 export class ApiClientError extends Error {
-  constructor({ message, status = 0, code = 'API_ERROR', errors = null, cause = null }) {
+  constructor({ message, status = 0, code = 'API_ERROR', errors = null, retryAfterSeconds = null, cause = null }) {
     super(message);
     this.name = 'ApiClientError';
     this.status = status;
     this.code = code;
     this.errors = errors;
+    this.retryAfterSeconds = retryAfterSeconds;
     if (cause) this.cause = cause;
   }
 }
@@ -122,12 +123,17 @@ export async function request(endpoint, options = {}) {
       : await response.text().catch(() => null);
 
     if (!response.ok) {
+      const retryRaw = response.headers.get('Retry-After');
+      const parsedRetry = retryRaw ? Number.parseInt(retryRaw, 10) : NaN;
+      const retryAfterSeconds = Number.isFinite(parsedRetry) && parsedRetry > 0 ? parsedRetry : null;
       const isHtmlFallback =
         !contentType.includes('application/json') && [404, 500, 502, 503, 504].includes(response.status);
       const message =
         (payload && typeof payload === 'object' && (payload.message || payload.detail || payload.error)) ||
         (isHtmlFallback
           ? 'Máy chủ Backend chưa khả dụng (trên bản xem trước Vercel, vui lòng chạy hệ thống đầy đủ tại localhost).'
+          : response.status === 429
+          ? `Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau ${retryAfterSeconds || 60} giây.`
           : response.status === 401
           ? 'Chưa xác thực hoặc phiên làm việc đã hết hạn.'
           : response.status === 403
@@ -141,6 +147,7 @@ export async function request(endpoint, options = {}) {
         status: response.status,
         code: (payload && payload.code) || `HTTP_${response.status}`,
         errors: (payload && payload.errors) || null,
+        retryAfterSeconds,
       });
     }
 

@@ -74,11 +74,7 @@ export default function GoogleSignInButton({ mode = 'login' }) {
         type="button"
         onClick={handleClick}
         disabled={status.loading || !status.configured || redirecting}
-        className={`w-full py-2.5 px-4 rounded-lg border font-label text-label-md flex items-center justify-center gap-2.5 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-          status.configured
-            ? 'bg-white border-border text-on-surface hover:bg-background hover:border-primary/60 hover:shadow-sm cursor-pointer'
-            : 'bg-background/70 border-border text-on-surface-muted cursor-not-allowed opacity-80'
-        }`}
+        className="tm-auth-google-btn font-label cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         {redirecting ? (
           <span className="w-4 h-4 rounded-full border-2 border-primary border-t-transparent animate-spin" aria-hidden="true" />

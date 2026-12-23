@@ -204,6 +204,10 @@ public class UserAccount {
     }
 
     public void recordFailedLogin(int maxAttempts, Instant lockUntilIfReached) {
+        if (this.lockedUntil != null && !this.lockedUntil.isAfter(Instant.now())) {
+            this.failedLoginAttempts = 0;
+            this.lockedUntil = null;
+        }
         this.failedLoginAttempts += 1;
         if (this.failedLoginAttempts >= maxAttempts) {
             this.lockedUntil = lockUntilIfReached;

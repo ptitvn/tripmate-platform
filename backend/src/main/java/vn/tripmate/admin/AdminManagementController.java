@@ -4,7 +4,9 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import vn.tripmate.account.AccountService;
+import vn.tripmate.admin.dto.AdminCommunityModerationDtos.*;
 import vn.tripmate.admin.dto.Phase07aAdminDtos.*;
+import vn.tripmate.admin.service.AdminCommunityModerationService;
 import vn.tripmate.admin.service.AdminManagementService;
 import vn.tripmate.ai.entity.AiCreditTransaction;
 import vn.tripmate.common.ApiResponse;
@@ -21,10 +23,16 @@ import java.util.List;
 @RequestMapping("/api/admin")
 public class AdminManagementController {
     private final AdminManagementService admin;
+    private final AdminCommunityModerationService moderation;
     private final AccountService accounts;
 
-    public AdminManagementController(AdminManagementService admin, AccountService accounts) {
+    public AdminManagementController(
+        AdminManagementService admin,
+        AdminCommunityModerationService moderation,
+        AccountService accounts
+    ) {
         this.admin = admin;
+        this.moderation = moderation;
         this.accounts = accounts;
     }
 
@@ -56,10 +64,11 @@ public class AdminManagementController {
         @RequestParam(required = false) String q,
         @RequestParam(required = false) String role,
         @RequestParam(required = false) String status,
+        @RequestParam(required = false) String authProvider,
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "20") int size
     ) {
-        return ApiResponse.ok("Danh sách tài khoản người dùng.", admin.listUsers(q, role, status, page, size));
+        return ApiResponse.ok("Danh sách tài khoản người dùng.", admin.listUsers(q, role, status, authProvider, page, size));
     }
 
     @GetMapping("/users/{userId}")
@@ -92,6 +101,21 @@ public class AdminManagementController {
         return ApiResponse.ok("Danh sách địa điểm quản trị.", admin.listAdminDestinations(q, province, category, verificationStatus));
     }
 
+    @GetMapping("/destinations/page")
+    public ApiResponse<AdminDestinationPageDto> listDestinationsPage(
+        @RequestParam(required = false) String q,
+        @RequestParam(required = false) String province,
+        @RequestParam(required = false) String category,
+        @RequestParam(required = false) String status,
+        @RequestParam(required = false) String verificationStatus,
+        @RequestParam(defaultValue = "id_desc") String sort,
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "15") int size
+    ) {
+        return ApiResponse.ok("Danh sách địa điểm quản trị (phân trang).",
+            admin.listAdminDestinationsPage(q, province, category, status, verificationStatus, sort, page, size));
+    }
+
     @PostMapping("/destinations")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<Destination> createDestination(Principal p, @Valid @RequestBody AdminDestinationUpsertRequest req) {
@@ -104,6 +128,12 @@ public class AdminManagementController {
         Principal p, @PathVariable Long destinationId, @Valid @RequestBody AdminDestinationUpsertRequest req
     ) {
         return ApiResponse.ok("Đã cập nhật thông tin địa điểm.", admin.updateDestination(adminUserId(p), destinationId, req));
+    }
+
+    @DeleteMapping("/destinations/{destinationId}")
+    public ApiResponse<Void> deleteDestination(Principal p, @PathVariable Long destinationId) {
+        admin.deleteDestination(adminUserId(p), destinationId);
+        return ApiResponse.ok("Đã xóa địa điểm chưa sử dụng và ghi Audit Log.", null);
     }
 
     @PatchMapping("/destinations/{destinationId}/status")
@@ -155,6 +185,48 @@ public class AdminManagementController {
             admin.decideModerationReport(adminUserId(p), reportId, req));
     }
 
+    @GetMapping("/community/moderation/stats")
+    public ApiResponse<ModerationStatsDto> moderationStats() {
+        return ApiResponse.ok("Thống kê kiểm duyệt cộng đồng.", moderation.getStats());
+    }
+
+    @GetMapping("/community/moderation/queue")
+    public ApiResponse<ModerationQueuePageDto> moderationQueue(
+        @RequestParam(defaultValue = "ALL_REPORTS") String tab,
+        @RequestParam(required = false) String title,
+        @RequestParam(required = false) Long postId,
+        @RequestParam(required = false) String author,
+        @RequestParam(required = false) String postStatus,
+        @RequestParam(required = false) String violationCategory,
+        @RequestParam(required = false) String fromDate,
+        @RequestParam(required = false) String toDate,
+        @RequestParam(defaultValue = "date_desc") String sort,
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "15") int size
+    ) {
+        return ApiResponse.ok(
+            "Hàng đợi kiểm duyệt cộng đồng (gom nhóm theo bài viết, phân trang phía máy chủ).",
+            moderation.listQueue(tab, title, postId, author, postStatus, violationCategory, fromDate, toDate, sort, page, size)
+        );
+    }
+
+    @GetMapping("/community/moderation/posts/{postId}")
+    public ApiResponse<ModerationPostDetailDto> moderationPostDetail(@PathVariable Long postId) {
+        return ApiResponse.ok("Chi tiết kiểm duyệt bài viết cộng đồng.", moderation.getModerationDetail(postId));
+    }
+
+    @PostMapping("/community/moderation/posts/{postId}/actions")
+    public ApiResponse<ModerationActionResponseDto> executeModerationAction(
+        Principal p,
+        @PathVariable Long postId,
+        @Valid @RequestBody ModerationActionRequest req
+    ) {
+        return ApiResponse.ok(
+            "Đã thực hiện quyết định kiểm duyệt, đồng bộ thông báo và ghi Audit Log.",
+            moderation.executeAction(adminUserId(p), postId, req)
+        );
+    }
+
     // ---- T087 & T088: AI Configuration, Usage & Credit Adjustments ----
 
     @GetMapping("/ai/configuration")
@@ -184,6 +256,22 @@ public class AdminManagementController {
         return ApiResponse.ok("Nhật ký yêu cầu AI.", admin.listAiUsage(userId, operationType, status));
     }
 
+    @GetMapping("/ai/credits/overview")
+    public ApiResponse<AdminCreditOverviewDto> creditOverview() {
+        return ApiResponse.ok("Tổng hợp ví và sổ cái AI Credit toàn hệ thống.", admin.getCreditOverview());
+    }
+
+    @GetMapping("/ai/credits/transactions")
+    public ApiResponse<AdminCreditTransactionPageDto> listCreditTransactions(
+        @RequestParam(required = false) Long userId,
+        @RequestParam(required = false) String type,
+        @RequestParam(required = false) String q,
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "20") int size
+    ) {
+        return ApiResponse.ok("Lịch sử giao dịch AI Credit (phân trang).", admin.listCreditTransactions(userId, type, q, page, size));
+    }
+
     @PostMapping("/ai/credits/adjustments")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<AdminCreditAdjustmentResponse> adjustCredits(
@@ -207,5 +295,23 @@ public class AdminManagementController {
         @RequestParam(required = false) Long actorUserId
     ) {
         return ApiResponse.ok("Nhật ký quản trị hệ thống (Audit Log).", admin.listAuditLogs(actionType, resourceType, actorUserId));
+    }
+
+    @GetMapping("/audit-logs/page")
+    public ApiResponse<AdminAuditLogPageDto> auditLogsPage(
+        @RequestParam(required = false) String q,
+        @RequestParam(required = false) Long actorUserId,
+        @RequestParam(required = false) String actionType,
+        @RequestParam(required = false) String resourceType,
+        @RequestParam(required = false) String result,
+        @RequestParam(required = false) String fromDate,
+        @RequestParam(required = false) String toDate,
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "20") int size
+    ) {
+        return ApiResponse.ok(
+            "Nhật ký quản trị hệ thống (phân trang & bộ lọc).",
+            admin.listAuditLogsPaged(q, actorUserId, actionType, resourceType, result, fromDate, toDate, page, size)
+        );
     }
 }

@@ -94,6 +94,6 @@ export const utilitiesService = {
   saveCommunityPost: (postId) => apiClient.post(`/api/community/posts/${postId}/save`, {}),
   unsaveCommunityPost: (postId) => apiClient.delete(`/api/community/posts/${postId}/save`),
   copyCommunityTrip: (postId) => apiClient.post(`/api/community/posts/${postId}/copy-trip`, {}),
-  reportCommunityPost: (postId, reason) =>
-    apiClient.post(`/api/community/posts/${postId}/report`, { reason }),
+  reportCommunityPost: (postId, reason, category = 'OTHER') =>
+    apiClient.post(`/api/community/posts/${postId}/report`, { reason, category }),
 };

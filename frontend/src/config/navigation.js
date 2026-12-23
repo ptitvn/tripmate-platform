@@ -169,9 +169,9 @@ export const USER_SIDEBAR_GROUPS = [
 ];
 
 export const ADMIN_SIDEBAR_ITEMS = [
-  { href: '/admin', label: 'Tổng quan Quản trị', icon: 'dashboard', matchExact: ['/admin'] },
-  { href: '/admin/analytics', label: 'Phân tích & Thống kê', icon: 'analytics', matchExact: ['/admin/analytics'] },
-  { href: '/admin/images', label: 'Kiểm duyệt ảnh (35)', icon: 'photo_library', matchExact: ['/admin/images'] },
+  { href: '/admin', label: 'Dashboard', icon: 'space_dashboard', matchExact: ['/admin'] },
+  { href: '/admin/analytics', label: 'Analytics', icon: 'monitoring', matchExact: ['/admin/analytics'] },
+  { href: '/admin/images', label: 'Quản lý hình ảnh', icon: 'photo_library', matchExact: ['/admin/images'] },
 ];
 
 export const TRIP_TABS = [

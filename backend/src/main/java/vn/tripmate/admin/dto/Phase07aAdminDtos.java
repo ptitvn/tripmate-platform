@@ -46,8 +46,19 @@ public final class Phase07aAdminDtos {
         String planCode,
         int creditsRemaining,
         int totalCreditsUsed,
+        boolean emailVerified,
+        String authProvider,
+        long tripCount,
         Instant createdAt,
         Instant updatedAt
+    ) {}
+
+    public record AdminUserStatsDto(
+        long totalUsers,
+        long activeUsers,
+        long suspendedUsers,
+        long adminUsers,
+        long googleLinkedUsers
     ) {}
 
     public record AdminUserPageDto(
@@ -55,7 +66,8 @@ public final class Phase07aAdminDtos {
         int page,
         int size,
         long totalItems,
-        int totalPages
+        int totalPages,
+        AdminUserStatsDto stats
     ) {}
 
     public record AdminUserStatusUpdateRequest(
@@ -83,6 +95,25 @@ public final class Phase07aAdminDtos {
         @Size(max = 500) String coverImageUrl,
         @Size(max = 500) String websiteUrl,
         @Size(max = 500) String sourceUrl
+    ) {}
+
+    public record AdminDestinationStatsDto(
+        long totalDestinations,
+        long activeDestinations,
+        long hiddenDestinations,
+        long archivedDestinations,
+        long verifiedDestinations,
+        long unverifiedDestinations
+    ) {}
+
+    public record AdminDestinationPageDto(
+        List<vn.tripmate.destination.entity.Destination> items,
+        int page,
+        int size,
+        long totalItems,
+        int totalPages,
+        List<String> provinces,
+        AdminDestinationStatsDto stats
     ) {}
 
     public record AdminStatusReasonRequest(
@@ -238,19 +269,59 @@ public final class Phase07aAdminDtos {
         AdminAiFreeTierQuotaDto freeTierQuota
     ) {}
 
-    // ---- System Health & Audit Log (T089) ----
+    public record AdminCreditOverviewDto(
+        long totalCreditsGranted,
+        long totalCreditsUsed,
+        long totalCreditsRefunded,
+        long totalCurrentBalance,
+        long initializedWallets,
+        long totalTransactions
+    ) {}
+
+    public record AdminCreditTransactionRowDto(
+        String id,
+        Long userId,
+        String userName,
+        String userEmail,
+        String requestId,
+        String transactionType,
+        int amount,
+        int balanceBefore,
+        int balanceAfter,
+        String description,
+        String referenceId,
+        Instant createdAt
+    ) {}
+
+    public record AdminCreditTransactionPageDto(
+        List<AdminCreditTransactionRowDto> items,
+        int page,
+        int size,
+        long totalItems,
+        int totalPages
+    ) {}
+
+    // ---- System Health & Audit Log (T089 / Phase 17.1B) ----
 
     public record AdminSystemHealthDto(
         String backendStatus,
         String databaseStatus,
+        long dbLatencyMs,
         long uptimeSeconds,
         long jvmUsedMemoryMb,
+        long jvmTotalMemoryMb,
         long jvmMaxMemoryMb,
+        Double cpuLoadPercent,
+        int availableProcessors,
+        Long diskUsableMb,
+        Long diskTotalMb,
+        String javaVersion,
         String aiProviderName,
         String aiApiKeyStatus,
         String aiProviderHealthState,
         boolean aiEnabled,
-        boolean maintenanceMode
+        boolean maintenanceMode,
+        Instant checkedAt
     ) {}
 
     public record AdminAuditLogDto(
@@ -264,5 +335,38 @@ public final class Phase07aAdminDtos {
         String requestId,
         String metadataJson,
         Instant createdAt
+    ) {}
+
+    public record AdminActorOptionDto(
+        Long userId,
+        String name,
+        String email
+    ) {}
+
+    public record AdminAuditLogItemDto(
+        Long id,
+        Long actorUserId,
+        String actorName,
+        String actorEmail,
+        String actionType,
+        String resourceType,
+        String resourceId,
+        String result,
+        String reason,
+        String requestId,
+        String metadataJson,
+        Instant createdAt
+    ) {}
+
+    public record AdminAuditLogPageDto(
+        List<AdminAuditLogItemDto> items,
+        int page,
+        int size,
+        long totalItems,
+        int totalPages,
+        List<AdminActorOptionDto> actors,
+        List<String> actionTypes,
+        List<String> resourceTypes,
+        List<String> results
     ) {}
 }

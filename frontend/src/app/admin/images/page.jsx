@@ -1,10 +1,13 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import AdminLayout from '@/components/layouts/AdminLayout';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import MediaReplaceModal from '@/components/admin/MediaReplaceModal';
 import TravelImage from '@/components/ui/TravelImage';
 import { api, errorText } from '@/lib/api';
+import { sanitizeAdminReturnTo } from '@/lib/admin-navigation';
 import {
   formatFileSize,
   getImageSourceLabel,
@@ -22,6 +25,11 @@ const STATUS_BADGE = {
 };
 
 function AdminImagesContent() {
+  const searchParams = useSearchParams();
+  const destinationIdParam = searchParams.get('destinationId');
+  const rawReturnTo = searchParams.get('returnTo') || '';
+  const safeReturnTo = sanitizeAdminReturnTo(rawReturnTo);
+
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -55,6 +63,9 @@ function AdminImagesContent() {
         missingOnly: String(opts.missingOnly ?? missingOnly),
       });
       const qVal = (opts.q ?? q).trim();
+      if (destinationIdParam && /^\d+$/.test(destinationIdParam)) {
+        params.set('destinationId', destinationIdParam);
+      }
       if (qVal) params.set('q', qVal);
       if ((opts.province ?? province) !== 'ALL') params.set('province', opts.province ?? province);
       if ((opts.category ?? category) !== 'ALL') params.set('category', opts.category ?? category);
@@ -68,7 +79,7 @@ function AdminImagesContent() {
     } finally {
       setLoading(false);
     }
-  }, [page, sort, missingOnly, q, province, category, status, source]);
+  }, [page, sort, missingOnly, q, province, category, status, source, destinationIdParam]);
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -118,6 +129,22 @@ function AdminImagesContent() {
   return (
     <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-5">
       {/* Header */}
+      {safeReturnTo && (
+        <div className="rounded-xl border border-[#087F73]/25 bg-[#DCEDE5]/50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#103D35]">
+          <span>
+            Đang lọc theo địa điểm <strong>#{destinationIdParam || '—'}</strong> từ Quản lý địa điểm.
+          </span>
+          <div className="flex items-center gap-2">
+            <Link
+              href={safeReturnTo}
+              className="inline-flex items-center gap-1 rounded-lg bg-[#103D35] px-3 py-1.5 font-semibold text-white hover:bg-[#087F73]"
+            >
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_back</span>
+              <span>Quay lại Quản lý địa điểm</span>
+            </Link>
+          </div>
+        </div>
+      )}
       <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div>
           <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#087F73]">
@@ -435,7 +462,9 @@ export default function AdminImagesPage() {
   return (
     <ProtectedRoute requiredRole="ADMIN">
       <AdminLayout title="Quản lý hình ảnh">
-        <AdminImagesContent />
+        <Suspense fallback={<div className="p-6 text-xs text-[#64748B]">Đang tải kho hình ảnh...</div>}>
+          <AdminImagesContent />
+        </Suspense>
       </AdminLayout>
     </ProtectedRoute>
   );

@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import AdminLayout from '@/components/layouts/AdminLayout';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import { api, errorText } from '@/lib/api';
@@ -53,37 +53,49 @@ function AdminAnalyticsContent() {
   const [funnel, setFunnel] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const requestSeqRef = useRef(0);
+
+  const gaConfigured = Boolean(
+    process.env.NEXT_PUBLIC_GA_ENABLED === 'true' && process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID
+  );
+
+  const loadAnalytics = useCallback(async (targetDays = days) => {
+    const seq = ++requestSeqRef.current;
+    setLoading(true);
+    setError('');
+    const [ov, act, ser, fun] = await Promise.allSettled([
+      api(`/admin/analytics/overview?days=${targetDays}`),
+      api('/admin/analytics/active-users'),
+      api(`/admin/analytics/user-growth?days=${targetDays}`),
+      api(`/admin/analytics/conversion-funnel?days=${targetDays}`),
+    ]);
+    if (seq !== requestSeqRef.current) return;
+
+    const errs = [];
+    if (ov.status === 'fulfilled') setOverview(ov.value?.data || null);
+    else errs.push(`Tổng quan (${errorText(ov.reason)})`);
+
+    if (act.status === 'fulfilled') setActiveUsers(act.value?.data || null);
+    else errs.push(`Hoạt động (${errorText(act.reason)})`);
+
+    if (ser.status === 'fulfilled') setSeries(Array.isArray(ser.value?.data) ? ser.value.data : []);
+    else errs.push(`Biểu đồ ngày (${errorText(ser.reason)})`);
+
+    if (fun.status === 'fulfilled') setFunnel(fun.value?.data || null);
+    else errs.push(`Phễu (${errorText(fun.reason)})`);
+
+    if (errs.length > 0) {
+      setError(errs.join(' · '));
+    }
+    setLoading(false);
+  }, [days]);
 
   useEffect(() => {
-    let active = true;
     const t = setTimeout(() => {
-      setLoading(true);
-      setError('');
-      Promise.all([
-        api(`/admin/analytics/overview?days=${days}`),
-        api('/admin/analytics/active-users'),
-        api(`/admin/analytics/user-growth?days=${days}`),
-        api(`/admin/analytics/conversion-funnel?days=${days}`),
-      ])
-        .then(([ov, act, ser, fun]) => {
-          if (!active) return;
-          setOverview(ov?.data || null);
-          setActiveUsers(act?.data || null);
-          setSeries(Array.isArray(ser?.data) ? ser.data : []);
-          setFunnel(fun?.data || null);
-        })
-        .catch(e => {
-          if (active) setError(errorText(e));
-        })
-        .finally(() => {
-          if (active) setLoading(false);
-        });
+      loadAnalytics(days);
     }, 0);
-    return () => {
-      active = false;
-      clearTimeout(t);
-    };
-  }, [days]);
+    return () => clearTimeout(t);
+  }, [days, loadAnalytics]);
 
   return (
     <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6 tm-tab-panel">
@@ -114,32 +126,32 @@ function AdminAnalyticsContent() {
       </section>
 
       {error && (
-        <div role="alert" className="rounded-2xl border border-error bg-error-container p-5 text-xs text-on-error-container flex items-center justify-between gap-3">
-          <span>Không thể tải dữ liệu Analytics: {error}. Hệ thống không hiển thị số 0 giả khi API gặp lỗi.</span>
+        <div role="alert" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 flex items-center justify-between gap-3">
+          <span>Một số chỉ số Analytics chưa tải được: {error}. Các phần đã tải vẫn giữ nguyên dữ liệu thật.</span>
           <button
             type="button"
-            onClick={() => setDays(d => d)}
+            onClick={() => loadAnalytics(days)}
             className="px-3.5 py-1.5 rounded-full bg-[#103D35] text-white font-label font-semibold shrink-0"
           >
-            Tải lại
+            Thử lại
           </button>
         </div>
       )}
 
-      {loading ? (
+      {loading && !overview && !activeUsers ? (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4, 5, 6, 7, 8].map(i => (
             <div key={i} className="h-24 rounded-2xl border border-[#E2E8F0] bg-white animate-pulse" />
           ))}
         </div>
-      ) : error ? null : (
+      ) : (
         <>
           {/* Real-Time Active Users & Core KPIs (UI-904 Tabular Numerals) */}
           <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="rounded-[20px] border border-[#087F73]/30 bg-[#DCEDE5]/35 p-4 shadow-xs">
               <span className="text-xs text-[#103D35] font-medium">Hoạt động (5 phút gần nhất)</span>
               <p className="font-headline text-2xl font-extrabold text-[#087F73] tm-num mt-1">{activeUsers?.onlineLast5Minutes ?? 0}</p>
-              <span className="text-[11px] text-[#64748B]">Tài khoản đăng nhập có heartbeat</span>
+              <span className="text-[11px] text-[#64748B]">Cửa sổ heartbeat 5 phút · throttle 60s/tài khoản (không đếm trùng nhiều tab)</span>
             </div>
             <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
               <span className="text-xs text-[#64748B]">DAU / WAU / MAU</span>
@@ -196,26 +208,34 @@ function AdminAnalyticsContent() {
             <MiniBarChart title="Chuyến đi mới & Credits tiêu hao" subtitle="Số chuyến đi mới tạo theo ngày" data={series} valueKey="tripsCreated" colorClass="bg-amber-600" />
           </section>
 
-          {/* Conversion Funnel */}
+          {/* Independent Step Funnel */}
           {funnel && (
             <section className="rounded-xl border border-border bg-surface p-6 shadow-sm flex flex-col gap-4">
               <div>
-                <h2 className="font-headline text-base font-bold text-on-surface">Phễu chuyển đổi (Conversion Funnel — {days} ngày)</h2>
-                <p className="text-xs text-on-surface-muted">{funnel.definition}</p>
+                <h2 className="font-headline text-base font-bold text-on-surface">
+                  Thống kê người dùng duy nhất theo bước độc lập ({days} ngày)
+                </h2>
+                <p className="text-xs text-on-surface-muted mt-0.5">{funnel.definition}</p>
               </div>
               <div className="flex flex-col gap-2.5">
-                {funnel.steps.map(step => (
-                  <div key={step.stepKey} className="rounded-lg border border-border bg-background p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <strong className="text-on-surface">{step.label}</strong>
-                      <span className="font-mono font-bold text-primary">{step.uniqueCount} người dùng</span>
+                {funnel.steps.map((step, idx) => {
+                  const prevStep = idx > 0 ? funnel.steps[idx - 1] : null;
+                  return (
+                    <div key={step.stepKey} className="rounded-lg border border-border bg-background p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 min-w-0">
+                        <strong className="text-on-surface">{step.label}</strong>
+                        <span className="font-mono font-bold text-primary">{step.uniqueCount} tài khoản duy nhất</span>
+                      </div>
+                      <div className="flex items-center gap-3 text-[11px] font-mono shrink-0">
+                        <span className="text-success">
+                          {prevStep
+                            ? `Tỷ lệ so với bước trước (${step.uniqueCount}/${prevStep.uniqueCount}): ${prevStep.uniqueCount === 0 ? 'Chưa có mẫu số' : `${step.conversionFromPrevPct}%`}`
+                            : 'Bước gốc (mẫu số khởi đầu)'}
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-3 text-[11px] font-mono shrink-0">
-                      <span className="text-success">Chuyển đổi: {step.conversionFromPrevPct}%</span>
-                      <span className="text-on-surface-muted">Bỏ dở: {step.dropOffPct}%</span>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </section>
           )}
@@ -255,9 +275,10 @@ function AdminAnalyticsContent() {
             </div>
 
             <div className="rounded-xl border border-border bg-surface p-5 shadow-sm flex flex-col gap-3 text-xs">
-              <h3 className="font-headline text-sm font-bold text-on-surface">Nguồn truy cập, Thiết bị &amp; Quốc gia</h3>
+              <h3 className="font-headline text-sm font-bold text-on-surface">Nguồn truy cập, Thiết bị &amp; GA4</h3>
               <p className="text-on-surface-muted leading-relaxed">
-                Dữ liệu thiết bị, trình duyệt, nguồn giới thiệu (referrer) và vị trí địa lý khách truy cập được thu thập trực tiếp bởi <strong>Vercel Web Analytics</strong> và <strong>Google Analytics 4</strong> (khi cấu hình `NEXT_PUBLIC_GA_MEASUREMENT_ID`). Hệ thống không giả lập số liệu này.
+                Số liệu trên trang này lấy trực tiếp từ <strong>PostgreSQL nội bộ</strong>, độc lập hoàn toàn với GA4. Trạng thái Google Analytics 4 hiện tại:{' '}
+                <strong>{gaConfigured ? 'Đã cấu hình Measurement ID' : 'Chưa cấu hình (NEXT_PUBLIC_GA_ENABLED=false)'}</strong>.
               </p>
               <div className="flex flex-col gap-2 mt-auto pt-2">
                 <a

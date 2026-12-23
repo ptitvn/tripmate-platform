@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { apiClient } from '@/lib/api-client';
 import { utilitiesService } from '@/services/utilities.service';
 import { formatVnd } from '@/services/finance.service';
+import { VIOLATION_CATEGORIES } from '@/lib/admin-navigation';
 
 export default function CommunityContent({ inWorkspace = false } = {}) {
   const { user } = useAuth();
@@ -19,6 +20,7 @@ export default function CommunityContent({ inWorkspace = false } = {}) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [showReportForm, setShowReportForm] = useState(false);
+  const [reportCategory, setReportCategory] = useState('MISLEADING_INFO');
   const [reportReason, setReportReason] = useState('');
 
   // Publish form
@@ -136,7 +138,7 @@ export default function CommunityContent({ inWorkspace = false } = {}) {
     if (!selectedPost || !reportReason.trim()) return;
     setError('');
     try {
-      await utilitiesService.reportCommunityPost(selectedPost.id, reportReason.trim());
+      await utilitiesService.reportCommunityPost(selectedPost.id, reportReason.trim(), reportCategory);
       setShowReportForm(false);
       setReportReason('');
       setNotice('Đã gửi báo cáo bài viết tới hàng đợi kiểm duyệt.');
@@ -394,12 +396,23 @@ export default function CommunityContent({ inWorkspace = false } = {}) {
                 </div>
                 {showReportForm && (
                   <form onSubmit={handleReportSubmit} className="rounded-xl border border-red-200 bg-red-50/70 p-3 space-y-2 text-xs">
-                    <label className="block font-semibold text-red-900">Lý do báo cáo bài viết</label>
+                    <label className="block font-semibold text-red-900">Phân loại &amp; lý do báo cáo bài viết</label>
+                    <select
+                      value={reportCategory}
+                      onChange={(e) => setReportCategory(e.target.value)}
+                      className="w-full rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs text-on-surface"
+                    >
+                      {VIOLATION_CATEGORIES.map((vc) => (
+                        <option key={vc.code} value={vc.code}>
+                          {vc.label}
+                        </option>
+                      ))}
+                    </select>
                     <input
                       required
                       type="text"
                       maxLength={300}
-                      placeholder="VD: Chứa thông tin sai lệch hoặc spam..."
+                      placeholder="Mô tả cụ thể dấu hiệu vi phạm..."
                       value={reportReason}
                       onChange={(e) => setReportReason(e.target.value)}
                       className="w-full rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs"

@@ -26,6 +26,7 @@ public class MailDeliveryService {
     private final ObjectProvider<JavaMailSender> mailSenderProvider;
     private final Environment environment;
     private final boolean mailEnabled;
+    private final boolean debugTokenLogEnabled;
     private final String mailFrom;
     private final String frontendUrl;
 
@@ -33,12 +34,14 @@ public class MailDeliveryService {
         ObjectProvider<JavaMailSender> mailSenderProvider,
         Environment environment,
         @Value("${tripmate.mail.enabled:false}") boolean mailEnabled,
+        @Value("${AUTH_DEBUG_TOKEN_LOG_ENABLED:false}") boolean debugTokenLogEnabled,
         @Value("${tripmate.mail.from:no-reply@tripmate.vn}") String mailFrom,
         @Value("${tripmate.frontend.url:http://localhost:3000}") String frontendUrl
     ) {
         this.mailSenderProvider = mailSenderProvider;
         this.environment = environment;
         this.mailEnabled = mailEnabled;
+        this.debugTokenLogEnabled = debugTokenLogEnabled;
         this.mailFrom = mailFrom;
         this.frontendUrl = frontendUrl;
     }
@@ -71,7 +74,7 @@ public class MailDeliveryService {
 
     public void sendActionEmail(String toEmail, String subject, String heading, String bodyText, String ctaLabel, String actionUrl, String footerNote) {
         if (!isConfigured()) {
-            if (isDevOrTestProfile()) {
+            if (debugTokenLogEnabled && isDevOrTestProfile() && !isProdProfile()) {
                 log.debug("[DEV/TEST MAIL FALLBACK] {} | actionUrl={}", subject, actionUrl);
             }
             return;

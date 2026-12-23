@@ -45,7 +45,7 @@ public class PasswordPolicyValidator {
     }
 
     public void validate(String rawPassword, String email, String fullName) {
-        if (rawPassword == null || rawPassword.length() < MIN_LENGTH) {
+        if (rawPassword == null || rawPassword.codePointCount(0, rawPassword.length()) < MIN_LENGTH) {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
                 "Mật khẩu phải có ít nhất " + MIN_LENGTH + " ký tự."

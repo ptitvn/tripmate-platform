@@ -2,62 +2,13 @@
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-
-const ADMIN_GROUPS = [
-  {
-    heading: 'TỔNG QUAN',
-    items: [
-      { href: '/admin', tab: 'dashboard', label: 'Dashboard', icon: 'space_dashboard' },
-      { href: '/admin/analytics', label: 'Analytics', icon: 'monitoring' },
-    ],
-  },
-  {
-    heading: 'QUẢN LÝ NGƯỜI DÙNG',
-    items: [
-      { href: '/admin?tab=users', tab: 'users', label: 'Danh sách người dùng', icon: 'group' },
-    ],
-  },
-  {
-    heading: 'DỮ LIỆU DU LỊCH',
-    items: [
-      { href: '/admin?tab=destinations', tab: 'destinations', label: 'Địa điểm & Danh mục', icon: 'travel_explore' },
-      { href: '/admin/images', label: 'Quản lý hình ảnh', icon: 'photo_library' },
-    ],
-  },
-  {
-    heading: 'CỘNG ĐỒNG',
-    items: [
-      { href: '/admin?tab=moderation', tab: 'moderation', label: 'Kiểm duyệt & Báo cáo', icon: 'gavel' },
-    ],
-  },
-  {
-    heading: 'QUẢN LÝ AI',
-    items: [
-      { href: '/admin?tab=ai', tab: 'ai', label: 'AI Monitoring & Usage', icon: 'psychology' },
-      { href: '/admin?tab=credits', tab: 'credits', label: 'Credit Management', icon: 'toll' },
-    ],
-  },
-  {
-    heading: 'HỆ THỐNG',
-    items: [
-      { href: '/admin?tab=system', tab: 'system', label: 'System Health', icon: 'health_and_safety' },
-      { href: '/admin?tab=audit', tab: 'audit', label: 'Audit Log', icon: 'fact_check' },
-    ],
-  },
-];
+import { ADMIN_GROUPS, isAdminNavItemActive } from '@/lib/admin-navigation';
 
 function AdminSidebarInner() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const currentTab = searchParams.get('tab') || 'dashboard';
   const [collapsed, setCollapsed] = useState(false);
-
-  function isItemActive(item) {
-    if (item.href === '/admin/analytics') return pathname === '/admin/analytics';
-    if (item.href === '/admin/images') return pathname === '/admin/images';
-    if (pathname === '/admin' && item.tab) return currentTab === item.tab;
-    return false;
-  }
 
   return (
     <aside
@@ -114,15 +65,15 @@ function AdminSidebarInner() {
       )}
 
       <nav aria-label="Menu quản trị" className="flex-1 overflow-y-auto p-3 flex flex-col gap-4 tm-scroll-thin">
-        {ADMIN_GROUPS.map(group => (
+        {ADMIN_GROUPS.map((group) => (
           <div key={group.heading} className="flex flex-col gap-1">
             {!collapsed && (
               <span className="px-3 text-[10px] font-label font-semibold uppercase tracking-[0.14em] text-[#E5C992]/80 mb-0.5">
                 {group.heading}
               </span>
             )}
-            {group.items.map(item => {
-              const active = isItemActive(item);
+            {group.items.map((item) => {
+              const active = isAdminNavItemActive(pathname, currentTab, item);
               return (
                 <Link
                   key={item.href}

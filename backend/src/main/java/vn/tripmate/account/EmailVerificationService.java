@@ -48,6 +48,11 @@ public class EmailVerificationService {
 
     @Transactional
     public String issueAndSendVerificationEmail(UserAccount user) {
+        // Invalidate previous unused verification tokens for this user before issuing a new one
+        tokens.findByUserIdAndUsedAtIsNull(user.getId()).forEach(prev -> {
+            prev.markUsed();
+            tokens.save(prev);
+        });
         String rawToken = GoogleOAuthAccountService.generateSecureToken();
         EmailVerificationToken entity = new EmailVerificationToken(
             user.getId(),

@@ -39,4 +39,6 @@ public interface AiItineraryRepository extends JpaRepository<AiItinerary, String
     long countByUserIdAndCreatedAtAfterAndStatusIn(Long userId, Instant since, Collection<String> statuses);
 
     long countByCreatedAtAfterAndStatusIn(Instant since, Collection<String> statuses);
+
+    boolean existsByDestinationIgnoreCase(String destination);
 }

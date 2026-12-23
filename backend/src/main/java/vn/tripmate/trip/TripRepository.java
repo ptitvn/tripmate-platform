@@ -13,4 +13,6 @@ public interface TripRepository extends JpaRepository<Trip, Long> {
     Optional<Trip> findByOwnerIdAndApplyIdempotencyKey(Long ownerId, String applyIdempotencyKey);
 
     List<Trip> findAllByIdInOrderByIdDesc(Collection<Long> ids);
+
+    boolean existsByDestinationIgnoreCase(String destination);
 }

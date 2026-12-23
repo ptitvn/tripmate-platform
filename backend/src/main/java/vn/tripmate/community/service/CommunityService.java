@@ -1,6 +1,8 @@
 package vn.tripmate.community.service;
 
 import tools.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,6 +11,7 @@ import vn.tripmate.account.UserRepository;
 import vn.tripmate.community.entity.CommunityPost;
 import vn.tripmate.community.entity.CommunityPostReport;
 import vn.tripmate.community.entity.CommunityPostSave;
+import vn.tripmate.community.entity.ViolationCategory;
 import vn.tripmate.community.repository.CommunityPostReportRepository;
 import vn.tripmate.community.repository.CommunityPostRepository;
 import vn.tripmate.community.repository.CommunityPostSaveRepository;
@@ -20,7 +23,9 @@ import vn.tripmate.trip.TripRepository;
 import vn.tripmate.trip.TripRequest;
 import vn.tripmate.trip.service.TripAuthorizationService;
 import vn.tripmate.utilities.dto.Phase06cDtos.*;
+import vn.tripmate.utilities.service.NotificationService;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -30,6 +35,7 @@ import java.util.stream.Collectors;
 public class CommunityService {
     private static final String AI_DISCLAIMER =
         "Lịch trình công khai chỉ chứa bản chụp (snapshot) đã lọc dữ liệu riêng tư; chi phí chỉ mang tính tham khảo.";
+    private static final List<String> ACTIVE_REPORT_STATUSES = List.of("PENDING", "REVIEWING");
 
     private final CommunityPostRepository postRepo;
     private final CommunityPostSaveRepository saveRepo;
@@ -38,7 +44,10 @@ public class CommunityService {
     private final TripRepository tripRepo;
     private final ActivityRepository activityRepo;
     private final UserRepository userRepo;
+    private final NotificationService notificationService;
     private final ObjectMapper objectMapper;
+    private final int autoHideThreshold;
+    private final int maxReportsPerUserHour;
 
     public CommunityService(
         CommunityPostRepository postRepo,
@@ -48,7 +57,10 @@ public class CommunityService {
         TripRepository tripRepo,
         ActivityRepository activityRepo,
         UserRepository userRepo,
-        ObjectMapper objectMapper
+        NotificationService notificationService,
+        ObjectMapper objectMapper,
+        @Value("${COMMUNITY_AUTO_HIDE_REPORT_THRESHOLD:3}") int autoHideThreshold,
+        @Value("${COMMUNITY_MAX_REPORTS_PER_USER_HOUR:10}") int maxReportsPerUserHour
     ) {
         this.postRepo = postRepo;
         this.saveRepo = saveRepo;
@@ -57,7 +69,14 @@ public class CommunityService {
         this.tripRepo = tripRepo;
         this.activityRepo = activityRepo;
         this.userRepo = userRepo;
+        this.notificationService = notificationService;
         this.objectMapper = objectMapper;
+        this.autoHideThreshold = Math.max(1, autoHideThreshold);
+        this.maxReportsPerUserHour = Math.max(1, maxReportsPerUserHour);
+    }
+
+    public int getAutoHideThreshold() {
+        return autoHideThreshold;
     }
 
     @Transactional(readOnly = true)
@@ -94,6 +113,9 @@ public class CommunityService {
     public CommunityPostDetailDto getPostDetail(Long viewerUserId, Long postId) {
         CommunityPost post = postRepo.findById(postId)
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "POST_NOT_FOUND", "Không tìm thấy bài viết cộng đồng."));
+        if ("REMOVED".equals(post.getStatus())) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "POST_NOT_FOUND", "Bài viết không tồn tại hoặc đã bị gỡ.");
+        }
         if (!"PUBLISHED".equals(post.getStatus()) && !post.getAuthorId().equals(viewerUserId)) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "POST_NOT_FOUND", "Bài viết không tồn tại hoặc đã bị ẩn.");
         }
@@ -109,7 +131,6 @@ public class CommunityService {
 
     @Transactional
     public CommunityPostDetailDto createPost(Long userId, CommunityPostCreateRequest req) {
-        // Only trip OWNER can publish a public snapshot of their trip
         Trip trip = tripAuth.requireOwner(userId, req.sourceTripId()).trip();
         validateUrl(req.coverImageUrl());
 
@@ -135,33 +156,57 @@ public class CommunityService {
 
     @Transactional
     public CommunityPostDetailDto updatePost(Long userId, Long postId, CommunityPostPatchRequest req) {
-        CommunityPost post = postRepo.findById(postId)
+        CommunityPost post = postRepo.findByIdForUpdate(postId)
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "POST_NOT_FOUND", "Không tìm thấy bài viết."));
         if (!post.getAuthorId().equals(userId)) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "POST_FORBIDDEN", "Bạn chỉ có thể chỉnh sửa bài viết của chính mình.");
         }
-        String newStatus = null;
+        // Guard TEST 11: Author CANNOT bypass Admin moderation decision or republish an auto-hidden/removed/reviewing post
+        if ("REMOVED".equals(post.getStatus())) {
+            throw new BusinessException(
+                HttpStatus.FORBIDDEN,
+                "POST_MODERATION_LOCKED",
+                "Bài viết đã bị gỡ và không thể chỉnh sửa hoặc công khai lại."
+            );
+        }
+        if (post.isLockedByModeration()) {
+            throw new BusinessException(
+                HttpStatus.FORBIDDEN,
+                "POST_MODERATION_LOCKED",
+                "Bài viết đang trong quá trình kiểm duyệt hoặc bị tạm ẩn bởi hệ thống/Quản trị viên. Bạn không thể tự công khai lại."
+            );
+        }
+
+        String requestedStatus = null;
         if (req.status() != null && !req.status().isBlank()) {
             String s = req.status().trim().toUpperCase(Locale.ROOT);
             if (!"DRAFT".equals(s) && !"PUBLISHED".equals(s) && !"HIDDEN".equals(s)) {
                 throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_POST_STATUS", "Trạng thái bài viết không hợp lệ.");
             }
-            newStatus = s;
+            requestedStatus = s;
         }
-        post.update(req.title(), req.description(), req.allowCopy(), newStatus, null);
-        postRepo.save(post);
+
+        post.update(req.title(), req.description(), req.allowCopy(), null, null);
+        if ("HIDDEN".equals(requestedStatus)) {
+            post.markAuthorHidden();
+        } else if ("PUBLISHED".equals(requestedStatus)) {
+            post.markAuthorPublished();
+        } else if ("DRAFT".equals(requestedStatus)) {
+            post.update(null, null, null, "DRAFT", null);
+        }
+        postRepo.saveAndFlush(post);
         return getPostDetail(userId, post.getId());
     }
 
     @Transactional
     public void deletePost(Long userId, Long postId) {
-        CommunityPost post = postRepo.findById(postId)
+        CommunityPost post = postRepo.findByIdForUpdate(postId)
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "POST_NOT_FOUND", "Không tìm thấy bài viết."));
         if (!post.getAuthorId().equals(userId)) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "POST_FORBIDDEN", "Bạn chỉ có thể xóa bài viết của chính mình.");
         }
-        post.markRemoved();
-        postRepo.save(post);
+        post.markAuthorRemoved();
+        postRepo.saveAndFlush(post);
     }
 
     @Transactional
@@ -181,22 +226,76 @@ public class CommunityService {
         saveRepo.findByPostIdAndUserId(postId, userId).ifPresent(saveRepo::delete);
     }
 
+    /**
+     * Thread-safe community reporting with pessimistic lock on the target post:
+     * - Blocks self-reports and reports against removed/draft posts.
+     * - Enforces per-user hourly report flood limit.
+     * - Counts at most ONE valid report per user in the current moderation cycle.
+     * - Does NOT count DISMISSED reports from earlier cycles toward auto-hide threshold.
+     * - Auto-hides (NEVER permanently removes) when active reports reach COMMUNITY_AUTO_HIDE_REPORT_THRESHOLD.
+     */
     @Transactional
     public void reportPost(Long userId, Long postId, CommunityPostReportRequest req) {
-        CommunityPost post = postRepo.findById(postId)
+        CommunityPost post = postRepo.findByIdForUpdate(postId)
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "POST_NOT_FOUND", "Không tìm thấy bài viết."));
-        if (reportRepo.existsByPostIdAndReporterUserId(postId, userId)) {
-            return; // Idempotent per reporter
+        if ("REMOVED".equals(post.getStatus()) || "DRAFT".equals(post.getStatus())) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "POST_NOT_FOUND", "Bài viết không khả dụng để báo cáo.");
         }
-        reportRepo.save(new CommunityPostReport(postId, userId, req.reason().trim()));
-        post.incrementReportCount();
-        postRepo.save(post);
+        if (post.getAuthorId().equals(userId)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "SELF_REPORT_FORBIDDEN", "Bạn không thể tự báo cáo bài viết của chính mình.");
+        }
+
+        int currentCycle = Math.max(1, post.getModerationCycle());
+        if (reportRepo.existsByPostIdAndReporterUserIdAndModerationCycle(postId, userId, currentCycle)) {
+            return; // Idempotent within the current moderation round (TEST 12)
+        }
+
+        long recentByUser = reportRepo.countByReporterUserIdAndCreatedAtAfter(
+            userId, Instant.now().minus(1, ChronoUnit.HOURS)
+        );
+        if (recentByUser >= maxReportsPerUserHour) {
+            throw new BusinessException(
+                HttpStatus.TOO_MANY_REQUESTS,
+                "REPORT_FLOOD_LIMITED",
+                "Bạn đã gửi quá nhiều báo cáo trong giờ qua. Vui lòng thử lại sau."
+            );
+        }
+
+        ViolationCategory category = ViolationCategory.resolve(req.category(), req.reason());
+        try {
+            reportRepo.saveAndFlush(new CommunityPostReport(
+                postId, userId, category.name(), req.reason().trim(), currentCycle
+            ));
+        } catch (DataIntegrityViolationException ex) {
+            return; // Concurrent duplicate by same reporter in same cycle -> safe no-op
+        }
+
+        long activeInCycle = reportRepo.countByPostIdAndModerationCycleAndStatusIn(
+            postId, currentCycle, ACTIVE_REPORT_STATUSES
+        );
+        long totalValidNonDismissed = reportRepo.countByPostIdAndStatusNot(postId, "DISMISSED");
+
+        boolean autoHiddenNow = post.applyValidReportCounts(
+            (int) totalValidNonDismissed,
+            (int) activeInCycle,
+            category.name(),
+            autoHideThreshold
+        );
+        postRepo.saveAndFlush(post);
+
+        if (autoHiddenNow) {
+            notificationService.createIfNotDuplicate(
+                post.getAuthorId(),
+                "COMMUNITY_POST_AUTO_HIDDEN",
+                "Bài viết tạm ẩn để chờ kiểm duyệt",
+                "Bài viết \"" + post.getTitle() + "\" đang tạm ẩn tự động do nhận nhiều báo cáo từ cộng đồng. Quản trị viên sẽ xem xét và khôi phục nếu nội dung hợp lệ.",
+                "COMMUNITY_POST",
+                String.valueOf(post.getId()),
+                "COMM_AUTO_HIDE:" + post.getId() + ":C" + currentCycle
+            );
+        }
     }
 
-    /**
-     * Copies ONLY the public itinerary snapshot into a brand-new PRIVATE trip owned by userId.
-     * 0 AI Credit; never copies members, expenses, debts, booking codes, personal notes, or personal checklists.
-     */
     @Transactional
     public CopyCommunityTripResponse copyToNewTrip(Long userId, Long postId) {
         CommunityPost post = postRepo.findById(postId)
@@ -253,7 +352,9 @@ public class CommunityService {
         );
     }
 
-    // ==================== SNAPSHOT HELPERS ====================
+    public CommunityItinerarySnapshot parsePublicSnapshot(String json) {
+        return parseSnapshot(json);
+    }
 
     private CommunityItinerarySnapshot buildSanitizedSnapshot(Trip trip) {
         int durationDays = (int) Math.max(1L, ChronoUnit.DAYS.between(trip.getStartDate(), trip.getEndDate()) + 1);

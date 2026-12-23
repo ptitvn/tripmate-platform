@@ -70,7 +70,11 @@ function LoginFormContent() {
       const loggedIn = await loginUser(email, password, rememberMe);
       trackEvent('login', { method: 'password' });
       const target = resolveSafeNext(nextParam, loggedIn);
-      setSuccess(target === '/admin' ? 'Đăng nhập quản trị thành công. Đang mở Admin Dashboard…' : 'Đăng nhập thành công. Đang chuyển tới không gian làm việc…');
+      setSuccess(
+        target === '/admin'
+          ? 'Đăng nhập quản trị thành công. Đang mở Admin Dashboard…'
+          : 'Đăng nhập thành công. Đang chuyển tới không gian làm việc…'
+      );
       router.push(target);
     } catch (err) {
       setError(errorText(err));
@@ -113,31 +117,29 @@ function LoginFormContent() {
       subheadline="Lưu lịch trình cá nhân hóa bằng AI, cộng tác cùng bạn bè và kiểm soát ngân sách chuyến đi minh bạch trên mọi thiết bị."
     >
       {oauthLinkToken ? (
-        <div className="flex flex-col gap-5 tm-slide-up">
+        <div className="flex flex-col gap-4 tm-slide-up">
           <div className="flex flex-col gap-1.5">
             <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-label font-semibold text-primary">
-              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                link
-              </span>
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">link</span>
               Xác nhận liên kết Google an toàn
             </span>
-            <h1 className="font-headline text-headline-md text-on-surface">
-              Liên kết tài khoản TripMate hiện có
+            <h1 className="font-headline text-2xl font-extrabold tracking-tight text-on-surface">
+              Liên kết tài khoản hiện có
             </h1>
-            <p className="font-body text-body-md text-on-surface-muted leading-relaxed">
-              Email <strong className="text-on-surface">{oauthLinkEmail || 'của bạn'}</strong> đã được đăng ký tài khoản TripMate trước đó.
-              Để bảo mật dữ liệu chuyến đi và không tự động gộp tài khoản, vui lòng nhập mật khẩu TripMate hiện tại để hoàn tất liên kết Google.
+            <p className="text-sm text-on-surface-muted leading-relaxed">
+              Email <strong className="text-on-surface">{oauthLinkEmail || 'của bạn'}</strong> đã đăng ký TripMate trước đó.
+              Nhập mật khẩu hiện tại để hoàn tất liên kết Google.
             </p>
           </div>
 
           {error && (
-            <div role="alert" className="p-3.5 rounded-lg bg-error-container border border-error text-on-error-container flex items-start gap-2.5 text-sm">
+            <div role="alert" className="p-3 rounded-md bg-error-container border border-error text-on-error-container flex items-start gap-2.5 text-sm">
               <span className="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">error</span>
               <span>{error}</span>
             </div>
           )}
           {success && (
-            <div role="status" className="p-3.5 rounded-lg bg-secondary border border-primary/40 text-on-surface flex items-start gap-2.5 text-sm">
+            <div role="status" className="p-3 rounded-md bg-secondary border border-primary/40 text-on-surface flex items-start gap-2.5 text-sm">
               <span className="material-symbols-outlined text-[18px] text-primary shrink-0 mt-0.5" aria-hidden="true">check_circle</span>
               <span>{success}</span>
             </div>
@@ -145,10 +147,13 @@ function LoginFormContent() {
 
           <form onSubmit={handleLinkSubmit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="link-password" className="font-label text-label-md text-on-surface">
+              <label htmlFor="link-password" className="font-label text-xs font-semibold text-on-surface">
                 Mật khẩu TripMate hiện tại
               </label>
-              <div className="relative flex items-center">
+              <div className="group relative flex items-center">
+                <span className="material-symbols-outlined text-[18px] text-on-surface-muted group-focus-within:text-primary absolute left-3.5 pointer-events-none transition-colors" aria-hidden="true">
+                  lock
+                </span>
                 <input
                   id="link-password"
                   type={showPassword ? 'text' : 'password'}
@@ -157,13 +162,13 @@ function LoginFormContent() {
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   placeholder="Nhập mật khẩu tài khoản hiện tại"
-                  className="w-full pl-3.5 pr-11 py-2.5 rounded-lg bg-background border border-border text-on-surface placeholder:text-on-surface-muted font-body text-body-md transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                  className="tm-auth-input h-11 pl-10 pr-11"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(v => !v)}
                   aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                  className="absolute right-2.5 w-8 h-8 rounded-md flex items-center justify-center text-on-surface-muted hover:text-on-surface"
+                  className="absolute right-2 w-8 h-8 rounded-sm flex items-center justify-center text-on-surface-muted hover:text-on-surface transition-colors"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     {showPassword ? 'visibility_off' : 'visibility'}
@@ -172,75 +177,90 @@ function LoginFormContent() {
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={busy}
-              className="w-full py-3 rounded-lg bg-primary text-on-primary hover:bg-primary-hover disabled:opacity-60 font-label text-label-lg transition-all duration-150 flex items-center justify-center gap-2"
-            >
+            <button type="submit" disabled={busy} className="tm-auth-submit-btn font-label">
               {busy && <span className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" aria-hidden="true" />}
               <span>{busy ? 'Đang xác minh và liên kết…' : 'Xác nhận liên kết & Đăng nhập'}</span>
             </button>
 
-            <Link
-              href="/login"
-              className="text-center font-label text-label-md text-on-surface-muted hover:text-on-surface"
-            >
+            <Link href="/login" className="text-center font-label text-xs font-semibold text-on-surface-muted hover:text-on-surface">
               Hủy liên kết, quay lại đăng nhập thường
             </Link>
           </form>
         </div>
       ) : (
-        <div className="flex flex-col gap-6 tm-slide-up">
-          <div className="flex flex-col gap-1.5">
-            <h1 className="font-headline text-headline-lg-mobile lg:text-headline-md text-on-surface">
-              Chào mừng bạn quay lại
+        <div className="flex flex-col gap-4 tm-slide-up">
+          <div className="flex flex-col gap-1">
+            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-label font-semibold text-primary">
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">waving_hand</span>
+              Chào mừng trở lại
+            </span>
+            <h1 className="font-headline text-2xl font-extrabold tracking-tight text-on-surface">
+              Đăng nhập TripMate AI
             </h1>
-            <p className="font-body text-body-md text-on-surface-muted">
-              Đăng nhập để tiếp tục lên kế hoạch và quản lý các chuyến đi của bạn.
+            <p className="text-sm text-on-surface-muted">
+              Tiếp tục lịch trình, bản đồ điểm đến và ngân sách chuyến đi của bạn.
             </p>
           </div>
 
+          <GoogleSignInButton mode="login" />
+
+          <div className="relative flex items-center justify-center my-0.5">
+            <span className="border-t border-border w-full" />
+            <span className="bg-surface px-3 font-label text-[11px] font-semibold uppercase tracking-wider text-on-surface-muted shrink-0">
+              hoặc dùng email
+            </span>
+            <span className="border-t border-border w-full" />
+          </div>
+
           {error && (
-            <div role="alert" className="p-3.5 rounded-lg bg-error-container border border-error text-on-error-container flex items-start gap-2.5 text-sm">
+            <div role="alert" className="p-3 rounded-md bg-error-container border border-error text-on-error-container flex items-start gap-2.5 text-sm">
               <span className="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">error</span>
               <span>{error}</span>
             </div>
           )}
 
           {success && (
-            <div role="status" className="p-3.5 rounded-lg bg-secondary border border-primary/40 text-on-surface flex items-start gap-2.5 text-sm">
+            <div role="status" className="p-3 rounded-md bg-secondary border border-primary/40 text-on-surface flex items-start gap-2.5 text-sm">
               <span className="material-symbols-outlined text-[18px] text-primary shrink-0 mt-0.5" aria-hidden="true">check_circle</span>
               <span>{success}</span>
             </div>
           )}
 
-          <form onSubmit={handleLoginSubmit} className="flex flex-col gap-4" noValidate>
+          <form onSubmit={handleLoginSubmit} className="flex flex-col gap-3.5" noValidate>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="login-email" className="font-label text-label-md text-on-surface">
+              <label htmlFor="login-email" className="font-label text-xs font-semibold text-on-surface">
                 Địa chỉ email
               </label>
-              <input
-                id="login-email"
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder="ban@domain.com"
-                className="w-full px-3.5 py-2.5 rounded-lg bg-background border border-border text-on-surface placeholder:text-on-surface-muted font-body text-body-md transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-              />
+              <div className="group relative flex items-center">
+                <span className="material-symbols-outlined text-[18px] text-on-surface-muted group-focus-within:text-primary absolute left-3.5 pointer-events-none transition-colors" aria-hidden="true">
+                  mail
+                </span>
+                <input
+                  id="login-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  placeholder="ban@domain.com"
+                  className="tm-auth-input h-11 pl-10 pr-4"
+                />
+              </div>
             </div>
 
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
-                <label htmlFor="login-password" className="font-label text-label-md text-on-surface">
+                <label htmlFor="login-password" className="font-label text-xs font-semibold text-on-surface">
                   Mật khẩu
                 </label>
-                <Link href="/forgot-password" className="font-label text-label-md text-primary hover:underline">
+                <Link href="/forgot-password" className="font-label text-xs font-semibold text-primary hover:underline">
                   Quên mật khẩu?
                 </Link>
               </div>
-              <div className="relative flex items-center">
+              <div className="group relative flex items-center">
+                <span className="material-symbols-outlined text-[18px] text-on-surface-muted group-focus-within:text-primary absolute left-3.5 pointer-events-none transition-colors" aria-hidden="true">
+                  lock
+                </span>
                 <input
                   id="login-password"
                   type={showPassword ? 'text' : 'password'}
@@ -249,13 +269,13 @@ function LoginFormContent() {
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   placeholder="Nhập mật khẩu của bạn"
-                  className="w-full pl-3.5 pr-11 py-2.5 rounded-lg bg-background border border-border text-on-surface placeholder:text-on-surface-muted font-body text-body-md transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                  className="tm-auth-input h-11 pl-10 pr-11"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(v => !v)}
                   aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                  className="absolute right-2.5 w-8 h-8 rounded-md flex items-center justify-center text-on-surface-muted hover:text-on-surface transition-colors"
+                  className="absolute right-2 w-8 h-8 rounded-sm flex items-center justify-center text-on-surface-muted hover:text-on-surface transition-colors"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     {showPassword ? 'visibility_off' : 'visibility'}
@@ -264,40 +284,33 @@ function LoginFormContent() {
               </div>
             </div>
 
-            <label className="flex items-center gap-2 cursor-pointer select-none">
+            <label className="flex items-center gap-2.5 cursor-pointer select-none pt-0.5">
               <input
                 type="checkbox"
                 checked={rememberMe}
                 onChange={e => setRememberMe(e.target.checked)}
-                className="rounded border-border text-primary focus:ring-primary"
+                className="tm-auth-checkbox"
               />
-              <span className="font-body text-body-md text-on-surface">
+              <span className="text-xs sm:text-[13px] text-on-surface-muted">
                 Ghi nhớ đăng nhập trên thiết bị này (14 ngày)
               </span>
             </label>
 
-            <button
-              type="submit"
-              disabled={busy}
-              className="w-full py-3 rounded-lg bg-primary text-on-primary hover:bg-primary-hover disabled:opacity-60 font-label text-label-lg transition-all duration-150 shadow-sm hover:shadow flex items-center justify-center gap-2"
-            >
+            <button type="submit" disabled={busy} className="group tm-auth-submit-btn font-label mt-1">
               {busy && <span className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" aria-hidden="true" />}
               <span>{busy ? 'Đang đăng nhập…' : 'Đăng nhập'}</span>
+              {!busy && (
+                <span className="material-symbols-outlined text-[17px] transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true">
+                  arrow_forward
+                </span>
+              )}
             </button>
           </form>
 
-          <div className="relative flex items-center justify-center">
-            <span className="border-t border-border w-full" />
-            <span className="bg-surface px-3 font-label text-xs text-on-surface-muted shrink-0">Hoặc</span>
-            <span className="border-t border-border w-full" />
-          </div>
-
-          <GoogleSignInButton mode="login" />
-
-          <p className="font-body text-body-md text-on-surface-muted text-center pt-1">
+          <p className="text-sm text-on-surface-muted text-center pt-1">
             Chưa có tài khoản?{' '}
-            <Link href="/register" className="font-label text-label-lg text-primary hover:underline">
-              Đăng ký ngay
+            <Link href="/register" className="font-label font-semibold text-primary hover:underline">
+              Đăng ký miễn phí
             </Link>
           </p>
         </div>

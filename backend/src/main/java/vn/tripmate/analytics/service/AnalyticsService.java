@@ -168,8 +168,9 @@ public class AnalyticsService {
     public OverviewDto getOverview(int rawDays) {
         int days = clampDays(rawDays);
         Instant now = Instant.now();
-        Instant startOfToday = LocalDate.now(VN_ZONE).atStartOfDay(VN_ZONE).toInstant();
-        Instant rangeStart = now.minus(Duration.ofDays(days));
+        LocalDate todayVn = LocalDate.now(VN_ZONE);
+        Instant startOfToday = todayVn.atStartOfDay(VN_ZONE).toInstant();
+        Instant rangeStart = todayVn.minusDays(days - 1L).atStartOfDay(VN_ZONE).toInstant();
 
         List<UserAccount> users = userRepo.findAll();
         long totalUsers = users.size();
@@ -190,8 +191,12 @@ public class AnalyticsService {
         List<AiUsageLog> logs = aiUsageRepo.findAll().stream()
             .filter(l -> l.getCreatedAt() != null && !l.getCreatedAt().isBefore(rangeStart))
             .toList();
-        long aiSuccess = logs.stream().filter(l -> "SUCCESS".equalsIgnoreCase(l.getStatus())).count();
-        long aiFailed = logs.stream().filter(l -> !"SUCCESS".equalsIgnoreCase(l.getStatus())).count();
+        long aiSuccess = logs.stream()
+            .filter(l -> "SUCCEEDED".equalsIgnoreCase(l.getStatus()) || "SUCCESS".equalsIgnoreCase(l.getStatus()))
+            .count();
+        long aiFailed = logs.stream()
+            .filter(l -> !"SUCCEEDED".equalsIgnoreCase(l.getStatus()) && !"SUCCESS".equalsIgnoreCase(l.getStatus()))
+            .count();
         long totalTokens = logs.stream().mapToLong(l -> l.getTotalTokens() == null ? 0L : l.getTotalTokens()).sum();
         BigDecimal totalCost = logs.stream()
             .map(l -> l.getEstimatedCostUsd() == null ? BigDecimal.ZERO : l.getEstimatedCostUsd())
@@ -332,7 +337,9 @@ public class AnalyticsService {
     @Transactional(readOnly = true)
     public FunnelDto getConversionFunnel(int rawDays) {
         int days = clampDays(rawDays);
-        Instant rangeStart = Instant.now().minus(Duration.ofDays(days));
+        LocalDate todayVn = LocalDate.now(VN_ZONE);
+        LocalDate startVn = todayVn.minusDays(days - 1L);
+        Instant rangeStart = startVn.atStartOfDay(VN_ZONE).toInstant();
 
         List<AnalyticsEvent> events = eventRepo.findByCreatedAtGreaterThanEqualOrderByCreatedAtAsc(rangeStart);
         long uniqueRegisteredUsers = userRepo.findAll().stream()
@@ -380,7 +387,7 @@ public class AnalyticsService {
 
         return new FunnelDto(
             days,
-            "Đếm theo số tài khoản duy nhất (distinct userId) trong khoảng thời gian đã chọn. Không gộp sự kiện trùng thành số người dùng.",
+            "Từ " + startVn + " đến " + todayVn + " (Asia/Ho_Chi_Minh) · Đếm tài khoản duy nhất (distinct userId) độc lập ở từng bước; người dùng cũ từ kỳ trước vẫn có thể xuất hiện ở bước sau.",
             steps
         );
     }

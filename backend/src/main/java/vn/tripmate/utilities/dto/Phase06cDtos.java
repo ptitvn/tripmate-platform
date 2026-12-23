@@ -268,8 +268,13 @@ public final class Phase06cDtos {
     ) {}
 
     public record CommunityPostReportRequest(
-        @NotBlank @Size(max = 400) String reason
-    ) {}
+        @NotBlank @Size(max = 400) String reason,
+        @Size(max = 40) String category
+    ) {
+        public CommunityPostReportRequest(String reason) {
+            this(reason, null);
+        }
+    }
 
     public record CommunitySnapshotActivity(
         int dayOffset,

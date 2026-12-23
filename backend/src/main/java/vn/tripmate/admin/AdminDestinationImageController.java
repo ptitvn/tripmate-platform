@@ -150,6 +150,7 @@ public class AdminDestinationImageController {
     @GetMapping("/overview")
     @Transactional(readOnly = true)
     public ApiResponse<MediaOverviewResponse> getOverview(
+        @RequestParam(required = false) Long destinationId,
         @RequestParam(required = false) String q,
         @RequestParam(required = false) String province,
         @RequestParam(required = false) String category,
@@ -159,6 +160,35 @@ public class AdminDestinationImageController {
         @RequestParam(defaultValue = "updated_desc") String sort,
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "18") int size
+    ) {
+        return getOverviewInternal(destinationId, q, province, category, status, source, missingOnly, sort, page, size);
+    }
+
+    public ApiResponse<MediaOverviewResponse> getOverview(
+        String q,
+        String province,
+        String category,
+        String status,
+        String source,
+        boolean missingOnly,
+        String sort,
+        int page,
+        int size
+    ) {
+        return getOverviewInternal(null, q, province, category, status, source, missingOnly, sort, page, size);
+    }
+
+    private ApiResponse<MediaOverviewResponse> getOverviewInternal(
+        Long destinationId,
+        String q,
+        String province,
+        String category,
+        String status,
+        String source,
+        boolean missingOnly,
+        String sort,
+        int page,
+        int size
     ) {
         List<Destination> allDests = destinationRepository.findAllByStatusOrderByProvinceAscNameAsc("ACTIVE");
         List<DestinationImage> allImgs = imageRepository.findAllByOrderByDestinationIdAscIdAsc();
@@ -254,6 +284,7 @@ public class AdminDestinationImageController {
         String normSource = safeUpper(source);
 
         List<DestinationMediaCardDto> filtered = cards.stream()
+            .filter(c -> destinationId == null || destinationId.equals(c.destinationId()))
             .filter(c -> normQ.isEmpty() || normalize(c.name()).contains(normQ) || normalize(c.province()).contains(normQ) || normalize(c.slug()).contains(normQ))
             .filter(c -> normProv.isEmpty() || "all".equals(normProv) || normalize(c.province()).equals(normProv))
             .filter(c -> normCat.isEmpty() || "all".equals(normCat) || normalize(c.category()).equals(normCat))

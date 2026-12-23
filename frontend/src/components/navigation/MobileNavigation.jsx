@@ -1,20 +1,58 @@
 'use client';
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import {
-  ADMIN_SIDEBAR_ITEMS,
   isNavItemActive,
   PUBLIC_NAV_ITEMS,
   USER_SIDEBAR_GROUPS,
 } from '@/config/navigation';
+import { ADMIN_GROUPS, isAdminNavItemActive } from '@/lib/admin-navigation';
+
+function AdminMobileGroups({ pathname, onClose }) {
+  const searchParams = useSearchParams();
+  const currentTab = searchParams.get('tab') || 'dashboard';
+
+  return (
+    <div className="flex flex-col gap-3.5">
+      {ADMIN_GROUPS.map((group) => (
+        <div key={group.heading} className="flex flex-col gap-1">
+          <span className="px-3 text-[10px] font-label font-semibold uppercase tracking-[0.14em] text-[#E5C992]/85">
+            {group.heading}
+          </span>
+          {group.items.map((item) => {
+            const active = isAdminNavItemActive(pathname, currentTab, item);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={onClose}
+                aria-current={active ? 'page' : undefined}
+                className={
+                  active
+                    ? 'flex items-center gap-3 px-3 h-10 rounded-md bg-primary text-on-primary font-label text-label-md'
+                    : 'flex items-center gap-3 px-3 h-10 rounded-md text-on-primary/80 hover:bg-on-primary/10 hover:text-on-primary font-label text-label-md transition-colors duration-state-change'
+                }
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  {item.icon}
+                </span>
+                <span className="truncate">{item.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function MobileNavigation({ open, onClose, variant = 'public' }) {
   const pathname = usePathname();
 
   useEffect(() => {
     if (!open) return undefined;
-    const onKeyDown = e => {
+    const onKeyDown = (e) => {
       if (e.key === 'Escape') onClose?.();
     };
     window.addEventListener('keydown', onKeyDown);
@@ -41,7 +79,9 @@ export default function MobileNavigation({ open, onClose, variant = 'public' }) 
       />
       <aside
         className={`relative z-10 w-72 max-w-[85vw] h-screen flex flex-col justify-between shadow-lg ${
-          isAdmin ? 'bg-on-surface text-on-primary border-r border-on-primary/15' : 'bg-surface text-on-surface border-r border-border'
+          isAdmin
+            ? 'bg-[#103D35] text-on-primary border-r border-on-primary/15'
+            : 'bg-surface text-on-surface border-r border-border'
         }`}
       >
         <div
@@ -75,12 +115,12 @@ export default function MobileNavigation({ open, onClose, variant = 'public' }) 
 
         <nav aria-label="Điều hướng di động" className="flex-1 overflow-y-auto p-gutter-md flex flex-col gap-4">
           {isWorkspace ? (
-            USER_SIDEBAR_GROUPS.map(group => (
+            USER_SIDEBAR_GROUPS.map((group) => (
               <div key={group.id} className="flex flex-col gap-1">
                 <span className="px-3 text-[11px] font-label uppercase tracking-wider text-on-surface-muted">
                   {group.label}
                 </span>
-                {group.items.map(item => {
+                {group.items.map((item) => {
                   const active = isNavItemActive(pathname, item);
                   return (
                     <Link
@@ -104,32 +144,12 @@ export default function MobileNavigation({ open, onClose, variant = 'public' }) 
               </div>
             ))
           ) : isAdmin ? (
-            <div className="flex flex-col gap-1">
-              {ADMIN_SIDEBAR_ITEMS.map(item => {
-                const active = isNavItemActive(pathname, item);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={onClose}
-                    aria-current={active ? 'page' : undefined}
-                    className={
-                      active
-                        ? 'flex items-center gap-3 px-3 h-10 rounded-md bg-primary text-on-primary font-label text-label-md'
-                        : 'flex items-center gap-3 px-3 h-10 rounded-md text-on-primary/80 hover:bg-on-primary/10 hover:text-on-primary font-label text-label-md transition-colors duration-state-change'
-                    }
-                  >
-                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                      {item.icon}
-                    </span>
-                    <span className="truncate">{item.label}</span>
-                  </Link>
-                );
-              })}
-            </div>
+            <Suspense fallback={null}>
+              <AdminMobileGroups pathname={pathname} onClose={onClose} />
+            </Suspense>
           ) : (
             <div className="flex flex-col gap-1">
-              {PUBLIC_NAV_ITEMS.map(item => {
+              {PUBLIC_NAV_ITEMS.map((item) => {
                 const active = isNavItemActive(pathname, item);
                 return (
                   <Link
