@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { getAuthProviders } from '@/lib/api';
+import { markPlayLoginIntro } from '@/components/motion/Motion';
 
 function GoogleLogo() {
   return (
@@ -64,6 +65,7 @@ export default function GoogleSignInButton({ mode = 'login' }) {
 
   function handleClick() {
     if (!status.configured || redirecting) return;
+    markPlayLoginIntro();
     setRedirecting(true);
     window.location.assign(status.authorizationUrl);
   }

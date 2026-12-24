@@ -35,13 +35,13 @@ export default function DestinationGalleryLightbox({ gallery = [], destinationNa
     <>
       <div className="px-6 py-3 bg-white border-b border-[#E2E8F0] flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="font-label font-semibold text-[#142D29]">
+          <span className="font-label font-semibold text-[#102F43]">
             Thư viện hình ảnh ({count})
           </span>
           <button
             type="button"
             onClick={() => { setLightboxIndex(0); setZoomed(false); }}
-            className="text-[#087F73] hover:text-[#103D35] font-label font-semibold"
+            className="text-[#007F7B] hover:text-[#0B253B] font-label font-semibold"
           >
             Xem tất cả ảnh →
           </button>
@@ -52,7 +52,7 @@ export default function DestinationGalleryLightbox({ gallery = [], destinationNa
               key={img.id || img.imageUrl}
               type="button"
               onClick={() => { setLightboxIndex(idx); setZoomed(false); }}
-              className="relative w-24 h-16 sm:w-28 sm:h-[70px] rounded-xl overflow-hidden border border-[#E2E8F0] hover:border-[#087F73] shrink-0 bg-[#F8F7F3] group"
+              className="relative w-24 h-16 sm:w-28 sm:h-[70px] rounded-xl overflow-hidden border border-[#E2E8F0] hover:border-[#007F7B] shrink-0 bg-[#F8F7F3] group"
               aria-label={`Xem ảnh ${idx + 1} của ${destinationName}`}
             >
               <img
@@ -152,7 +152,7 @@ export default function DestinationGalleryLightbox({ gallery = [], destinationNa
               {active.sourceUrl && (
                 <>
                   {' · '}
-                  <a href={active.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline text-[#E5C992]">
+                  <a href={active.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline text-[#A7F3E8]">
                     Xem nguồn gốc ↗
                   </a>
                 </>

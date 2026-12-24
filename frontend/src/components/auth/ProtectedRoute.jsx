@@ -55,7 +55,7 @@ export default function ProtectedRoute({ children, requiredRole = null }) {
               shield
             </span>
           </span>
-          <h1 className="font-headline text-xl font-extrabold text-[#142D29]">
+          <h1 className="font-headline text-xl font-extrabold text-[#102F43]">
             403 — Không có quyền truy cập
           </h1>
           <p className="text-sm text-[#64748B] leading-relaxed">
@@ -65,13 +65,13 @@ export default function ProtectedRoute({ children, requiredRole = null }) {
           <div className="flex items-center justify-center gap-3 pt-2">
             <Link
               href="/app/dashboard"
-              className="rounded-full bg-[#103D35] hover:bg-[#087F73] px-5 py-2.5 text-xs font-label font-semibold text-white transition-colors"
+              className="rounded-full bg-[#0B253B] hover:bg-[#007F7B] px-5 py-2.5 text-xs font-label font-semibold text-white transition-colors"
             >
               Về không gian làm việc
             </Link>
             <Link
               href="/"
-              className="rounded-full border border-[#E2E8F0] px-5 py-2.5 text-xs font-label font-semibold text-[#142D29] hover:border-[#087F73] transition-colors"
+              className="rounded-full border border-[#E2E8F0] px-5 py-2.5 text-xs font-label font-semibold text-[#102F43] hover:border-[#007F7B] transition-colors"
             >
               Trang chủ
             </Link>

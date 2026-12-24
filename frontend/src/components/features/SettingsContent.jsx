@@ -19,6 +19,16 @@ export default function SettingsContent() {
   const router = useRouter();
   const { user, refreshUser, logoutUser } = useAuth();
   const [tab, setTab] = useState('account'); // 'account' | 'security' | 'notifications'
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const requested = new URLSearchParams(window.location.search).get('tab');
+    if (requested === 'account' || requested === 'security' || requested === 'notifications') {
+      const t = setTimeout(() => setTab(requested), 0);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, []);
   const [profile, setProfile] = useState({
     name: '',
     email: '',
@@ -193,9 +203,9 @@ export default function SettingsContent() {
 
   return (
     <main className="flex-1 w-full max-w-[1000px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6 tm-tab-panel">
-      <section className="rounded-[24px] bg-[#103D35] text-white p-6 sm:p-8 shadow-[0_14px_38px_-16px_rgba(16,61,53,0.4)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <section className="rounded-[24px] bg-[#0B253B] text-white p-6 sm:p-8 shadow-[0_14px_38px_-16px_rgba(11,37,59,0.4)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#E5C992]">
+          <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#A7F3E8]">
             Thiết lập cá nhân &amp; Bảo mật
           </span>
           <h1 className="font-headline text-2xl sm:text-3xl font-extrabold text-white mt-1">Cài đặt tài khoản</h1>
@@ -218,7 +228,7 @@ export default function SettingsContent() {
                 setNotice('');
               }}
               className={`px-4 py-1.5 rounded-full font-label font-semibold transition-all ${
-                tab === id ? 'bg-white text-[#103D35] shadow-xs' : 'text-white/85 hover:text-white'
+                tab === id ? 'bg-white text-[#0B253B] shadow-xs' : 'text-white/85 hover:text-white'
               }`}
             >
               {label}
@@ -408,7 +418,7 @@ export default function SettingsContent() {
 
                 <div className="rounded-xl border border-red-200 bg-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <strong className="text-sm text-[#142D29]">Đăng xuất phiên hiện tại</strong>
+                    <strong className="text-sm text-[#102F43]">Đăng xuất phiên hiện tại</strong>
                     <p className="text-[#64748B] mt-0.5">Kết thúc phiên đăng nhập trên trình duyệt này.</p>
                   </div>
                   <button
@@ -426,7 +436,7 @@ export default function SettingsContent() {
 
                 <div className="rounded-xl border border-border bg-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <strong className="text-sm text-[#142D29]">Xuất dữ liệu cá nhân (JSON)</strong>
+                    <strong className="text-sm text-[#102F43]">Xuất dữ liệu cá nhân (JSON)</strong>
                     <p className="text-[#64748B] mt-0.5">
                       Tải về hồ sơ, địa điểm yêu thích, danh sách chuyến đi và lịch sử AI Credit (không bao gồm mật khẩu hay token).
                     </p>
@@ -444,7 +454,7 @@ export default function SettingsContent() {
                 <div className="rounded-xl border border-red-200 bg-white p-4 flex flex-col gap-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                      <strong className="text-sm text-[#142D29]">Xóa / Ẩn danh hóa tài khoản</strong>
+                      <strong className="text-sm text-[#102F43]">Xóa / Ẩn danh hóa tài khoản</strong>
                       <p className="text-[#64748B] mt-0.5">
                         Hệ thống sẽ ẩn danh hóa thông tin cá nhân và xóa token/yêu thích. Nếu bạn đang làm chủ chuyến đi chung có thành viên khác, hãy gỡ/chuyển thành viên trước.
                       </p>
@@ -512,26 +522,140 @@ export default function SettingsContent() {
           )}
 
           {tab === 'notifications' && (
-            <form onSubmit={handleSaveNotifAndPrivacy} className="rounded-xl border border-border bg-surface p-6 shadow-sm flex flex-col gap-4 text-xs">
-              <h2 className="font-headline text-base font-bold text-on-surface">Cài đặt Thông báo &amp; Quyền riêng tư</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {[
-                  ['tripInvitationsEnabled', 'Lời mời & thành viên chuyến đi'],
-                  ['taskRemindersEnabled', 'Phân công & nhắc công việc sắp đến hạn'],
-                  ['departureRemindersEnabled', 'Nhắc lịch khởi hành chuyến đi'],
-                  ['checklistRemindersEnabled', 'Nhắc hoàn thành checklist hành lý'],
-                  ['financeAlertsEnabled', 'Khoản chi mới & xác nhận công nợ nhóm'],
-                  ['aiAlertsEnabled', 'Kết quả AI & cảnh báo AI Credits'],
-                ].map(([key, label]) => (
-                  <label key={key} className="flex items-center gap-2.5 rounded-lg border border-border bg-background p-3 cursor-pointer">
+            <form onSubmit={handleSaveNotifAndPrivacy} className="rounded-xl border border-border bg-surface p-6 shadow-sm flex flex-col gap-5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-headline text-base font-bold text-on-surface">Cài đặt Thông báo &amp; Quyền riêng tư</h2>
+                  <p className="text-[11px] text-on-surface-muted mt-0.5">
+                    Quản lý nhóm thông báo nhận được, khung giờ yên lặng và thời điểm nhắc lịch cá nhân.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    setError('');
+                    try {
+                      const res = await utilitiesService.resetNotificationPreferences();
+                      if (res?.data) setPrefs(res.data);
+                      setNotice('Đã khôi phục cài đặt thông báo mặc định.');
+                    } catch (err) {
+                      setError(err?.message || 'Không thể khôi phục mặc định.');
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  className="rounded-lg border border-border px-3 py-1.5 font-semibold text-on-surface hover:bg-background"
+                >
+                  Khôi phục mặc định
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="font-semibold text-on-surface">Nhóm thông báo nghiệp vụ</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {[
+                    ['tripInvitationsEnabled', 'Lời mời & thành viên chuyến đi'],
+                    ['taskRemindersEnabled', 'Phân công & nhắc công việc sắp đến hạn'],
+                    ['departureRemindersEnabled', 'Nhắc lịch khởi hành, hoạt động & lưu trú'],
+                    ['checklistRemindersEnabled', 'Nhắc hoàn thành checklist hành lý'],
+                    ['financeAlertsEnabled', 'Khoản chi mới & xác nhận công nợ nhóm'],
+                    ['aiAlertsEnabled', 'Kết quả AI & cảnh báo AI Credits'],
+                    ['communityEnabled', 'Cộng đồng du lịch & kết quả báo cáo'],
+                    ['productUpdatesEnabled', 'Thông báo cập nhật sản phẩm từ quản trị viên'],
+                  ].map(([key, label]) => (
+                    <label key={key} className="flex items-center gap-2.5 rounded-lg border border-border bg-background p-3 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(prefs[key] ?? true)}
+                        onChange={e => setPrefs(p => ({ ...p, [key]: e.target.checked }))}
+                      />
+                      <span className="text-on-surface">{label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="font-semibold text-on-surface">Kênh nhận thông báo</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="flex items-center gap-2.5 rounded-lg border border-border bg-background p-3 cursor-pointer">
                     <input
                       type="checkbox"
-                      checked={Boolean(prefs[key])}
-                      onChange={e => setPrefs(p => ({ ...p, [key]: e.target.checked }))}
+                      checked={Boolean(prefs.inAppEnabled ?? true)}
+                      onChange={e => setPrefs(p => ({ ...p, inAppEnabled: e.target.checked }))}
                     />
-                    <span className="text-on-surface">{label}</span>
+                    <span className="text-on-surface">Trong ứng dụng (Trung tâm thông báo &amp; Chuông)</span>
                   </label>
-                ))}
+                  <label className={`flex items-start gap-2.5 rounded-lg border border-border bg-background p-3 ${prefs.emailChannelAvailable ? 'cursor-pointer' : 'opacity-70'}`}>
+                    <input
+                      type="checkbox"
+                      disabled={!prefs.emailChannelAvailable}
+                      checked={Boolean(prefs.emailChannelAvailable && prefs.emailEnabled)}
+                      onChange={e => setPrefs(p => ({ ...p, emailEnabled: e.target.checked }))}
+                      className="mt-0.5"
+                    />
+                    <div>
+                      <span className="text-on-surface block">Email</span>
+                      {!prefs.emailChannelAvailable && (
+                        <span className="text-[11px] text-on-surface-muted block mt-0.5">
+                          Chưa khả dụng: hệ thống chưa cấu hình máy chủ SMTP.
+                        </span>
+                      )}
+                    </div>
+                  </label>
+                </div>
+                <p className="text-[11px] text-on-surface-muted">
+                  Thông báo đẩy trình duyệt (Web Push) chưa khả dụng trong phiên bản hiện tại; hệ thống sử dụng cập nhật SSE trực tiếp khi mở ứng dụng.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <label className="flex flex-col gap-1">
+                  <span className="font-semibold text-on-surface">Nhắc trước khởi hành (giờ)</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={168}
+                    value={prefs.departureHoursBefore ?? 24}
+                    onChange={e => setPrefs(p => ({ ...p, departureHoursBefore: Number(e.target.value || 24) }))}
+                    className="rounded-lg border border-border bg-background px-3 py-2 text-xs tm-num"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-semibold text-on-surface">Nhắc trước hoạt động (phút)</span>
+                  <input
+                    type="number"
+                    min={5}
+                    max={240}
+                    value={prefs.activityMinutesBefore ?? 30}
+                    onChange={e => setPrefs(p => ({ ...p, activityMinutesBefore: Number(e.target.value || 30) }))}
+                    className="rounded-lg border border-border bg-background px-3 py-2 text-xs tm-num"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-semibold text-on-surface">Giờ yên lặng (từ – đến)</span>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="time"
+                      value={prefs.quietHoursStart || ''}
+                      onChange={e => setPrefs(p => ({ ...p, quietHoursStart: e.target.value }))}
+                      className="flex-1 rounded-lg border border-border bg-background px-2 py-2 text-xs"
+                    />
+                    <span>–</span>
+                    <input
+                      type="time"
+                      value={prefs.quietHoursEnd || ''}
+                      onChange={e => setPrefs(p => ({ ...p, quietHoursEnd: e.target.value }))}
+                      className="flex-1 rounded-lg border border-border bg-background px-2 py-2 text-xs"
+                    />
+                  </div>
+                </label>
+              </div>
+
+              <div className="rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-[11px] text-amber-950">
+                Các thông báo bảo mật quan trọng (đổi mật khẩu, xác minh email, khóa/mở khóa tài khoản) luôn được bật để bảo vệ tài khoản của bạn.
               </div>
 
               <label className="flex items-center gap-2.5 rounded-lg border border-border bg-background p-3 cursor-pointer">

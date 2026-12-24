@@ -12,6 +12,7 @@ export const VALID_ADMIN_TABS = new Set([
   'credits',
   'system',
   'audit',
+  'notifications',
 ]);
 
 export const ADMIN_SECTION_META = {
@@ -63,6 +64,12 @@ export const ADMIN_SECTION_META = {
     desc: 'Tra cứu toàn bộ lịch sử thao tác của quản trị viên với bộ lọc chi tiết và phân trang phía máy chủ (chỉ đọc).',
     usesPeriodFilter: false,
   },
+  notifications: {
+    title: 'Quản lý thông báo hệ thống',
+    breadcrumb: 'Quản lý thông báo',
+    desc: 'Soạn, xem trước, lên lịch và gửi thông báo theo nhóm đối tượng kèm thống kê tỷ lệ đã đọc.',
+    usesPeriodFilter: false,
+  },
 };
 
 export const ADMIN_GROUPS = [
@@ -103,6 +110,7 @@ export const ADMIN_GROUPS = [
     heading: 'HỆ THỐNG',
     items: [
       { href: '/admin?tab=system', tab: 'system', label: 'System Health', icon: 'health_and_safety' },
+      { href: '/admin?tab=notifications', tab: 'notifications', label: 'Quản lý thông báo', icon: 'campaign' },
       { href: '/admin?tab=audit', tab: 'audit', label: 'Audit Log', icon: 'fact_check' },
     ],
   },
@@ -182,6 +190,8 @@ export function getRequiredAdminApisForTab(tab) {
       return ['systemHealth'];
     case 'audit':
       return ['auditLogsPage'];
+    case 'notifications':
+      return ['adminNotificationCampaigns'];
     default:
       return ['dashboardSummary'];
   }
@@ -243,14 +253,15 @@ const AUDIT_RESOURCE_LABELS = {
 };
 
 export const VIOLATION_CATEGORIES = [
-  { code: 'SPAM_ADS', label: 'Spam và quảng cáo' },
-  { code: 'SCAM_FRAUD', label: 'Nội dung lừa đảo' },
-  { code: 'MISLEADING_INFO', label: 'Thông tin du lịch sai lệch' },
-  { code: 'OFFENSIVE_LANGUAGE', label: 'Ngôn từ xúc phạm' },
-  { code: 'INAPPROPRIATE_CONTENT', label: 'Nội dung không phù hợp' },
-  { code: 'PRIVACY_VIOLATION', label: 'Vi phạm quyền riêng tư' },
+  { code: 'SPAM_ADS', label: 'Spam hoặc quảng cáo' },
+  { code: 'SCAM_FRAUD', label: 'Lừa đảo' },
+  { code: 'MISLEADING_INFO', label: 'Thông tin du lịch sai sự thật' },
+  { code: 'INAPPROPRIATE_CONTENT', label: 'Nội dung phản cảm' },
+  { code: 'OFFENSIVE_LANGUAGE', label: 'Quấy rối hoặc xúc phạm' },
   { code: 'COPYRIGHT_VIOLATION', label: 'Vi phạm bản quyền' },
-  { code: 'OTHER', label: 'Nội dung khác' },
+  { code: 'PRIVACY_VIOLATION', label: 'Tiết lộ thông tin cá nhân' },
+  { code: 'DANGEROUS_CONTENT', label: 'Nội dung nguy hiểm' },
+  { code: 'OTHER', label: 'Lý do khác' },
 ];
 
 const VIOLATION_CATEGORY_MAP = Object.fromEntries(VIOLATION_CATEGORIES.map((c) => [c.code, c.label]));

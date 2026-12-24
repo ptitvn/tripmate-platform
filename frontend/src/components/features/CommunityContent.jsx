@@ -1,16 +1,28 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import TravelImage from '@/components/ui/TravelImage';
+import Modal from '@/components/ui/Modal';
 import { useAuth } from '@/context/AuthContext';
 import { apiClient } from '@/lib/api-client';
 import { utilitiesService } from '@/services/utilities.service';
 import { formatVnd } from '@/services/finance.service';
-import { VIOLATION_CATEGORIES } from '@/lib/admin-navigation';
+import { formatAdminDateTimeVn, VIOLATION_CATEGORIES } from '@/lib/admin-navigation';
+
+function reportStatusBadge(status) {
+  const s = String(status || 'PENDING').toUpperCase();
+  if (s === 'RESOLVED') return { cls: 'bg-[#E6F7F7] text-[#0B253B] border-[#007F7B]/25', label: 'Đã xử lý' };
+  if (s === 'DISMISSED') return { cls: 'bg-slate-100 text-slate-700 border-slate-300', label: 'Đã bác bỏ' };
+  if (s === 'REVIEWING') return { cls: 'bg-sky-50 text-sky-800 border-sky-200', label: 'Đang xem xét' };
+  return { cls: 'bg-amber-50 text-amber-800 border-amber-200', label: 'Chờ xử lý' };
+}
 
 export default function CommunityContent({ inWorkspace = false } = {}) {
+  const router = useRouter();
   const { user } = useAuth();
+  const [activeView, setActiveView] = useState('FEED'); // 'FEED' | 'MY_REPORTS'
   const [posts, setPosts] = useState([]);
   const [selectedPost, setSelectedPost] = useState(null);
   const [myTrips, setMyTrips] = useState([]);
@@ -19,9 +31,19 @@ export default function CommunityContent({ inWorkspace = false } = {}) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [showReportForm, setShowReportForm] = useState(false);
-  const [reportCategory, setReportCategory] = useState('MISLEADING_INFO');
+
+  // Three-dot menu & Report Modal
+  const [openMenuKey, setOpenMenuKey] = useState(null);
+  const [reportTarget, setReportTarget] = useState(null);
+  const [reportCategory, setReportCategory] = useState('SPAM_ADS');
   const [reportReason, setReportReason] = useState('');
+  const [reportError, setReportError] = useState('');
+  const [reportBusy, setReportBusy] = useState(false);
+
+  // My Reports history
+  const [myReports, setMyReports] = useState([]);
+  const [myReportsLoading, setMyReportsLoading] = useState(false);
+  const [myReportsError, setMyReportsError] = useState('');
 
   // Publish form
   const [showPublish, setShowPublish] = useState(false);
@@ -133,17 +155,74 @@ export default function CommunityContent({ inWorkspace = false } = {}) {
     }
   }
 
+  const loadMyReports = useCallback(async () => {
+    if (!user) return;
+    setMyReportsLoading(true);
+    setMyReportsError('');
+    try {
+      const res = await utilitiesService.listMyCommunityReports();
+      setMyReports(Array.isArray(res?.data) ? res.data : []);
+    } catch (err) {
+      setMyReportsError(err?.message || 'Không thể tải lịch sử báo cáo của bạn.');
+    } finally {
+      setMyReportsLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (!openMenuKey) return undefined;
+    const onDocClick = () => setOpenMenuKey(null);
+    const onKey = (e) => {
+      if (e.key === 'Escape') setOpenMenuKey(null);
+    };
+    window.addEventListener('click', onDocClick);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('click', onDocClick);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [openMenuKey]);
+
+  function openReportModal(post) {
+    setOpenMenuKey(null);
+    if (!user) {
+      const next = inWorkspace ? '/app/community' : '/community';
+      router.push(`/login?next=${encodeURIComponent(next)}`);
+      return;
+    }
+    if (String(user.id) === String(post.authorId)) {
+      setError('Bạn không thể tự báo cáo bài viết của chính mình.');
+      return;
+    }
+    setReportTarget(post);
+    setReportCategory('SPAM_ADS');
+    setReportReason('');
+    setReportError('');
+  }
+
   async function handleReportSubmit(e) {
     e.preventDefault();
-    if (!selectedPost || !reportReason.trim()) return;
+    if (!reportTarget) return;
+    const trimmed = reportReason.trim();
+    if (!trimmed) {
+      setReportError('Vui lòng nhập mô tả chi tiết dấu hiệu vi phạm.');
+      return;
+    }
+    setReportBusy(true);
+    setReportError('');
     setError('');
     try {
-      await utilitiesService.reportCommunityPost(selectedPost.id, reportReason.trim(), reportCategory);
-      setShowReportForm(false);
+      const res = await utilitiesService.reportCommunityPost(reportTarget.id, trimmed, reportCategory);
+      setReportTarget(null);
       setReportReason('');
-      setNotice('Đã gửi báo cáo bài viết tới hàng đợi kiểm duyệt.');
+      setNotice(res?.message || 'Đã gửi báo cáo bài viết tới hàng đợi kiểm duyệt.');
+      if (activeView === 'MY_REPORTS') {
+        await loadMyReports();
+      }
     } catch (err) {
-      setError(err?.message || 'Vui lòng đăng nhập để báo cáo bài viết.');
+      setReportError(err?.message || 'Không thể gửi báo cáo. Vui lòng thử lại.');
+    } finally {
+      setReportBusy(false);
     }
   }
 
@@ -171,9 +250,9 @@ export default function CommunityContent({ inWorkspace = false } = {}) {
   return (
     <>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 lg:py-8 space-y-6 tm-tab-panel">
-        <div className="rounded-[24px] bg-[#103D35] text-white p-6 sm:p-8 shadow-[0_14px_38px_-16px_rgba(16,61,53,0.4)] flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="rounded-[24px] border border-white/35 bg-[linear-gradient(115deg,#07525F_0%,#007D7A_55%,#07877F_100%)] text-white p-6 sm:p-8 shadow-[0_12px_32px_rgba(0,125,122,0.16)] flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <p className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#E5C992]">
+            <p className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#A7F3E8]">
               Cộng đồng TripMate AI • Chia sẻ lịch trình thực tế
             </p>
             <h1 className="font-headline text-2xl sm:text-3xl font-extrabold text-white mt-1">
@@ -188,14 +267,14 @@ export default function CommunityContent({ inWorkspace = false } = {}) {
               <button
                 type="button"
                 onClick={() => setShowPublish((v) => !v)}
-                className="rounded-full bg-white text-[#103D35] hover:bg-[#DCEDE5] px-4 py-2.5 text-xs font-label font-bold transition-colors"
+                className="rounded-full bg-white text-[#0B253B] hover:bg-[#E6F7F7] px-4 py-2.5 text-xs font-label font-bold transition-colors"
               >
                 {showPublish ? 'Đóng form' : '+ Chia sẻ chuyến đi'}
               </button>
             )}
             <Link
               href={inWorkspace ? '/app/ai-planner' : '/ai-planner'}
-              className="rounded-full bg-[#087F73] hover:bg-[#06665D] px-5 py-2.5 text-xs font-label font-semibold text-white transition-colors"
+              className="rounded-full bg-[#007F7B] hover:bg-[#006C69] px-5 py-2.5 text-xs font-label font-semibold text-white transition-colors"
             >
               Tạo lịch trình AI
             </Link>
@@ -208,7 +287,7 @@ export default function CommunityContent({ inWorkspace = false } = {}) {
         {showPublish && (
           <form onSubmit={handlePublish} className="rounded-2xl border border-border bg-surface p-5 space-y-3">
             <h2 className="text-base font-semibold text-on-surface">Xuất bản lịch trình công khai (Snapshot)</h2>
-            <div className="rounded-xl border border-[#087F73]/25 bg-[#DCEDE5]/40 p-3 text-xs text-[#103D35] space-y-1">
+            <div className="rounded-xl border border-[#007F7B]/25 bg-[#E6F7F7]/40 p-3 text-xs text-[#0B253B] space-y-1">
               <p className="font-semibold">Kiểm soát quyền riêng tư trước khi công khai:</p>
               <p>✓ Công khai: điểm đến, số ngày, phong cách, hoạt động &amp; chi phí dự toán tham khảo.</p>
               <p>✕ Luôn loại bỏ: email, mã đặt phòng, thành viên nhóm, chi tiêu cá nhân, công nợ, ghi chú riêng, lời mời và lịch sử chat.</p>
@@ -251,6 +330,111 @@ export default function CommunityContent({ inWorkspace = false } = {}) {
           </form>
         )}
 
+        {/* View Switcher + Search & Filter */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex rounded-xl border border-[#E2E8F0] bg-white p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setActiveView('FEED')}
+              className={`rounded-lg px-3.5 py-1.5 font-label font-semibold transition-colors ${
+                activeView === 'FEED' ? 'bg-[#0B253B] text-white' : 'text-[#64748B] hover:text-[#102F43]'
+              }`}
+            >
+              Khám phá lịch trình
+            </button>
+            {user && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveView('MY_REPORTS');
+                  loadMyReports();
+                }}
+                className={`rounded-lg px-3.5 py-1.5 font-label font-semibold transition-colors ${
+                  activeView === 'MY_REPORTS' ? 'bg-[#0B253B] text-white' : 'text-[#64748B] hover:text-[#102F43]'
+                }`}
+              >
+                Báo cáo của tôi
+              </button>
+            )}
+          </div>
+        </div>
+
+        {activeView === 'MY_REPORTS' ? (
+          <section aria-label="Lịch sử báo cáo của tôi" className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-headline text-base font-extrabold text-[#102F43]">Báo cáo của tôi</h2>
+                <p className="text-xs text-[#64748B]">
+                  Theo dõi trạng thái xử lý và kết quả kiểm duyệt công khai cho các bài viết bạn đã báo cáo.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={loadMyReports}
+                disabled={myReportsLoading}
+                className="rounded-xl border border-[#E2E8F0] px-3.5 py-1.5 text-xs font-semibold text-[#102F43] hover:bg-[#F8F7F3]"
+              >
+                {myReportsLoading ? 'Đang tải…' : 'Làm mới'}
+              </button>
+            </div>
+
+            {myReportsError && (
+              <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
+                {myReportsError}
+              </div>
+            )}
+
+            {myReportsLoading ? (
+              <div className="space-y-2.5">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="h-20 rounded-xl bg-[#F1F5F3] animate-pulse" />
+                ))}
+              </div>
+            ) : myReports.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[#E2E8F0] p-8 text-center text-xs text-[#64748B]">
+                Bạn chưa gửi báo cáo vi phạm nào.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {myReports.map((r) => {
+                  const badge = reportStatusBadge(r.status);
+                  return (
+                    <article
+                      key={r.id}
+                      className="rounded-xl border border-[#E2E8F0] p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3 text-xs"
+                    >
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${badge.cls}`}>
+                            {r.statusLabel || badge.label}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md bg-[#F8F7F3] text-[#102F43] font-semibold text-[11px]">
+                            {r.categoryLabel}
+                          </span>
+                          <span className="text-[11px] text-[#64748B] tm-num">
+                            {formatAdminDateTimeVn(r.createdAt)}
+                          </span>
+                        </div>
+                        <h3 className="font-headline text-sm font-bold text-[#102F43]">
+                          {r.postTitle} <span className="font-normal text-[#64748B]">· Tác giả: {r.authorName}</span>
+                        </h3>
+                        <p className="text-[#475569] break-words">
+                          <strong className="text-[#102F43]">Nội dung báo cáo:</strong> {r.reason}
+                        </p>
+                        {r.publicModerationResult && (
+                          <div className="rounded-lg bg-[#E5F5EF]/60 border border-[#007F7B]/20 px-3 py-2 text-[#0B253B]">
+                            <strong>Kết quả kiểm duyệt:</strong> {r.publicModerationResult}
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        ) : (
+        <>
         {/* Search & Filter */}
         <div className="flex flex-wrap items-center gap-2">
           <input
@@ -290,51 +474,100 @@ export default function CommunityContent({ inWorkspace = false } = {}) {
                 Chưa có bài chia sẻ lịch trình nào phù hợp.
               </div>
             ) : (
-              posts.map((p) => (
+              posts.map((p) => {
+                const isOwn = user?.id && String(user.id) === String(p.authorId);
+                const cardMenuKey = `card-${p.id}`;
+                return (
                 <article
                   key={p.id}
-                  className="group rounded-[22px] border border-[#E2E8F0] bg-white overflow-hidden shadow-xs hover:border-[#087F73]/60 tm-card-hover flex flex-col justify-between"
+                  className="group relative rounded-[22px] border border-[#E2E8F0] bg-white overflow-visible shadow-xs hover:border-[#007F7B]/60 tm-card-hover flex flex-col justify-between"
                 >
                   <div>
-                    <TravelImage
-                      imageUrl={p.coverImageUrl}
-                      destination={p.destination}
-                      province={p.destination}
-                      name={p.title}
-                      allowRegionalFallback
-                      variantIndex={0}
-                      aspectClass="aspect-[16/9]"
-                    >
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#103D35]/75 via-transparent to-black/15" />
-                      <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-white/95 text-[#103D35] text-[11px] font-label font-bold">
-                        {p.destination}
-                      </span>
-                      {p.aiAssisted && (
-                        <span className="absolute top-3 right-3 rounded-full bg-[#103D35]/85 backdrop-blur-sm px-2.5 py-0.5 text-[10px] text-[#E5C992] font-label font-semibold">
-                          Hỗ trợ bởi AI
+                    <div className="overflow-hidden rounded-t-[21px]">
+                      <TravelImage
+                        imageUrl={p.coverImageUrl}
+                        destination={p.destination}
+                        province={p.destination}
+                        name={p.title}
+                        allowRegionalFallback
+                        variantIndex={0}
+                        aspectClass="aspect-[16/9]"
+                      >
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#0B253B]/75 via-transparent to-black/15" />
+                        <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-white/95 text-[#0B253B] text-[11px] font-label font-bold">
+                          {p.destination}
                         </span>
-                      )}
-                    </TravelImage>
+                        {p.aiAssisted && (
+                          <span className="absolute top-3 right-3 rounded-full bg-[#0B253B]/85 backdrop-blur-sm px-2.5 py-0.5 text-[10px] text-[#A7F3E8] font-label font-semibold">
+                            Hỗ trợ bởi AI
+                          </span>
+                        )}
+                      </TravelImage>
+                    </div>
                     <div className="p-4 space-y-1.5">
-                      <h3 className="font-headline text-base font-bold text-[#142D29] group-hover:text-[#087F73] transition-colors">
-                        {p.title}
-                      </h3>
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="font-headline text-base font-bold text-[#102F43] group-hover:text-[#007F7B] transition-colors">
+                          {p.title}
+                        </h3>
+                        <div className="relative shrink-0" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            aria-label={`Tùy chọn bài viết ${p.title}`}
+                            aria-expanded={openMenuKey === cardMenuKey}
+                            onClick={() => setOpenMenuKey((k) => (k === cardMenuKey ? null : cardMenuKey))}
+                            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#64748B] hover:text-[#102F43] hover:bg-[#F8F7F3] transition-colors"
+                          >
+                            <span className="material-symbols-outlined text-[18px]">more_horiz</span>
+                          </button>
+                          {openMenuKey === cardMenuKey && (
+                            <div
+                              role="menu"
+                              className="absolute right-0 top-9 z-30 w-48 rounded-xl border border-[#E2E8F0] bg-white shadow-lg py-1.5 text-xs"
+                            >
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                  setOpenMenuKey(null);
+                                  handleSharePost(p);
+                                }}
+                                className="w-full px-3.5 py-2 text-left flex items-center gap-2 text-[#102F43] hover:bg-[#F8F7F3]"
+                              >
+                                <span className="material-symbols-outlined text-[16px] text-[#64748B]">share</span>
+                                <span>Chia sẻ liên kết</span>
+                              </button>
+                              {!isOwn && (
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => openReportModal(p)}
+                                  className="w-full px-3.5 py-2 text-left flex items-center gap-2 text-red-600 hover:bg-red-50 font-semibold"
+                                >
+                                  <span className="material-symbols-outlined text-[16px]">flag</span>
+                                  <span>Báo cáo bài viết</span>
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
                       {p.description && <p className="text-xs text-[#64748B] line-clamp-2">{p.description}</p>}
                       <p className="text-[11px] text-[#64748B] tm-num">
-                        Bởi <strong className="text-[#142D29]">{p.authorName}</strong> · {p.durationDays} ngày · {p.activityCount} hoạt động
+                        Bởi <strong className="text-[#102F43]">{p.authorName}</strong> · {p.durationDays} ngày · {p.activityCount} hoạt động
                       </p>
                     </div>
                   </div>
                   <div className="px-4 pb-4 pt-2.5 border-t border-[#E2E8F0] flex items-center justify-between gap-2 text-xs">
-                    <button type="button" onClick={() => handleOpenDetail(p.id)} className="font-label font-semibold text-[#087F73] hover:underline">
+                    <button type="button" onClick={() => handleOpenDetail(p.id)} className="font-label font-semibold text-[#007F7B] hover:underline">
                       Xem lịch trình →
                     </button>
-                    <button type="button" onClick={() => handleToggleSave(p)} className="font-label font-semibold text-[#64748B] hover:text-[#142D29]">
+                    <button type="button" onClick={() => handleToggleSave(p)} className="font-label font-semibold text-[#64748B] hover:text-[#102F43]">
                       {p.savedByMe ? '♥ Đã lưu' : '♡ Lưu bài'}
                     </button>
                   </div>
                 </article>
-              ))
+                );
+              })
             )}
           </div>
 
@@ -345,11 +578,56 @@ export default function CommunityContent({ inWorkspace = false } = {}) {
               </p>
             ) : (
               <>
-                <h2 className="text-base font-bold text-on-surface">{selectedPost.title}</h2>
-                <p className="text-xs text-on-surface-muted">
-                  {selectedPost.destination} · {selectedPost.snapshot?.durationDays} ngày · Dự kiến:{' '}
-                  {formatVnd(selectedPost.snapshot?.estimatedTotalCostVnd || 0)}
-                </p>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h2 className="text-base font-bold text-on-surface">{selectedPost.title}</h2>
+                    <p className="text-xs text-on-surface-muted">
+                      {selectedPost.destination} · {selectedPost.snapshot?.durationDays} ngày · Dự kiến:{' '}
+                      {formatVnd(selectedPost.snapshot?.estimatedTotalCostVnd || 0)}
+                    </p>
+                  </div>
+                  <div className="relative shrink-0" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      aria-label="Tùy chọn chi tiết bài viết"
+                      aria-expanded={openMenuKey === 'detail'}
+                      onClick={() => setOpenMenuKey((k) => (k === 'detail' ? null : 'detail'))}
+                      className="w-8 h-8 rounded-lg border border-border flex items-center justify-center text-[#64748B] hover:text-[#102F43]"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">more_horiz</span>
+                    </button>
+                    {openMenuKey === 'detail' && (
+                      <div
+                        role="menu"
+                        className="absolute right-0 top-9 z-30 w-48 rounded-xl border border-[#E2E8F0] bg-white shadow-lg py-1.5 text-xs"
+                      >
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setOpenMenuKey(null);
+                            handleSharePost(selectedPost);
+                          }}
+                          className="w-full px-3.5 py-2 text-left flex items-center gap-2 text-[#102F43] hover:bg-[#F8F7F3]"
+                        >
+                          <span className="material-symbols-outlined text-[16px] text-[#64748B]">share</span>
+                          <span>Chia sẻ liên kết</span>
+                        </button>
+                        {!(user?.id && String(user.id) === String(selectedPost.authorId)) && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => openReportModal(selectedPost)}
+                            className="w-full px-3.5 py-2 text-left flex items-center gap-2 text-red-600 hover:bg-red-50 font-semibold"
+                          >
+                            <span className="material-symbols-outlined text-[16px]">flag</span>
+                            <span>Báo cáo bài viết</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
                 <div className="space-y-1.5 max-h-64 overflow-y-auto border-y border-border py-2">
                   {(selectedPost.snapshot?.activities || []).map((a, idx) => (
                     <div key={idx} className="text-xs flex justify-between gap-2">
@@ -387,46 +665,158 @@ export default function CommunityContent({ inWorkspace = false } = {}) {
                   ) : (
                     <button
                       type="button"
-                      onClick={() => setShowReportForm((v) => !v)}
-                      className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-600"
+                      onClick={() => openReportModal(selectedPost)}
+                      className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600 inline-flex items-center gap-1"
                     >
-                      Báo cáo
+                      <span className="material-symbols-outlined text-[15px]">flag</span>
+                      <span>Báo cáo</span>
                     </button>
                   )}
                 </div>
-                {showReportForm && (
-                  <form onSubmit={handleReportSubmit} className="rounded-xl border border-red-200 bg-red-50/70 p-3 space-y-2 text-xs">
-                    <label className="block font-semibold text-red-900">Phân loại &amp; lý do báo cáo bài viết</label>
-                    <select
-                      value={reportCategory}
-                      onChange={(e) => setReportCategory(e.target.value)}
-                      className="w-full rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs text-on-surface"
-                    >
-                      {VIOLATION_CATEGORIES.map((vc) => (
-                        <option key={vc.code} value={vc.code}>
-                          {vc.label}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      required
-                      type="text"
-                      maxLength={300}
-                      placeholder="Mô tả cụ thể dấu hiệu vi phạm..."
-                      value={reportReason}
-                      onChange={(e) => setReportReason(e.target.value)}
-                      className="w-full rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs"
-                    />
-                    <div className="flex justify-end gap-2">
-                      <button type="button" onClick={() => setShowReportForm(false)} className="px-2.5 py-1 text-red-700">Hủy</button>
-                      <button type="submit" className="rounded-md bg-red-600 px-3 py-1 text-white font-semibold">Gửi báo cáo</button>
-                    </div>
-                  </form>
-                )}
               </>
             )}
           </div>
         </div>
+        </>
+        )}
+
+        {/* Professional Report Modal (Portal + Scroll Lock + 9 Reasons + 1000 chars) */}
+        <Modal
+          open={Boolean(reportTarget)}
+          onClose={() => !reportBusy && setReportTarget(null)}
+          ariaLabel="Báo cáo bài viết vi phạm"
+          maxWidthClass="max-w-lg"
+          closeOnBackdrop={!reportBusy}
+        >
+          {reportTarget && (
+            <form onSubmit={handleReportSubmit} className="flex flex-col">
+              <div className="flex items-start justify-between gap-3 px-6 py-4 border-b border-[#E2E8F0]">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-9 h-9 rounded-xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[19px]">flag</span>
+                  </span>
+                  <div>
+                    <h3 className="font-headline text-base font-extrabold text-[#102F43]">Báo cáo bài viết</h3>
+                    <p className="text-[11px] text-[#64748B]">Gửi phản ánh nội dung vi phạm tới Quản trị viên</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={reportBusy}
+                  onClick={() => setReportTarget(null)}
+                  aria-label="Đóng"
+                  className="w-8 h-8 rounded-lg border border-[#E2E8F0] flex items-center justify-center text-[#64748B] hover:text-[#102F43]"
+                >
+                  <span className="material-symbols-outlined text-[18px]">close</span>
+                </button>
+              </div>
+
+              <div className="p-6 space-y-4 text-xs">
+                {/* Target Post Preview */}
+                <div className="flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] p-3">
+                  <div className="w-20 shrink-0 rounded-lg overflow-hidden">
+                    <TravelImage
+                      imageUrl={reportTarget.coverImageUrl}
+                      destination={reportTarget.destination}
+                      province={reportTarget.destination}
+                      name={reportTarget.title}
+                      allowRegionalFallback
+                      aspectClass="aspect-[4/3]"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-headline font-bold text-sm text-[#102F43] line-clamp-1">{reportTarget.title}</p>
+                    <p className="text-[11px] text-[#64748B] mt-0.5">
+                      Tác giả: <strong className="text-[#102F43]">{reportTarget.authorName}</strong>
+                    </p>
+                  </div>
+                </div>
+
+                {/* 9 Violation Categories */}
+                <div className="space-y-2">
+                  <label className="block font-semibold text-[#102F43]">Chọn lý do vi phạm *</label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {VIOLATION_CATEGORIES.map((vc) => {
+                      const active = reportCategory === vc.code;
+                      return (
+                        <label
+                          key={vc.code}
+                          className={`flex items-center gap-2 rounded-xl border px-3 py-2 cursor-pointer transition-colors ${
+                            active
+                              ? 'border-[#007F7B] bg-[#E5F5EF]/60 text-[#0B253B] font-semibold'
+                              : 'border-[#E2E8F0] bg-white text-[#102F43] hover:bg-[#F8F7F3]'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="reportCategory"
+                            value={vc.code}
+                            checked={active}
+                            onChange={() => setReportCategory(vc.code)}
+                            className="accent-[#007F7B]"
+                          />
+                          <span>{vc.label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Detailed Description (max 1000 chars) */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label htmlFor="community-report-reason" className="font-semibold text-[#102F43]">
+                      Mô tả chi tiết *
+                    </label>
+                    <span className="text-[11px] text-[#64748B] tm-num">{reportReason.length}/1000 ký tự</span>
+                  </div>
+                  <textarea
+                    id="community-report-reason"
+                    required
+                    rows={3}
+                    maxLength={1000}
+                    placeholder="Nêu rõ dấu hiệu vi phạm để quản trị viên xử lý nhanh và chính xác..."
+                    value={reportReason}
+                    onChange={(e) => setReportReason(e.target.value)}
+                    className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-xs text-[#102F43] focus:outline-none focus:border-[#007F7B]"
+                  />
+                </div>
+
+                {/* Privacy Assurance */}
+                <div className="rounded-xl border border-[#007F7B]/25 bg-[#E5F5EF]/50 px-3.5 py-2.5 text-[11px] text-[#0B253B] flex items-start gap-2">
+                  <span className="material-symbols-outlined text-[16px] shrink-0 mt-0.5">shield_lock</span>
+                  <span>
+                    Danh tính của bạn được bảo mật tuyệt đối và không hiển thị cho tác giả bài viết.
+                  </span>
+                </div>
+
+                {reportError && (
+                  <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
+                    {reportError}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-[#E2E8F0] bg-[#F8F7F3]">
+                <button
+                  type="button"
+                  disabled={reportBusy}
+                  onClick={() => setReportTarget(null)}
+                  className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-semibold text-[#102F43]"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={reportBusy || !reportReason.trim()}
+                  className="rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 px-4 py-2 text-xs font-semibold text-white"
+                >
+                  {reportBusy ? 'Đang gửi…' : 'Gửi báo cáo'}
+                </button>
+              </div>
+            </form>
+          )}
+        </Modal>
       </div>
     </>
   );

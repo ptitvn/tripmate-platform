@@ -50,6 +50,12 @@ public final class GlobalAiAssistantDtos {
         String pagePath
     ) {}
 
+    public record RenameConversationRequest(
+        @NotBlank(message = "Vui lòng nhập tiêu đề cuộc trò chuyện.")
+        @Size(min = 1, max = 180, message = "Tiêu đề tối đa 180 ký tự.")
+        String title
+    ) {}
+
     public record SendGlobalMessageRequest(
         @Size(max = 36)
         String conversationId,
@@ -152,8 +158,20 @@ public final class GlobalAiAssistantDtos {
         String scopeId,
         String title,
         String lastPagePath,
-        Instant updatedAt
-    ) {}
+        Instant updatedAt,
+        String previewText
+    ) {
+        public ConversationSummaryDto(
+            String conversationId,
+            String scopeType,
+            String scopeId,
+            String title,
+            String lastPagePath,
+            Instant updatedAt
+        ) {
+            this(conversationId, scopeType, scopeId, title, lastPagePath, updatedAt, null);
+        }
+    }
 
     public record ConversationDetailDto(
         String conversationId,

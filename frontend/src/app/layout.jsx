@@ -1,5 +1,7 @@
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
+import { ToastProvider } from '@/context/ToastContext';
+import { NotificationProvider } from '@/context/NotificationContext';
 import { GlobalAiAssistantProvider } from '@/context/GlobalAiAssistantContext';
 import AnalyticsProvider from '@/components/analytics/AnalyticsProvider';
 
@@ -25,10 +27,14 @@ export default function RootLayout({ children }) {
       </head>
       <body suppressHydrationWarning>
         <AuthProvider>
-          <GlobalAiAssistantProvider>
-            {children}
-          </GlobalAiAssistantProvider>
-          <AnalyticsProvider />
+          <ToastProvider>
+            <NotificationProvider>
+              <GlobalAiAssistantProvider>
+                {children}
+              </GlobalAiAssistantProvider>
+              <AnalyticsProvider />
+            </NotificationProvider>
+          </ToastProvider>
         </AuthProvider>
       </body>
     </html>

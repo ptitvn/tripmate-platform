@@ -151,10 +151,10 @@ export default function AiActionCard({ proposal, onRequestRefine }) {
     const message = execResult?.message || `Đã xác nhận & thực hiện · ${proposal.title}`;
     const canUndo = execResult ? Boolean(execResult.canUndo) : true;
     return (
-      <div className="tc-datacard" role="status" style={{ borderColor: '#087F73', background: '#effaf6' }}>
+      <div className="tc-datacard" role="status" style={{ borderColor: '#007F7B', background: '#effaf6' }}>
         <div className="tc-datacard-head">
-          <strong className="flex items-center gap-1.5 text-[#103D35]">
-            <span className="material-symbols-outlined text-[17px] text-[#087F73]" aria-hidden="true">check_circle</span>
+          <strong className="flex items-center gap-1.5 text-[#0B253B]">
+            <span className="material-symbols-outlined text-[17px] text-[#007F7B]" aria-hidden="true">check_circle</span>
             <span>{message}</span>
           </strong>
           <span>Chuyến đi: {proposal.tripTitle} · Đã đồng bộ giao diện</span>
@@ -186,7 +186,7 @@ export default function AiActionCard({ proposal, onRequestRefine }) {
   return (
     <div className="tc-preview" role="region" aria-label={`Xác nhận hành động: ${proposal.title}`}>
       <div className="tc-title">
-        <span className="material-symbols-outlined text-[18px] text-[#087F73]" aria-hidden="true">
+        <span className="material-symbols-outlined text-[18px] text-[#007F7B]" aria-hidden="true">
           {isChecklist ? 'checklist' : 'event_available'}
         </span>
         <span>{isChecklist ? 'Đề xuất Checklist' : 'Đề xuất Lịch trình'} · {proposal.tripTitle}</span>
@@ -205,10 +205,10 @@ export default function AiActionCard({ proposal, onRequestRefine }) {
                 checked={selectedSet.has(idx)}
                 disabled={busy}
                 onChange={() => toggleItem(idx)}
-                className="mt-0.5 accent-[#087F73]"
+                className="mt-0.5 accent-[#007F7B]"
               />
               <span className="flex-1">
-                <strong className="text-[#142D29]">{it.title}</strong>
+                <strong className="text-[#102F43]">{it.title}</strong>
                 <span className="block text-[11px] text-[#64748B]">
                   {it.category} · {it.priority === 'ESSENTIAL' ? 'Thiết yếu' : 'Nên mang'}
                   {it.duplicate ? ' · Đã có trong checklist' : ''}

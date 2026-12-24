@@ -171,7 +171,7 @@ export default function AddPlaceToTripForm({
     return (
       <div className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] p-4 text-xs text-[#64748B] flex flex-wrap items-center justify-between gap-2">
         <span>Bạn chưa có chuyến đi nào có quyền chỉnh sửa.</span>
-        <Link href="/app/trips" className="font-label font-semibold text-[#087F73] hover:underline">
+        <Link href="/app/trips" className="font-label font-semibold text-[#007F7B] hover:underline">
           Tạo chuyến đi →
         </Link>
       </div>
@@ -181,17 +181,17 @@ export default function AddPlaceToTripForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-[#087F73]/30 bg-[#F8F7F3] p-4 flex flex-col gap-3 tm-tab-panel"
+      className="rounded-2xl border border-[#007F7B]/30 bg-[#F8F7F3] p-4 flex flex-col gap-3 tm-tab-panel"
     >
       <div className="flex items-center justify-between gap-2">
-        <strong className="text-xs font-label font-bold text-[#103D35]">
+        <strong className="text-xs font-label font-bold text-[#0B253B]">
           Thêm &ldquo;{place?.name}&rdquo; vào lịch trình
         </strong>
         {onCancel && (
           <button
             type="button"
             onClick={onCancel}
-            className="text-xs text-[#64748B] hover:text-[#142D29] font-semibold"
+            className="text-xs text-[#64748B] hover:text-[#102F43] font-semibold"
           >
             Đóng
           </button>
@@ -200,7 +200,7 @@ export default function AddPlaceToTripForm({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
         <label className="flex flex-col gap-1">
-          <span className="font-label font-semibold text-[#142D29]">Chuyến đi</span>
+          <span className="font-label font-semibold text-[#102F43]">Chuyến đi</span>
           <select
             value={selectedTripId}
             onChange={e => {
@@ -209,7 +209,7 @@ export default function AddPlaceToTripForm({
               setDayNumber(1);
             }}
             aria-label="Chọn chuyến đi"
-            className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#142D29]"
+            className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#102F43]"
           >
             {trips.map(t => (
               <option key={t.id} value={t.id}>
@@ -220,13 +220,13 @@ export default function AddPlaceToTripForm({
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="font-label font-semibold text-[#142D29]">Ngày trong chuyến đi</span>
+          <span className="font-label font-semibold text-[#102F43]">Ngày trong chuyến đi</span>
           <select
             value={dayNumber}
             onChange={e => setDayNumber(Number(e.target.value))}
             disabled={loadingItin}
             aria-label="Chọn ngày"
-            className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#142D29]"
+            className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#102F43]"
           >
             {availableDays.map(d => (
               <option key={d.dayNumber} value={d.dayNumber}>
@@ -239,31 +239,31 @@ export default function AddPlaceToTripForm({
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="font-label font-semibold text-[#142D29]">Giờ bắt đầu</span>
+          <span className="font-label font-semibold text-[#102F43]">Giờ bắt đầu</span>
           <input
             type="time"
             required
             value={startTime}
             onChange={e => setStartTime(e.target.value)}
             aria-label="Giờ bắt đầu"
-            className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#142D29] tm-num"
+            className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#102F43] tm-num"
           />
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="font-label font-semibold text-[#142D29]">Giờ kết thúc</span>
+          <span className="font-label font-semibold text-[#102F43]">Giờ kết thúc</span>
           <input
             type="time"
             required
             value={endTime}
             onChange={e => setEndTime(e.target.value)}
             aria-label="Giờ kết thúc"
-            className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#142D29] tm-num"
+            className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#102F43] tm-num"
           />
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="font-label font-semibold text-[#142D29]">Chi phí dự kiến (VND)</span>
+          <span className="font-label font-semibold text-[#102F43]">Chi phí dự kiến (VND)</span>
           <input
             type="number"
             min="0"
@@ -271,12 +271,12 @@ export default function AddPlaceToTripForm({
             value={estimatedCostVnd}
             onChange={e => setEstimatedCostVnd(e.target.value)}
             aria-label="Chi phí dự kiến"
-            className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#142D29] tm-num"
+            className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#102F43] tm-num"
           />
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="font-label font-semibold text-[#142D29]">Ghi chú</span>
+          <span className="font-label font-semibold text-[#102F43]">Ghi chú</span>
           <input
             type="text"
             maxLength={500}
@@ -284,7 +284,7 @@ export default function AddPlaceToTripForm({
             onChange={e => setNotes(e.target.value)}
             placeholder="Ví dụ: Đặt vé trước, đi buổi sáng..."
             aria-label="Ghi chú hoạt động"
-            className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#142D29]"
+            className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#102F43]"
           />
         </label>
       </div>
@@ -331,7 +331,7 @@ export default function AddPlaceToTripForm({
           <button
             type="button"
             onClick={onCancel}
-            className="px-3.5 py-2 rounded-full border border-[#E2E8F0] bg-white text-xs font-label font-semibold text-[#64748B] hover:text-[#142D29]"
+            className="px-3.5 py-2 rounded-full border border-[#E2E8F0] bg-white text-xs font-label font-semibold text-[#64748B] hover:text-[#102F43]"
           >
             Hủy
           </button>
@@ -339,7 +339,7 @@ export default function AddPlaceToTripForm({
         <button
           type="submit"
           disabled={saving || !selectedTripId || hasLockedConflict}
-          className="px-4 py-2 rounded-full bg-[#087F73] hover:bg-[#06665D] text-white text-xs font-label font-semibold disabled:opacity-50 transition-colors"
+          className="px-4 py-2 rounded-full bg-[#007F7B] hover:bg-[#006C69] text-white text-xs font-label font-semibold disabled:opacity-50 transition-colors"
         >
           {saving ? 'Đang lưu…' : 'Lưu vào lịch trình'}
         </button>

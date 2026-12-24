@@ -34,7 +34,8 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthSplitShell
-      imageSrc="/images/auth/forgot-hoian.webp"
+      immersive
+      imageSrc="/images/destinations/ha-giang/song-nho-que-hem-tu-san.webp"
       imageAlt="Chùa Cầu tại Phố cổ Hội An, Quảng Nam, Việt Nam"
       locationLabel="Chùa Cầu, Phố cổ Hội An"
       imageCredit="Wikimedia Commons (CC BY-SA 4.0 · Steffen Schmitz)"

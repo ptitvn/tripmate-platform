@@ -99,9 +99,9 @@ function AdminAnalyticsContent() {
 
   return (
     <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6 tm-tab-panel">
-      <section className="rounded-[24px] bg-[#103D35] text-white p-6 sm:p-8 shadow-[0_14px_38px_-16px_rgba(16,61,53,0.4)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <section className="rounded-[24px] bg-[#0B253B] text-white p-6 sm:p-8 shadow-[0_14px_38px_-16px_rgba(11,37,59,0.4)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#E5C992]">
+          <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#A7F3E8]">
             Product Analytics • PostgreSQL Real-Time
           </span>
           <h1 className="font-headline text-2xl sm:text-3xl font-extrabold text-white mt-1">Phân tích &amp; Thống kê hệ thống</h1>
@@ -116,7 +116,7 @@ function AdminAnalyticsContent() {
               type="button"
               onClick={() => setDays(opt.days)}
               className={`px-3.5 py-1.5 rounded-full font-label font-semibold transition-all ${
-                days === opt.days ? 'bg-white text-[#103D35] shadow-xs' : 'text-white/85 hover:text-white'
+                days === opt.days ? 'bg-white text-[#0B253B] shadow-xs' : 'text-white/85 hover:text-white'
               }`}
             >
               {opt.label}
@@ -131,7 +131,7 @@ function AdminAnalyticsContent() {
           <button
             type="button"
             onClick={() => loadAnalytics(days)}
-            className="px-3.5 py-1.5 rounded-full bg-[#103D35] text-white font-label font-semibold shrink-0"
+            className="px-3.5 py-1.5 rounded-full bg-[#0B253B] text-white font-label font-semibold shrink-0"
           >
             Thử lại
           </button>
@@ -148,64 +148,64 @@ function AdminAnalyticsContent() {
         <>
           {/* Real-Time Active Users & Core KPIs (UI-904 Tabular Numerals) */}
           <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-[20px] border border-[#087F73]/30 bg-[#DCEDE5]/35 p-4 shadow-xs">
-              <span className="text-xs text-[#103D35] font-medium">Hoạt động (5 phút gần nhất)</span>
-              <p className="font-headline text-2xl font-extrabold text-[#087F73] tm-num mt-1">{activeUsers?.onlineLast5Minutes ?? 0}</p>
+            <div className="rounded-[20px] border border-[#007F7B]/30 bg-[#E6F7F7]/35 p-4 shadow-xs">
+              <span className="text-xs text-[#0B253B] font-medium">Hoạt động (5 phút gần nhất)</span>
+              <p className="font-headline text-2xl font-extrabold text-[#007F7B] tm-num mt-1">{activeUsers?.onlineLast5Minutes ?? 0}</p>
               <span className="text-[11px] text-[#64748B]">Cửa sổ heartbeat 5 phút · throttle 60s/tài khoản (không đếm trùng nhiều tab)</span>
             </div>
             <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
               <span className="text-xs text-[#64748B]">DAU / WAU / MAU</span>
-              <p className="font-headline text-2xl font-extrabold text-[#142D29] tm-num mt-1">
+              <p className="font-headline text-2xl font-extrabold text-[#102F43] tm-num mt-1">
                 {activeUsers?.activeTodayDau ?? 0} / {activeUsers?.activeLast7DaysWau ?? 0} / {activeUsers?.activeLast30DaysMau ?? 0}
               </p>
               <span className="text-[11px] text-[#64748B] tm-num">Phiên khách ẩn danh hôm nay: {activeUsers?.anonymousVisitorSessionsToday ?? 0}</span>
             </div>
             <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
               <span className="text-xs text-[#64748B]">Tổng tài khoản / Mới hôm nay</span>
-              <p className="font-headline text-2xl font-extrabold text-[#142D29] tm-num mt-1">
+              <p className="font-headline text-2xl font-extrabold text-[#102F43] tm-num mt-1">
                 {overview?.totalUsers ?? 0} / +{overview?.newUsersToday ?? 0}
               </p>
               <span className="text-[11px] text-[#64748B] tm-num">Mới trong {days} ngày: +{overview?.newUsersInRange ?? 0}</span>
             </div>
             <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
               <span className="text-xs text-[#64748B]">Tổng Chuyến đi / Mới ({days}d)</span>
-              <p className="font-headline text-2xl font-extrabold text-[#142D29] tm-num mt-1">
+              <p className="font-headline text-2xl font-extrabold text-[#102F43] tm-num mt-1">
                 {overview?.totalTrips ?? 0} / +{overview?.newTripsInRange ?? 0}
               </p>
               <span className="text-[11px] text-[#64748B] tm-num">Lịch trình AI đã tạo: {overview?.totalAiItineraries ?? 0}</span>
             </div>
             <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
               <span className="text-xs text-[#64748B]">Lượt AI Thành công / Thất bại</span>
-              <p className="font-headline text-2xl font-extrabold text-[#142D29] tm-num mt-1">
+              <p className="font-headline text-2xl font-extrabold text-[#102F43] tm-num mt-1">
                 {overview?.aiSuccessCount ?? 0} / {overview?.aiFailedCount ?? 0}
               </p>
               <span className="text-[11px] text-[#64748B]">Trong {days} ngày gần nhất</span>
             </div>
             <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
               <span className="text-xs text-[#64748B]">AI Credits đã tiêu hao</span>
-              <p className="font-headline text-2xl font-extrabold text-[#087F73] tm-num mt-1">{overview?.creditsUsedInRange ?? 0} Cr</p>
+              <p className="font-headline text-2xl font-extrabold text-[#007F7B] tm-num mt-1">{overview?.creditsUsedInRange ?? 0} Cr</p>
               <span className="text-[11px] text-[#64748B]">Theo sổ Credit Ledger</span>
             </div>
             <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
               <span className="text-xs text-[#64748B]">Tổng Token AI</span>
-              <p className="font-headline text-2xl font-extrabold text-[#142D29] tm-num mt-1">
+              <p className="font-headline text-2xl font-extrabold text-[#102F43] tm-num mt-1">
                 {(overview?.totalTokensInRange ?? 0).toLocaleString('vi-VN')}
               </p>
               <span className="text-[11px] text-[#64748B] tm-num">Ước tính: ${overview?.estimatedAiCostUsd ?? 0}</span>
             </div>
             <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
               <span className="text-xs text-[#64748B]">Phiên khách ẩn danh ({days}d)</span>
-              <p className="font-headline text-2xl font-extrabold text-[#142D29] tm-num mt-1">{overview?.anonymousSessionsInRange ?? 0}</p>
+              <p className="font-headline text-2xl font-extrabold text-[#102F43] tm-num mt-1">{overview?.anonymousSessionsInRange ?? 0}</p>
               <span className="text-[11px] text-[#64748B]">Không gom chung với tài khoản</span>
             </div>
           </section>
 
           {/* Charts */}
           <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <MiniBarChart title="Người dùng mới theo ngày" subtitle="Đăng ký tài khoản thực tế (14 ngày gần nhất)" data={series} valueKey="newUsers" colorClass="bg-primary" />
-            <MiniBarChart title="Tài khoản hoạt động theo ngày (DAU)" subtitle="Số tài khoản duy nhất có sự kiện" data={series} valueKey="activeUsers" colorClass="bg-emerald-600" />
-            <MiniBarChart title="Lượt gọi AI theo ngày" subtitle="Tổng lượt gọi từ bảng ai_usage_logs" data={series} valueKey="aiCalls" colorClass="bg-teal-600" />
-            <MiniBarChart title="Chuyến đi mới & Credits tiêu hao" subtitle="Số chuyến đi mới tạo theo ngày" data={series} valueKey="tripsCreated" colorClass="bg-amber-600" />
+            <MiniBarChart title="Người dùng mới theo ngày" subtitle="Đăng ký tài khoản thực tế (14 ngày gần nhất)" data={series} valueKey="newUsers" colorClass="bg-[#0B253B]" />
+            <MiniBarChart title="Tài khoản hoạt động theo ngày (DAU)" subtitle="Số tài khoản duy nhất có sự kiện" data={series} valueKey="activeUsers" colorClass="bg-[#007F7B]" />
+            <MiniBarChart title="Lượt gọi AI theo ngày" subtitle="Tổng lượt gọi từ bảng ai_usage_logs" data={series} valueKey="aiCalls" colorClass="bg-[#00958C]" />
+            <MiniBarChart title="Chuyến đi mới & Credits tiêu hao" subtitle="Số chuyến đi mới tạo theo ngày" data={series} valueKey="tripsCreated" colorClass="bg-[#14B8A6]" />
           </section>
 
           {/* Independent Step Funnel */}

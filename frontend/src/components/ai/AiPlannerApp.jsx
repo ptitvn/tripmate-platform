@@ -436,19 +436,19 @@ export default function AiPlannerApp() {
   return (
     <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 flex flex-col gap-6 tm-fade-in">
       {/* Stage 03 — Cinematic AI Planner Entry Hero */}
-      <section className="relative rounded-[24px] overflow-hidden bg-[#103D35] text-white shadow-[0_16px_42px_-20px_rgba(16,61,53,0.4)]">
+      <section className="relative rounded-[24px] overflow-hidden bg-[#0B253B] text-white shadow-[0_16px_42px_-20px_rgba(11,37,59,0.4)]">
         <img
           src="/images/destinations/da-lat/ho-tuyen-lam.webp"
           alt="Hồ Tuyền Lâm – Đà Lạt, Việt Nam"
           className="absolute inset-0 w-full h-full object-cover opacity-50 tm-hero-zoom"
         />
         <div
-          className="absolute inset-0 bg-gradient-to-r from-[#103D35]/95 via-[#103D35]/78 to-[#103D35]/45"
+          className="absolute inset-0 bg-gradient-to-r from-[#0B253B]/95 via-[#0B253B]/78 to-[#0B253B]/45"
           aria-hidden="true"
         />
         <div className="relative z-10 p-6 sm:p-8 lg:p-9 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="max-w-2xl flex flex-col gap-3">
-            <span className="inline-flex items-center gap-2 text-[11px] font-label font-semibold uppercase tracking-[0.18em] text-[#E5C992]">
+            <span className="inline-flex items-center gap-2 text-[11px] font-label font-semibold uppercase tracking-[0.18em] text-[#A7F3E8]">
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">auto_awesome</span>
               <span>AI Travel Planner • Trợ lý lập lịch trình cá nhân hóa</span>
             </span>
@@ -460,15 +460,15 @@ export default function AiPlannerApp() {
             </p>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs text-white/85">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-5 h-5 rounded-full bg-white/15 text-[#E5C992] font-bold text-[10px] inline-flex items-center justify-center tm-num">1</span>
+                <span className="w-5 h-5 rounded-full bg-white/15 text-[#A7F3E8] font-bold text-[10px] inline-flex items-center justify-center tm-num">1</span>
                 Khảo sát sở thích (Miễn phí)
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-5 h-5 rounded-full bg-white/15 text-[#E5C992] font-bold text-[10px] inline-flex items-center justify-center tm-num">2</span>
+                <span className="w-5 h-5 rounded-full bg-white/15 text-[#A7F3E8] font-bold text-[10px] inline-flex items-center justify-center tm-num">2</span>
                 Nhận 3 phương án (1 Credit)
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-5 h-5 rounded-full bg-white/15 text-[#E5C992] font-bold text-[10px] inline-flex items-center justify-center tm-num">3</span>
+                <span className="w-5 h-5 rounded-full bg-white/15 text-[#A7F3E8] font-bold text-[10px] inline-flex items-center justify-center tm-num">3</span>
                 Chọn & tùy chỉnh lịch trình
               </span>
             </div>
@@ -476,7 +476,7 @@ export default function AiPlannerApp() {
 
           <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0">
             <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 px-5 py-3.5 text-left lg:text-right min-w-[210px]">
-              <p className="text-[11px] font-label uppercase tracking-wider text-[#E5C992]">AI Credits còn lại</p>
+              <p className="text-[11px] font-label uppercase tracking-wider text-[#A7F3E8]">AI Credits còn lại</p>
               <p className="font-headline text-2xl font-extrabold text-white tm-num mt-0.5">
                 {quota ? `${quota.creditsRemaining} Credits` : '…'}
               </p>
@@ -525,7 +525,7 @@ export default function AiPlannerApp() {
                     handleGenerateDetailedItinerary(lastFailedAction.optionId);
                   }
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white font-label text-xs font-semibold transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0B253B] hover:bg-[#007F7B] text-white font-label text-xs font-semibold transition-colors"
               >
                 <span className="material-symbols-outlined text-[15px]" aria-hidden="true">refresh</span>
                 <span>Thử lại</span>
@@ -559,26 +559,26 @@ export default function AiPlannerApp() {
       {/* MODE: LOADING (UI-401 Premium Processing Experience + 3-Card Skeleton) */}
       {mode === 'loading' && (
         <section aria-busy="true" className="flex flex-col gap-6 tm-tab-panel">
-          <div className="rounded-[24px] bg-[#103D35] text-white p-7 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-[0_14px_38px_-16px_rgba(16,61,53,0.4)]">
+          <div className="rounded-[24px] border border-white/35 bg-[linear-gradient(115deg,#07525F_0%,#007D7A_55%,#07877F_100%)] text-white p-7 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-[0_12px_32px_rgba(0,125,122,0.16)]">
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-[26px] text-[#E5C992] animate-spin">progress_activity</span>
+                <span className="material-symbols-outlined text-[26px] text-[#A7F3E8] animate-spin">progress_activity</span>
               </div>
               <div className="flex flex-col gap-1.5">
-                <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#E5C992]">
+                <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#A7F3E8]">
                   TripMate AI đang xử lý
                 </span>
                 <h2 className="font-headline text-xl sm:text-2xl font-bold text-white">
                   Đang chuẩn bị 3 phương án du lịch dành riêng cho bạn
                 </h2>
-                <p className="text-sm text-[#DCEDE5] font-medium">{LOADING_PHASES[phaseIdx]}</p>
+                <p className="text-sm text-[#E6F7F7] font-medium">{LOADING_PHASES[phaseIdx]}</p>
                 <p className="text-xs text-white/70 max-w-xl">
                   Hệ thống chỉ gửi một yêu cầu duy nhất để thiết kế 3 phong cách khác biệt và kiểm tra lại ngân sách dự kiến. Vui lòng giữ trang mở.
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 border border-white/20 text-xs font-label text-white shrink-0 self-start md:self-center">
-              <span className="w-2 h-2 rounded-full bg-[#E5C992] animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-[#A7F3E8] animate-pulse" />
               <span className="tm-num">Bước {phaseIdx + 1}/{LOADING_PHASES.length}</span>
             </div>
           </div>
@@ -586,13 +586,13 @@ export default function AiPlannerApp() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6" aria-hidden="true">
             {[0, 1, 2].map(i => (
               <div key={i} className="rounded-[22px] bg-white border border-[#E2E8F0] overflow-hidden shadow-xs flex flex-col">
-                <div className="aspect-[16/10] bg-[#DCEDE5]/60 animate-pulse" />
+                <div className="aspect-[16/10] bg-[#E6F7F7]/60 animate-pulse" />
                 <div className="p-5 flex flex-col gap-3">
                   <div className="h-5 w-3/4 rounded-md bg-[#E2E8F0]/80 animate-pulse" />
                   <div className="h-3.5 w-full rounded bg-[#E2E8F0]/60 animate-pulse" />
                   <div className="h-3.5 w-5/6 rounded bg-[#E2E8F0]/60 animate-pulse" />
                   <div className="h-16 w-full rounded-xl bg-[#F8F7F3] animate-pulse mt-1" />
-                  <div className="h-10 w-full rounded-full bg-[#DCEDE5]/60 animate-pulse mt-2" />
+                  <div className="h-10 w-full rounded-full bg-[#E6F7F7]/60 animate-pulse mt-2" />
                 </div>
               </div>
             ))}
@@ -604,15 +604,15 @@ export default function AiPlannerApp() {
       {mode === 'questionnaire' && (
         <>
           {/* Phase 14B.4 — Dual-mode Entry: Conversational Prompt + Step-by-Step Survey */}
-          <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-5 sm:p-6 shadow-[0_8px_28px_-16px_rgba(16,61,53,0.12)] flex flex-col gap-4">
+          <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-5 sm:p-6 shadow-[0_8px_28px_-16px_rgba(11,37,59,0.12)] flex flex-col gap-4">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               <div className="lg:col-span-8 flex flex-col gap-3">
                 <div className="flex items-center gap-2">
-                  <span className="w-7 h-7 rounded-xl bg-[#DCEDE5] text-[#087F73] flex items-center justify-center shrink-0">
+                  <span className="w-7 h-7 rounded-xl bg-[#E6F7F7] text-[#007F7B] flex items-center justify-center shrink-0">
                     <span className="material-symbols-outlined text-[17px]" aria-hidden="true">chat_spark</span>
                   </span>
                   <div>
-                    <h2 className="font-headline text-sm sm:text-base font-bold text-[#142D29]">
+                    <h2 className="font-headline text-sm sm:text-base font-bold text-[#102F43]">
                       1. Lên kế hoạch bằng hội thoại
                     </h2>
                     <p className="text-[11px] text-[#64748B]">
@@ -633,14 +633,14 @@ export default function AiPlannerApp() {
                     value={conversationalPrompt}
                     onChange={e => setConversationalPrompt(e.target.value)}
                     placeholder="Ví dụ: Tôi muốn đi Đà Lạt 3 ngày 2 đêm, ngân sách 4 triệu, thích thiên nhiên và những nơi yên tĩnh..."
-                    className="flex-1 rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-4 py-2.5 text-xs sm:text-sm text-[#142D29] focus:border-[#087F73] focus:bg-white transition-colors"
+                    className="flex-1 rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-4 py-2.5 text-xs sm:text-sm text-[#102F43] focus:border-[#007F7B] focus:bg-white transition-colors"
                   />
                   <button
                     type="submit"
                     disabled={!conversationalPrompt.trim()}
-                    className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#103D35] hover:bg-[#087F73] text-white font-label text-xs font-semibold transition-colors disabled:opacity-45 shrink-0"
+                    className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0B253B] hover:bg-[#007F7B] text-white font-label text-xs font-semibold transition-colors disabled:opacity-45 shrink-0"
                   >
-                    <span className="material-symbols-outlined text-[16px] text-[#E5C992]" aria-hidden="true">auto_awesome</span>
+                    <span className="material-symbols-outlined text-[16px] text-[#A7F3E8]" aria-hidden="true">auto_awesome</span>
                     <span>Mở Trợ lý AI</span>
                   </button>
                 </form>
@@ -654,7 +654,7 @@ export default function AiPlannerApp() {
                         setConversationalPrompt(chip.prompt);
                         handleOpenConversationalPlanner(chip.prompt);
                       }}
-                      className="px-3 py-1 rounded-full bg-[#F8F7F3] hover:bg-[#DCEDE5] border border-[#E2E8F0] hover:border-[#087F73]/40 text-[11px] font-label font-medium text-[#142D29] transition-colors"
+                      className="px-3 py-1 rounded-full bg-[#F8F7F3] hover:bg-[#E6F7F7] border border-[#E2E8F0] hover:border-[#007F7B]/40 text-[11px] font-label font-medium text-[#102F43] transition-colors"
                     >
                       {chip.label}
                     </button>
@@ -664,14 +664,14 @@ export default function AiPlannerApp() {
 
               <div className="lg:col-span-4 rounded-2xl bg-[#F8F7F3] border border-[#E2E8F0]/80 p-4 flex flex-col justify-between gap-2.5">
                 <div>
-                  <h2 className="font-headline text-sm font-bold text-[#142D29]">
+                  <h2 className="font-headline text-sm font-bold text-[#102F43]">
                     2. Lên kế hoạch từng bước
                   </h2>
                   <p className="text-[11px] text-[#64748B] mt-1 leading-relaxed">
                     Khảo sát 9 bước ngắn gọn giúp AI hiểu rõ người đồng hành, nhịp độ, ngân sách, chỗ ở và ăn uống để trả về 3 phương án sát nhu cầu nhất.
                   </p>
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-[#087F73] font-label font-semibold pt-2 border-t border-[#E2E8F0]/80">
+                <div className="flex items-center justify-between text-[11px] text-[#007F7B] font-label font-semibold pt-2 border-t border-[#E2E8F0]/80">
                   <span>Khảo sát: 0 Credit</span>
                   <span className="tm-num">Đang ở bước {step}/9</span>
                 </div>
@@ -732,19 +732,19 @@ export default function AiPlannerApp() {
       {/* MODE: ITINERARY LOADING (UI-401 Split Timeline Skeleton) */}
       {mode === 'itinerary_loading' && (
         <section aria-busy="true" className="flex flex-col gap-6 tm-tab-panel">
-          <div className="rounded-[24px] bg-[#103D35] text-white p-7 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-[0_14px_38px_-16px_rgba(16,61,53,0.4)]">
+          <div className="rounded-[24px] border border-white/35 bg-[linear-gradient(115deg,#07525F_0%,#007D7A_55%,#07877F_100%)] text-white p-7 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-[0_12px_32px_rgba(0,125,122,0.16)]">
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-[26px] text-[#E5C992] animate-spin">progress_activity</span>
+                <span className="material-symbols-outlined text-[26px] text-[#A7F3E8] animate-spin">progress_activity</span>
               </div>
               <div className="flex flex-col gap-1.5">
-                <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#E5C992]">
+                <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#A7F3E8]">
                   Đang dựng lịch trình chi tiết
                 </span>
                 <h2 className="font-headline text-xl sm:text-2xl font-bold text-white">
                   TripMate AI đang sắp xếp từng ngày & dự toán ngân sách
                 </h2>
-                <p className="text-sm text-[#DCEDE5] font-medium">
+                <p className="text-sm text-[#E6F7F7] font-medium">
                   {ITINERARY_LOADING_PHASES[phaseIdx % ITINERARY_LOADING_PHASES.length]}
                 </p>
                 <p className="text-xs text-white/70 max-w-xl">
@@ -753,7 +753,7 @@ export default function AiPlannerApp() {
               </div>
             </div>
             <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 border border-white/20 text-xs font-label text-white shrink-0 self-start md:self-center">
-              <span className="w-2 h-2 rounded-full bg-[#E5C992] animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-[#A7F3E8] animate-pulse" />
               <span className="tm-num">Bước {(phaseIdx % ITINERARY_LOADING_PHASES.length) + 1}/{ITINERARY_LOADING_PHASES.length}</span>
             </div>
           </div>
@@ -762,14 +762,14 @@ export default function AiPlannerApp() {
             <div className="lg:col-span-7 flex flex-col gap-3">
               {[0, 1, 2].map(i => (
                 <div key={i} className="rounded-2xl bg-white border border-[#E2E8F0] p-5 flex flex-col gap-2.5">
-                  <div className="h-4 w-36 rounded bg-[#DCEDE5]/80 animate-pulse" />
+                  <div className="h-4 w-36 rounded bg-[#E6F7F7]/80 animate-pulse" />
                   <div className="h-5 w-2/3 rounded bg-[#E2E8F0]/80 animate-pulse" />
                   <div className="h-3.5 w-full rounded bg-[#E2E8F0]/50 animate-pulse" />
                 </div>
               ))}
             </div>
             <div className="lg:col-span-5 rounded-2xl bg-white border border-[#E2E8F0] p-5 flex flex-col gap-3">
-              <div className="h-48 rounded-xl bg-[#DCEDE5]/50 animate-pulse" />
+              <div className="h-48 rounded-xl bg-[#E6F7F7]/50 animate-pulse" />
               <div className="h-4 w-1/2 rounded bg-[#E2E8F0]/80 animate-pulse" />
               <div className="h-3.5 w-3/4 rounded bg-[#E2E8F0]/50 animate-pulse" />
             </div>
@@ -849,19 +849,19 @@ export default function AiPlannerApp() {
 
       {/* SAVED DETAILED ITINERARIES (0 Credit) */}
       {itineraries.length > 0 && (
-        <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 flex flex-col gap-4 shadow-[0_8px_28px_-14px_rgba(16,61,53,0.08)]">
+        <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 flex flex-col gap-4 shadow-[0_8px_28px_-14px_rgba(11,37,59,0.08)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#C5A46D]">
+              <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#007F7B]">
                 Đã lưu sẵn • 0 AI Credit
               </span>
-              <h2 className="font-headline text-lg font-bold text-[#142D29]">
+              <h2 className="font-headline text-lg font-bold text-[#102F43]">
                 Lịch trình chi tiết AI đã tạo ({itineraries.length})
               </h2>
             </div>
             <Link
               href="/ai-history"
-              className="inline-flex items-center gap-1 text-xs font-label font-semibold text-[#087F73] hover:text-[#103D35] transition-colors"
+              className="inline-flex items-center gap-1 text-xs font-label font-semibold text-[#007F7B] hover:text-[#0B253B] transition-colors"
             >
               <span>Xem toàn bộ lịch sử AI</span>
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
@@ -883,18 +883,18 @@ export default function AiPlannerApp() {
                   }}
                   className={`p-4 rounded-2xl border-2 text-left transition-all ${
                     active
-                      ? 'border-[#103D35] bg-[#DCEDE5]/40 shadow-xs'
-                      : 'border-[#E2E8F0] bg-[#F8F7F3]/50 hover:border-[#087F73]/60 hover:bg-white'
+                      ? 'border-[#0B253B] bg-[#E6F7F7]/40 shadow-xs'
+                      : 'border-[#E2E8F0] bg-[#F8F7F3]/50 hover:border-[#007F7B]/60 hover:bg-white'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <strong className="font-headline text-sm font-bold text-[#142D29] truncate">{item.title}</strong>
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#DCEDE5] text-[#103D35] font-label text-[11px] font-semibold shrink-0 tm-num">
+                    <strong className="font-headline text-sm font-bold text-[#102F43] truncate">{item.title}</strong>
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#E6F7F7] text-[#0B253B] font-label text-[11px] font-semibold shrink-0 tm-num">
                       {item.durationDays} ngày
                     </span>
                   </div>
                   <p className="text-xs text-[#64748B] mt-1.5 tm-num">
-                    {item.destination} • {item.travelerCount} người • <strong className="text-[#087F73]">{money(item.estimatedTotalCost)}</strong>
+                    {item.destination} • {item.travelerCount} người • <strong className="text-[#007F7B]">{money(item.estimatedTotalCost)}</strong>
                   </p>
                 </button>
               );
@@ -905,13 +905,13 @@ export default function AiPlannerApp() {
 
       {/* SAVED HISTORY (0 Credit) */}
       {history.length > 0 && (
-        <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 flex flex-col gap-4 shadow-[0_8px_28px_-14px_rgba(16,61,53,0.08)]">
+        <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 flex flex-col gap-4 shadow-[0_8px_28px_-14px_rgba(11,37,59,0.08)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#64748B]">
                 Mở lại miễn phí (0 Credit)
               </span>
-              <h2 className="font-headline text-lg font-bold text-[#142D29]">
+              <h2 className="font-headline text-lg font-bold text-[#102F43]">
                 Các bộ 3 phương án đã tạo ({history.length})
               </h2>
             </div>
@@ -931,14 +931,14 @@ export default function AiPlannerApp() {
                   }}
                   className={`p-4 rounded-2xl border-2 text-left transition-all ${
                     active
-                      ? 'border-[#103D35] bg-[#DCEDE5]/40 shadow-xs'
-                      : 'border-[#E2E8F0] bg-[#F8F7F3]/50 hover:border-[#087F73]/60 hover:bg-white'
+                      ? 'border-[#0B253B] bg-[#E6F7F7]/40 shadow-xs'
+                      : 'border-[#E2E8F0] bg-[#F8F7F3]/50 hover:border-[#007F7B]/60 hover:bg-white'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <strong className="font-headline text-sm font-bold text-[#142D29] truncate">{item.destination}</strong>
+                    <strong className="font-headline text-sm font-bold text-[#102F43] truncate">{item.destination}</strong>
                     {item.selectedOptionId && (
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#DCEDE5] text-[#087F73] font-label text-[11px] font-semibold">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#E6F7F7] text-[#007F7B] font-label text-[11px] font-semibold">
                         Đã chọn
                       </span>
                     )}

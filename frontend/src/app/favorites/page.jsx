@@ -77,9 +77,9 @@ function FavoritesContent() {
   return (
     <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6 tm-tab-panel">
       {/* Header */}
-      <section className="rounded-[24px] bg-[#103D35] text-white p-6 sm:p-8 shadow-[0_14px_38px_-16px_rgba(16,61,53,0.4)] flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <section className="rounded-[24px] border border-white/35 bg-[linear-gradient(115deg,#07525F_0%,#007D7A_55%,#07877F_100%)] text-white p-6 sm:p-8 shadow-[0_12px_32px_rgba(0,125,122,0.16)] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#E5C992]">
+          <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#A7F3E8]">
             Bộ sưu tập cá nhân • {items.length} địa điểm
           </span>
           <h1 className="font-headline text-2xl sm:text-3xl font-extrabold text-white mt-1">
@@ -91,7 +91,7 @@ function FavoritesContent() {
         </div>
         <Link
           href="/app/explore"
-          className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#087F73] hover:bg-[#06665D] text-white text-xs font-label font-semibold w-fit transition-colors shrink-0"
+          className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#007F7B] hover:bg-[#006C69] text-white text-xs font-label font-semibold w-fit transition-colors shrink-0"
         >
           <span className="material-symbols-outlined text-[16px]" aria-hidden="true">explore</span>
           <span>Khám phá thêm</span>
@@ -99,7 +99,7 @@ function FavoritesContent() {
       </section>
 
       {banner && (
-        <div role="status" className="rounded-xl border border-[#087F73]/30 bg-[#DCEDE5]/60 p-3.5 text-xs text-[#103D35] font-medium flex items-center justify-between">
+        <div role="status" className="rounded-xl border border-[#007F7B]/30 bg-[#E6F7F7]/60 p-3.5 text-xs text-[#0B253B] font-medium flex items-center justify-between">
           <span>{banner}</span>
           <button type="button" onClick={() => setBanner('')} className="font-bold">×</button>
         </div>
@@ -113,20 +113,20 @@ function FavoritesContent() {
       {/* Search & Province Filter (UI-508) */}
       <section className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
         <div className="relative flex-1 max-w-md flex items-center">
-          <span className="material-symbols-outlined text-[18px] text-[#087F73] absolute left-3.5" aria-hidden="true">search</span>
+          <span className="material-symbols-outlined text-[18px] text-[#007F7B] absolute left-3.5" aria-hidden="true">search</span>
           <input
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Tìm theo tên địa điểm hoặc tỉnh thành…"
-            className="w-full rounded-full border border-[#E2E8F0] bg-white pl-10 pr-4 py-2 text-xs sm:text-sm text-[#142D29]"
+            className="w-full rounded-full border border-[#E2E8F0] bg-white pl-10 pr-4 py-2 text-xs sm:text-sm text-[#102F43]"
           />
         </div>
         <select
           value={province}
           onChange={e => setProvince(e.target.value)}
           aria-label="Lọc theo tỉnh thành"
-          className="rounded-full border border-[#E2E8F0] bg-white px-4 py-2 text-xs sm:text-sm text-[#142D29] sm:w-52"
+          className="rounded-full border border-[#E2E8F0] bg-white px-4 py-2 text-xs sm:text-sm text-[#102F43] sm:w-52"
         >
           <option value="ALL">Tất cả tỉnh / thành ({items.length})</option>
           {provinces.map(p => (
@@ -138,7 +138,7 @@ function FavoritesContent() {
             type="button"
             onClick={() => setViewMode('grid')}
             className={`px-3 py-1.5 rounded-full text-xs font-label font-semibold transition-colors ${
-              viewMode === 'grid' ? 'bg-[#103D35] text-white' : 'text-[#64748B]'
+              viewMode === 'grid' ? 'bg-[#0B253B] text-white' : 'text-[#64748B]'
             }`}
           >
             Lưới
@@ -147,7 +147,7 @@ function FavoritesContent() {
             type="button"
             onClick={() => setViewMode('list')}
             className={`px-3 py-1.5 rounded-full text-xs font-label font-semibold transition-colors ${
-              viewMode === 'list' ? 'bg-[#103D35] text-white' : 'text-[#64748B]'
+              viewMode === 'list' ? 'bg-[#0B253B] text-white' : 'text-[#64748B]'
             }`}
           >
             Danh sách
@@ -166,9 +166,9 @@ function FavoritesContent() {
           <span className="w-12 h-12 rounded-2xl bg-[#F8F7F3] text-[#64748B] flex items-center justify-center">
             <span className="material-symbols-outlined text-[26px]">favorite_border</span>
           </span>
-          <p className="font-headline text-base font-bold text-[#142D29]">Chưa có địa điểm yêu thích nào</p>
+          <p className="font-headline text-base font-bold text-[#102F43]">Chưa có địa điểm yêu thích nào</p>
           <p className="text-xs text-[#64748B]">Nhấn biểu tượng trái tim trên bất kỳ địa điểm nào trong mục Khám phá để lưu vào đây.</p>
-          <Link href="/app/explore" className="px-5 py-2 rounded-full bg-[#103D35] text-white text-xs font-label font-semibold">
+          <Link href="/app/explore" className="px-5 py-2 rounded-full bg-[#0B253B] text-white text-xs font-label font-semibold">
             Đi tới Khám phá
           </Link>
         </div>
@@ -177,7 +177,7 @@ function FavoritesContent() {
           {filtered.map(d => (
             <article
               key={d.id}
-              className={`group rounded-[22px] border border-[#E2E8F0] bg-white overflow-hidden shadow-[0_8px_24px_-14px_rgba(16,61,53,0.1)] hover:border-[#087F73]/60 tm-card-hover flex ${
+              className={`group rounded-[22px] border border-[#E2E8F0] bg-white overflow-hidden shadow-[0_8px_24px_-14px_rgba(11,37,59,0.1)] hover:border-[#007F7B]/60 tm-card-hover flex ${
                 viewMode === 'list' ? 'flex-col sm:flex-row' : 'flex-col justify-between'
               }`}
             >
@@ -190,22 +190,22 @@ function FavoritesContent() {
                     imageUrl={d.imageUrl}
                     aspectClass={viewMode === 'list' ? 'aspect-[16/10] sm:h-full sm:aspect-auto' : 'aspect-[16/10]'}
                   >
-                    <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-white/95 text-[#103D35] text-[11px] font-label font-bold">
+                    <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-white/95 text-[#0B253B] text-[11px] font-label font-bold">
                       {d.province}
                     </span>
                   </TravelImage>
                 </Link>
                 <div className="p-5 flex flex-col gap-1.5">
-                  <span className="text-[11px] font-label font-semibold text-[#087F73]">{d.category}</span>
+                  <span className="text-[11px] font-label font-semibold text-[#007F7B]">{d.category}</span>
                   <Link
                     href={`/explore/${d.slug}?from=workspace&source=favorites`}
-                    className="font-headline text-lg font-bold text-[#142D29] group-hover:text-[#087F73] transition-colors"
+                    className="font-headline text-lg font-bold text-[#102F43] group-hover:text-[#007F7B] transition-colors"
                   >
                     {d.name}
                   </Link>
                   <p className="text-xs text-[#64748B] line-clamp-2">{d.shortDescription}</p>
                   {d.estimatedMaxCostVnd != null && (
-                    <p className="text-[11px] text-[#142D29] tm-num font-semibold pt-1">
+                    <p className="text-[11px] text-[#102F43] tm-num font-semibold pt-1">
                       Tham khảo: {d.estimatedMaxCostVnd === 0 ? 'Miễn phí' : `${money(d.estimatedMinCostVnd)} – ${money(d.estimatedMaxCostVnd)}`}
                     </p>
                   )}
@@ -217,20 +217,20 @@ function FavoritesContent() {
                   <div className="flex items-center gap-2">
                     <Link
                       href={`/app/ai-planner?destination=${encodeURIComponent(d.province)}`}
-                      className="px-3 py-1.5 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white font-label font-semibold transition-colors"
+                      className="px-3 py-1.5 rounded-full bg-[#0B253B] hover:bg-[#007F7B] text-white font-label font-semibold transition-colors"
                     >
                       Lập lịch AI
                     </Link>
                     <button
                       type="button"
                       onClick={() => setAddingPlace(d)}
-                      className="px-3 py-1.5 rounded-full border border-[#E2E8F0] bg-[#F8F7F3] hover:border-[#087F73] font-label font-semibold text-[#142D29]"
+                      className="px-3 py-1.5 rounded-full border border-[#E2E8F0] bg-[#F8F7F3] hover:border-[#007F7B] font-label font-semibold text-[#102F43]"
                     >
                       + Chuyến đi
                     </button>
                     <Link
                       href={`/app/map?q=${encodeURIComponent(d.name)}`}
-                      className="px-2.5 py-1.5 rounded-full border border-[#E2E8F0] bg-white hover:border-[#087F73] font-label font-semibold text-[#64748B] hover:text-[#103D35]"
+                      className="px-2.5 py-1.5 rounded-full border border-[#E2E8F0] bg-white hover:border-[#007F7B] font-label font-semibold text-[#64748B] hover:text-[#0B253B]"
                     >
                       Bản đồ
                     </Link>
@@ -252,7 +252,7 @@ function FavoritesContent() {
       {/* Shared AddPlaceToTripForm Modal (No hardcoded Day 1 09:00-11:00) */}
       {addingPlace && (
         <div
-          className="fixed inset-0 z-50 bg-[#103D35]/55 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0B253B]/55 backdrop-blur-xs flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label={`Thêm ${addingPlace.name} vào chuyến đi`}

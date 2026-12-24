@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import glass from './Sunrise.module.css';
 
 const SHOWCASE_SLIDES = [
   {
@@ -37,6 +38,7 @@ const FEATURE_PILLS = [
 ];
 
 export default function AuthSplitShell({
+  immersive = false,
   imageSrc,
   imageAlt,
   locationLabel,
@@ -93,6 +95,55 @@ export default function AuthSplitShell({
   }, [slides]);
 
   const currentSlide = slides[activeIdx] || slides[0];
+
+  if (immersive) {
+    const fallbackBg = isRegisterRoute
+      ? '/images/auth/hills.webp'
+      : pathname?.includes('forgot-password')
+      ? '/images/destinations/ha-giang/song-nho-que-hem-tu-san.webp'
+      : pathname?.includes('reset-password')
+      ? '/images/destinations/sa-pa/dinh-fansipan.webp'
+      : pathname?.includes('verify-email')
+      ? '/images/destinations/da-nang/my-khe.webp'
+      : '/images/auth/beach.webp';
+
+    const resolvedLocation = isRegisterRoute
+      ? 'Ảnh minh họa AI'
+      : pathname?.includes('forgot-password')
+      ? 'Hẻm Tu Sản – Sông Nho Quế, Hà Giang'
+      : pathname?.includes('reset-password')
+      ? 'Đỉnh Fansipan, Sa Pa'
+      : pathname?.includes('verify-email')
+      ? 'Biển Mỹ Khê, Đà Nẵng'
+      : 'Ảnh minh họa AI';
+
+    return (
+      <main
+        className={glass.scene}
+        style={{ '--auth-bg-image': `url('${fallbackBg}')` }}
+      >
+        <section className={glass.card}>
+          <div className={glass.cardTopRow}>
+            <Link href="/" className={glass.brand} aria-label="TripMate AI – Trang chủ">
+              <span className={glass.brandIcon}>
+                <span className="material-symbols-outlined text-[19px]" aria-hidden="true">explore</span>
+              </span>
+              <span>TripMate <span style={{ color: '#007F7B' }}>AI</span></span>
+            </Link>
+            <Link href="/" className={glass.backHome}>
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_back</span>
+              <span>Trang chủ</span>
+            </Link>
+          </div>
+          {children}
+        </section>
+        <div className={glass.cardLocation} aria-hidden="true">
+          <span className="material-symbols-outlined text-[14px] text-[#A7F3E8]">location_on</span>
+          <span>{resolvedLocation}</span>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background text-on-background font-body antialiased grid grid-cols-1 lg:grid-cols-12">

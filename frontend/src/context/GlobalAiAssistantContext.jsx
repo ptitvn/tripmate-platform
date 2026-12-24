@@ -163,14 +163,14 @@ export function GlobalAiAssistantProvider({ children }) {
           onClick={() => setOpen(true)}
           aria-label="Mở trợ lý Hỏi TripMate"
           title="Hỏi TripMate AI"
-          className="group no-print fixed bottom-5 right-5 z-40 hidden lg:inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white shadow-[0_10px_24px_-6px_rgba(16,61,53,0.55)] border border-white/15 hover:scale-105 active:scale-95 transition-all"
+          className="group no-print fixed bottom-5 right-5 z-40 hidden lg:inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#0B253B] hover:bg-[#007F7B] text-white shadow-[0_10px_24px_-6px_rgba(11,37,59,0.55)] border border-white/15 hover:scale-105 active:scale-95 transition-all"
         >
-          <span className="material-symbols-outlined text-[22px] text-[#E5C992]" aria-hidden="true">
+          <span className="material-symbols-outlined text-[22px] text-[#A7F3E8]" aria-hidden="true">
             auto_awesome
           </span>
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute right-14 whitespace-nowrap rounded-full bg-[#103D35] px-3 py-1.5 text-xs font-label font-semibold text-white shadow-md opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all"
+            className="pointer-events-none absolute right-14 whitespace-nowrap rounded-full bg-[#0B253B] px-3 py-1.5 text-xs font-label font-semibold text-white shadow-md opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all"
           >
             Hỏi TripMate
           </span>

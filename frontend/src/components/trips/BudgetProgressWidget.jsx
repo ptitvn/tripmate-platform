@@ -2,9 +2,9 @@
 import { money } from '@/lib/api';
 
 const CATEGORY_COLORS = {
-  'Di chuyển': '#087F73',
-  'Ăn uống': '#C5A46D',
-  'Lưu trú': '#103D35',
+  'Di chuyển': '#007F7B',
+  'Ăn uống': '#007F7B',
+  'Lưu trú': '#0B253B',
   'Tham quan': '#2E9B8F',
   'Giải trí': '#8B6F47',
   'Khác': '#94A3B8',
@@ -22,10 +22,10 @@ export function CircularProgressRing({ percent = 0, size = 56, strokeWidth = 5, 
   const r = (size - strokeWidth) / 2;
   const c = 2 * Math.PI * r;
   const offset = c - (clamped / 100) * c;
-  const strokeColor = overBudget ? '#DC2626' : '#087F73';
+  const strokeColor = overBudget ? '#DC2626' : '#007F7B';
 
   return (
-    <div className="relative inline-flex items-center justify-center shrink-0" style={{ width: size, height: size }}>
+    <div className="relative inline-flex items-center justify-center shrink-0" data-progress style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#E2E8F0" strokeWidth={strokeWidth} />
         <circle
@@ -43,7 +43,7 @@ export function CircularProgressRing({ percent = 0, size = 56, strokeWidth = 5, 
       </svg>
       <span
         className={`absolute text-[11px] font-headline font-extrabold tm-num ${
-          overBudget ? 'text-error' : 'text-[#142D29]'
+          overBudget ? 'text-error' : 'text-[#102F43]'
         }`}
       >
         {label ?? `${Math.round(Number.isFinite(percent) ? percent : 0)}%`}
@@ -79,7 +79,7 @@ export default function BudgetProgressWidget({
           <p className="text-[11px] font-label font-semibold uppercase tracking-wider text-[#64748B]">
             Ngân sách chuyến đi
           </p>
-          <p className="font-headline text-lg font-extrabold text-[#142D29] tm-num truncate mt-0.5">
+          <p className="font-headline text-lg font-extrabold text-[#102F43] tm-num truncate mt-0.5">
             {planned > 0 ? money(planned) : 'Chưa đặt ngân sách'}
           </p>
         </div>
@@ -95,16 +95,16 @@ export default function BudgetProgressWidget({
         <div className="h-2 w-full rounded-full bg-[#E2E8F0]/80 overflow-hidden" role="progressbar" aria-valuenow={barPercent} aria-valuemin={0} aria-valuemax={100}>
           <div
             className={`h-full rounded-full transition-all duration-300 ease-out motion-reduce:transition-none ${
-              overBudget ? 'bg-error' : rawPercent >= 80 ? 'bg-[#C5A46D]' : 'bg-[#087F73]'
+              overBudget ? 'bg-error' : rawPercent >= 80 ? 'bg-[#007F7B]' : 'bg-[#007F7B]'
             }`}
             style={{ width: `${barPercent}%` }}
           />
         </div>
         <div className="flex items-center justify-between gap-2 text-[11px] tm-num">
           <span className="text-[#64748B]">
-            {spentLabel}: <strong className="text-[#142D29]">{money(spent)}</strong>
+            {spentLabel}: <strong className="text-[#102F43]">{money(spent)}</strong>
           </span>
-          <span className={`font-semibold ${overBudget ? 'text-error' : 'text-[#087F73]'}`}>
+          <span className={`font-semibold ${overBudget ? 'text-error' : 'text-[#007F7B]'}`}>
             {planned <= 0
               ? '—'
               : overBudget
@@ -156,7 +156,7 @@ export default function BudgetProgressWidget({
                       <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
                       <span className="truncate">{c.label}</span>
                     </span>
-                    <span className="font-semibold text-[#142D29] tm-num shrink-0">{money(c.amount)}</span>
+                    <span className="font-semibold text-[#102F43] tm-num shrink-0">{money(c.amount)}</span>
                   </div>
                 );
               })}

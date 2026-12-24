@@ -115,11 +115,11 @@ export default function ProfileContent() {
   return (
     <main className="flex-1 w-full max-w-[1000px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6 tm-tab-panel">
       {/* Forest Green Profile Header (UI-801) */}
-      <section className="rounded-[24px] bg-[#103D35] text-white p-6 sm:p-8 shadow-[0_14px_38px_-16px_rgba(16,61,53,0.4)] flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+      <section className="rounded-[24px] bg-[#0B253B] text-white p-6 sm:p-8 shadow-[0_14px_38px_-16px_rgba(11,37,59,0.4)] flex flex-col sm:flex-row sm:items-center justify-between gap-5">
         <div className="flex items-center gap-4">
           <UserAvatar user={{ ...user, name: displayName }} sizeClass="w-16 h-16 ring-2 ring-white/30" textClass="text-xl" />
           <div>
-            <span className="text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#E5C992]">
+            <span className="text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#A7F3E8]">
               Hồ sơ thành viên TripMate
             </span>
             <h1 className="font-headline text-2xl font-extrabold text-white mt-0.5">{displayName}</h1>
@@ -165,7 +165,7 @@ export default function ProfileContent() {
         </div>
       )}
       {notice && (
-        <div role="status" className="rounded-xl border border-[#087F73]/30 bg-[#DCEDE5]/60 p-4 text-xs text-[#103D35] font-medium">
+        <div role="status" className="rounded-xl border border-[#007F7B]/30 bg-[#E6F7F7]/60 p-4 text-xs text-[#0B253B] font-medium">
           {notice}
         </div>
       )}
@@ -182,22 +182,22 @@ export default function ProfileContent() {
       {travelPrefs?.configured && (
         <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex flex-col gap-2">
-            <span className="text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#C5A46D]">
+            <span className="text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#007F7B]">
               Sở thích du lịch cá nhân hóa
             </span>
             <div className="flex flex-wrap items-center gap-2 text-xs">
               {travelPrefs.personalityStyle && (
-                <span className="px-3 py-1 rounded-full bg-[#103D35] text-white font-label font-semibold">
+                <span className="px-3 py-1 rounded-full bg-[#0B253B] text-white font-label font-semibold">
                   Phong cách: {travelPrefs.personalityStyle}
                 </span>
               )}
               {travelPrefs.pace && (
-                <span className="px-3 py-1 rounded-full bg-[#DCEDE5] text-[#103D35] font-label font-semibold">
+                <span className="px-3 py-1 rounded-full bg-[#E6F7F7] text-[#0B253B] font-label font-semibold">
                   Nhịp độ: {travelPrefs.pace}
                 </span>
               )}
               {(travelPrefs.interests || []).slice(0, 5).map(i => (
-                <span key={i} className="px-2.5 py-1 rounded-full bg-[#F8F7F3] border border-[#E2E8F0] text-[#142D29]">
+                <span key={i} className="px-2.5 py-1 rounded-full bg-[#F8F7F3] border border-[#E2E8F0] text-[#102F43]">
                   {i}
                 </span>
               ))}
@@ -205,7 +205,7 @@ export default function ProfileContent() {
           </div>
           <Link
             href="/preferences"
-            className="text-xs font-label font-semibold text-[#087F73] hover:underline shrink-0"
+            className="text-xs font-label font-semibold text-[#007F7B] hover:underline shrink-0"
           >
             Cập nhật sở thích →
           </Link>
@@ -217,7 +217,7 @@ export default function ProfileContent() {
       ) : (
         <form onSubmit={handleSave} className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-xs flex flex-col gap-5">
           <div>
-            <h2 className="font-headline text-lg font-bold text-[#142D29]">Chỉnh sửa thông tin cá nhân</h2>
+            <h2 className="font-headline text-lg font-bold text-[#102F43]">Chỉnh sửa thông tin cá nhân</h2>
             <p className="text-xs text-[#64748B] mt-0.5">
               Tên và ảnh đại diện sẽ được cập nhật trên toàn bộ TripMate và không bị ghi đè khi bạn đăng nhập lại bằng Google.
             </p>
@@ -225,7 +225,7 @@ export default function ProfileContent() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <label className="flex flex-col gap-1.5">
-              <span className="font-label font-semibold text-[#142D29]">Họ và tên *</span>
+              <span className="font-label font-semibold text-[#102F43]">Họ và tên *</span>
               <input
                 type="text"
                 required
@@ -233,12 +233,12 @@ export default function ProfileContent() {
                 maxLength={80}
                 value={form.name}
                 onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-                className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#142D29] focus:border-[#087F73] focus:bg-white"
+                className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#102F43] focus:border-[#007F7B] focus:bg-white"
               />
             </label>
 
             <label className="flex flex-col gap-1.5">
-              <span className="font-label font-semibold text-[#142D29]">Email đăng nhập</span>
+              <span className="font-label font-semibold text-[#102F43]">Email đăng nhập</span>
               <input
                 type="email"
                 readOnly
@@ -249,24 +249,24 @@ export default function ProfileContent() {
             </label>
 
             <label className="flex flex-col gap-1.5">
-              <span className="font-label font-semibold text-[#142D29]">Thành phố hiện tại</span>
+              <span className="font-label font-semibold text-[#102F43]">Thành phố hiện tại</span>
               <input
                 type="text"
                 maxLength={100}
                 placeholder="VD: Hà Nội, Đà Nẵng, TP. Hồ Chí Minh"
                 value={form.city}
                 onChange={e => setForm(f => ({ ...f, city: e.target.value }))}
-                className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#142D29] focus:border-[#087F73] focus:bg-white"
+                className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#102F43] focus:border-[#007F7B] focus:bg-white"
               />
             </label>
 
             <div className="grid grid-cols-2 gap-3">
               <label className="flex flex-col gap-1.5">
-                <span className="font-label font-semibold text-[#142D29]">Ngôn ngữ</span>
+                <span className="font-label font-semibold text-[#102F43]">Ngôn ngữ</span>
                 <select
                   value={form.language}
                   onChange={e => setForm(f => ({ ...f, language: e.target.value }))}
-                  className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3 py-2.5 text-sm text-[#142D29]"
+                  className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3 py-2.5 text-sm text-[#102F43]"
                 >
                   <option value="vi">Tiếng Việt</option>
                   <option value="en">English</option>
@@ -274,11 +274,11 @@ export default function ProfileContent() {
               </label>
 
               <label className="flex flex-col gap-1.5">
-                <span className="font-label font-semibold text-[#142D29]">Tiền tệ mặc định</span>
+                <span className="font-label font-semibold text-[#102F43]">Tiền tệ mặc định</span>
                 <select
                   value={form.currency}
                   onChange={e => setForm(f => ({ ...f, currency: e.target.value }))}
-                  className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3 py-2.5 text-sm text-[#142D29]"
+                  className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3 py-2.5 text-sm text-[#102F43]"
                 >
                   <option value="VND">VND (₫)</option>
                   <option value="USD">USD ($)</option>
@@ -289,7 +289,7 @@ export default function ProfileContent() {
 
           <label className="flex flex-col gap-1.5 text-xs">
             <div className="flex items-center justify-between">
-              <span className="font-label font-semibold text-[#142D29]">Giới thiệu ngắn</span>
+              <span className="font-label font-semibold text-[#102F43]">Giới thiệu ngắn</span>
               <span className="text-[11px] text-[#64748B] tm-num">{form.bio.length}/300</span>
             </div>
             <textarea
@@ -298,22 +298,22 @@ export default function ProfileContent() {
               placeholder="Chia sẻ đôi nét về phong cách du lịch yêu thích của bạn…"
               value={form.bio}
               onChange={e => setForm(f => ({ ...f, bio: e.target.value }))}
-              className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#142D29] focus:border-[#087F73] focus:bg-white"
+              className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#102F43] focus:border-[#007F7B] focus:bg-white"
             />
           </label>
 
-          <label className="flex items-center gap-2.5 text-xs text-[#142D29] cursor-pointer">
+          <label className="flex items-center gap-2.5 text-xs text-[#102F43] cursor-pointer">
             <input
               type="checkbox"
               checked={form.profilePublic}
               onChange={e => setForm(f => ({ ...f, profilePublic: e.target.checked }))}
-              className="rounded border-[#E2E8F0] text-[#087F73] focus:ring-[#087F73]"
+              className="rounded border-[#E2E8F0] text-[#007F7B] focus:ring-[#007F7B]"
             />
             <span>Cho phép hiển thị tên và thành phố trên các bài chia sẻ lịch trình cộng đồng</span>
           </label>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#E2E8F0]">
-            <Link href="/preferences" className="text-xs font-label font-semibold text-[#087F73] hover:underline">
+            <Link href="/preferences" className="text-xs font-label font-semibold text-[#007F7B] hover:underline">
               Cập nhật hồ sơ sở thích du lịch AI →
             </Link>
             <div className="flex items-center gap-2.5">
@@ -321,7 +321,7 @@ export default function ProfileContent() {
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="px-4 py-2.5 rounded-full border border-[#E2E8F0] text-xs font-label font-semibold text-[#142D29] hover:border-[#087F73]"
+                  className="px-4 py-2.5 rounded-full border border-[#E2E8F0] text-xs font-label font-semibold text-[#102F43] hover:border-[#007F7B]"
                 >
                   Hủy thay đổi
                 </button>
@@ -329,7 +329,7 @@ export default function ProfileContent() {
               <button
                 type="submit"
                 disabled={saving || !isDirty}
-                className="px-5 py-2.5 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white text-xs font-label font-semibold disabled:opacity-50 transition-colors"
+                className="px-5 py-2.5 rounded-full bg-[#0B253B] hover:bg-[#007F7B] text-white text-xs font-label font-semibold disabled:opacity-50 transition-colors"
               >
                 {saving ? 'Đang lưu…' : 'Lưu thay đổi hồ sơ'}
               </button>

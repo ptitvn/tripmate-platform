@@ -69,15 +69,29 @@ export const utilitiesService = {
   getExportPreview: (tripId, includeSharedNotes = false) =>
     apiClient.get(`/api/trips/${tripId}/export/preview?includeSharedNotes=${includeSharedNotes}`),
 
-  // Notifications (T077)
+  // Notifications (T077 + Phase 17.1H)
   listNotifications: () => apiClient.get('/api/notifications'),
+  queryNotifications: (params = {}) => {
+    const sp = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '' && v !== 'ALL') sp.set(k, String(v));
+    });
+    if (params.status) sp.set('status', String(params.status));
+    const qs = sp.toString();
+    return apiClient.get(`/api/notifications/feed${qs ? `?${qs}` : ''}`);
+  },
   getUnreadCount: () => apiClient.get('/api/notifications/unread-count'),
   markNotificationRead: (id) => apiClient.patch(`/api/notifications/${id}/read`, {}),
+  markNotificationUnread: (id) => apiClient.patch(`/api/notifications/${id}/unread`, {}),
+  archiveNotification: (id) => apiClient.patch(`/api/notifications/${id}/archive`, {}),
+  restoreNotification: (id) => apiClient.patch(`/api/notifications/${id}/restore`, {}),
   markAllNotificationsRead: () => apiClient.post('/api/notifications/read-all', {}),
+  batchNotifications: (ids, action) => apiClient.post('/api/notifications/batch', { ids, action }),
   deleteNotification: (id) => apiClient.delete(`/api/notifications/${id}`),
   getNotificationPreferences: () => apiClient.get('/api/users/me/notification-preferences'),
   updateNotificationPreferences: (body) =>
     apiClient.put('/api/users/me/notification-preferences', body),
+  resetNotificationPreferences: () => apiClient.post('/api/users/me/notification-preferences/reset', {}),
 
   // Community MVP (T079)
   listCommunityPosts: (params = {}) => {
@@ -96,4 +110,5 @@ export const utilitiesService = {
   copyCommunityTrip: (postId) => apiClient.post(`/api/community/posts/${postId}/copy-trip`, {}),
   reportCommunityPost: (postId, reason, category = 'OTHER') =>
     apiClient.post(`/api/community/posts/${postId}/report`, { reason, category }),
+  listMyCommunityReports: () => apiClient.get('/api/community/posts/reports/my'),
 };

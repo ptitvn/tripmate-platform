@@ -6,7 +6,7 @@ import { formatAdminDateTimeVn, formatDurationVi } from '@/lib/admin-navigation'
 function statusBadge(state) {
   const s = String(state || '').toUpperCase();
   if (['UP', 'HEALTHY_RECENT', 'CONFIGURED', 'ACTIVE', 'ENABLED'].includes(s)) {
-    return { cls: 'bg-[#DCEDE5] text-[#103D35] border-[#087F73]/25', label: s === 'HEALTHY_RECENT' ? 'HOẠT ĐỘNG TỐT' : s };
+    return { cls: 'bg-[#E6F7F7] text-[#0B253B] border-[#007F7B]/25', label: s === 'HEALTHY_RECENT' ? 'HOẠT ĐỘNG TỐT' : s };
   }
   if (['CONFIGURED_NOT_TESTED', 'WARNING'].includes(s)) {
     return { cls: 'bg-amber-50 text-amber-800 border-amber-200', label: s === 'CONFIGURED_NOT_TESTED' ? 'ĐÃ CẤU HÌNH (CHƯA GỌI)' : s };
@@ -31,12 +31,12 @@ function ProgressMeter({ used, total, unit = 'MB', warnPct = 75, critPct = 90 })
   const safeTotal = Number(total || 0);
   const safeUsed = Math.max(0, Number(used || 0));
   const pct = safeTotal > 0 ? Math.min(100, Math.round((safeUsed / safeTotal) * 1000) / 10) : 0;
-  const barColor = pct >= critPct ? '#DC2626' : pct >= warnPct ? '#D97706' : '#087F73';
+  const barColor = pct >= critPct ? '#DC2626' : pct >= warnPct ? '#D97706' : '#007F7B';
 
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-xs tm-num">
-        <span className="font-semibold text-[#142D29]">
+        <span className="font-semibold text-[#102F43]">
           {safeUsed.toLocaleString('vi-VN')} / {safeTotal.toLocaleString('vi-VN')} {unit}
         </span>
         <span className="font-bold" style={{ color: barColor }}>
@@ -176,8 +176,8 @@ export default function AdminSystemHealth() {
       {/* Control Strip */}
       <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex flex-wrap items-center gap-3 text-xs text-[#64748B]">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-[#142D29]">
-            <span className="material-symbols-outlined text-[17px] text-[#087F73]" aria-hidden="true">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-[#102F43]">
+            <span className="material-symbols-outlined text-[17px] text-[#007F7B]" aria-hidden="true">
               schedule
             </span>
             Lần kiểm tra cuối:{' '}
@@ -197,15 +197,15 @@ export default function AdminSystemHealth() {
               type="checkbox"
               checked={autoRefresh}
               onChange={(e) => setAutoRefresh(e.target.checked)}
-              className="rounded border-[#CBD5E1] text-[#087F73] focus:ring-[#087F73]"
+              className="rounded border-[#CBD5E1] text-[#007F7B] focus:ring-[#007F7B]"
             />
-            <span className="font-label font-medium text-[#142D29]">Tự động làm mới (30 giây)</span>
+            <span className="font-label font-medium text-[#102F43]">Tự động làm mới (30 giây)</span>
           </label>
           <button
             type="button"
             disabled={refreshing}
             onClick={() => checkHealth(false)}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#103D35] hover:bg-[#087F73] disabled:opacity-50 px-4 py-1.5 text-xs font-label font-semibold text-white transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#0B253B] hover:bg-[#007F7B] disabled:opacity-50 px-4 py-1.5 text-xs font-label font-semibold text-white transition-colors"
           >
             <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
               refresh
@@ -266,7 +266,7 @@ export default function AdminSystemHealth() {
                     {backendBadge.label}
                   </span>
                 </div>
-                <p className="font-headline text-lg font-extrabold text-[#142D29]">Spring Boot • Java {health.javaVersion || '21'}</p>
+                <p className="font-headline text-lg font-extrabold text-[#102F43]">Spring Boot • Java {health.javaVersion || '21'}</p>
                 <p className="text-[11px] text-[#64748B] tm-num">
                   Phản hồi HTTP: <strong>{apiLatencyMs ?? '—'} ms</strong>
                 </p>
@@ -279,7 +279,7 @@ export default function AdminSystemHealth() {
                     {dbBadge.label}
                   </span>
                 </div>
-                <p className="font-headline text-lg font-extrabold text-[#142D29]">PostgreSQL / JPA</p>
+                <p className="font-headline text-lg font-extrabold text-[#102F43]">PostgreSQL / JPA</p>
                 <p className="text-[11px] text-[#64748B] tm-num">
                   Độ trễ truy vấn kiểm tra: <strong>{health.dbLatencyMs ?? 0} ms</strong> (ẩn URL kết nối)
                 </p>
@@ -292,7 +292,7 @@ export default function AdminSystemHealth() {
                     {aiBadge.label}
                   </span>
                 </div>
-                <p className="font-headline text-base font-extrabold text-[#142D29] truncate" title={health.aiProviderName}>
+                <p className="font-headline text-base font-extrabold text-[#102F43] truncate" title={health.aiProviderName}>
                   {health.aiProviderName}
                 </p>
                 <p className="text-[11px] text-[#64748B]">
@@ -304,11 +304,11 @@ export default function AdminSystemHealth() {
               <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-2 shadow-xs">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-label font-semibold text-[#64748B]">Thời gian hoạt động (Uptime)</span>
-                  <span className="px-2.5 py-0.5 rounded-full border bg-[#F8F7F3] border-[#E2E8F0] text-[10px] font-bold text-[#142D29]">
+                  <span className="px-2.5 py-0.5 rounded-full border bg-[#F8F7F3] border-[#E2E8F0] text-[10px] font-bold text-[#102F43]">
                     {health.maintenanceMode ? 'BẢO TRÌ' : 'ONLINE'}
                   </span>
                 </div>
-                <p className="font-headline text-lg font-extrabold text-[#142D29] tm-num">
+                <p className="font-headline text-lg font-extrabold text-[#102F43] tm-num">
                   {formatDurationVi(health.uptimeSeconds)}
                 </p>
                 <p className="text-[11px] text-[#64748B] tm-num">
@@ -321,7 +321,7 @@ export default function AdminSystemHealth() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-3 shadow-xs">
                 <div className="flex items-center justify-between">
-                  <h2 className="font-headline text-sm font-bold text-[#142D29]">Bộ nhớ JVM Heap</h2>
+                  <h2 className="font-headline text-sm font-bold text-[#102F43]">Bộ nhớ JVM Heap</h2>
                   <span className="text-[11px] text-[#64748B] tm-num">
                     Đã cấp phát: {health.jvmTotalMemoryMb ?? health.jvmUsedMemoryMb} MB
                   </span>
@@ -334,7 +334,7 @@ export default function AdminSystemHealth() {
 
               <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-3 shadow-xs">
                 <div className="flex items-center justify-between">
-                  <h2 className="font-headline text-sm font-bold text-[#142D29]">Tải CPU hệ thống</h2>
+                  <h2 className="font-headline text-sm font-bold text-[#102F43]">Tải CPU hệ thống</h2>
                   <span className="text-[11px] text-[#64748B] tm-num">
                     {health.availableProcessors || 1} luồng xử lý
                   </span>
@@ -353,7 +353,7 @@ export default function AdminSystemHealth() {
 
               <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-3 shadow-xs">
                 <div className="flex items-center justify-between">
-                  <h2 className="font-headline text-sm font-bold text-[#142D29]">Dung lượng ổ đĩa lưu trữ</h2>
+                  <h2 className="font-headline text-sm font-bold text-[#102F43]">Dung lượng ổ đĩa lưu trữ</h2>
                   {hasDisk && (
                     <span className="text-[11px] text-[#64748B] tm-num">
                       Còn trống: {Math.round((Number(health.diskUsableMb) / 1024) * 10) / 10} GB
@@ -378,7 +378,7 @@ export default function AdminSystemHealth() {
               <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-3 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="font-headline text-sm font-bold text-[#142D29]">
+                    <h2 className="font-headline text-sm font-bold text-[#102F43]">
                       Biểu đồ theo dõi phiên trực tiếp ({history.length} mẫu đo thực tế)
                     </h2>
                     <p className="text-[11px] text-[#64748B]">
@@ -400,7 +400,7 @@ export default function AdminSystemHealth() {
                         <span className="text-[10px] text-[#64748B] tm-num">{pt.apiMs}ms</span>
                         <div className="w-full h-16 bg-[#F8F7F3] rounded-t-md flex items-end overflow-hidden">
                           <div
-                            className="w-full bg-[#087F73] rounded-t-md transition-all"
+                            className="w-full bg-[#007F7B] rounded-t-md transition-all"
                             style={{ height: `${hPct}%` }}
                           />
                         </div>

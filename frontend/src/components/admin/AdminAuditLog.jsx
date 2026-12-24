@@ -6,6 +6,7 @@ import {
   translateAuditAction,
   translateAuditResource,
 } from '@/lib/admin-navigation';
+import Drawer from '@/components/ui/Drawer';
 
 function parseMetadataSafe(raw) {
   if (!raw || typeof raw !== 'string') return null;
@@ -19,7 +20,7 @@ function parseMetadataSafe(raw) {
 
 function resultBadgeClass(result) {
   const r = String(result || 'SUCCESS').toUpperCase();
-  if (r === 'SUCCESS') return 'bg-[#DCEDE5] text-[#103D35] border-[#087F73]/25';
+  if (r === 'SUCCESS') return 'bg-[#E6F7F7] text-[#0B253B] border-[#007F7B]/25';
   if (r === 'FAILED' || r === 'ERROR') return 'bg-red-50 text-red-700 border-red-200';
   return 'bg-amber-50 text-amber-800 border-amber-200';
 }
@@ -153,18 +154,18 @@ export default function AdminAuditLog() {
             value={qInput}
             onChange={(e) => setQInput(e.target.value)}
             placeholder="Tìm theo quản trị viên, lý do, mã tài nguyên hoặc hành động..."
-            className="flex-1 min-w-[220px] rounded-xl border border-[#E2E8F0] px-3.5 py-2 text-xs text-[#142D29]"
+            className="flex-1 min-w-[220px] rounded-xl border border-[#E2E8F0] px-3.5 py-2 text-xs text-[#102F43]"
           />
           <button
             type="submit"
-            className="rounded-xl bg-[#103D35] hover:bg-[#087F73] px-4 py-2 text-xs font-label font-semibold text-white transition-colors"
+            className="rounded-xl bg-[#0B253B] hover:bg-[#007F7B] px-4 py-2 text-xs font-label font-semibold text-white transition-colors"
           >
             Tìm kiếm
           </button>
           <button
             type="button"
             onClick={() => loadLogs(filters, page)}
-            className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] hover:border-[#087F73] px-3.5 py-2 text-xs font-label font-semibold text-[#142D29]"
+            className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] hover:border-[#007F7B] px-3.5 py-2 text-xs font-label font-semibold text-[#102F43]"
           >
             <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
               refresh
@@ -186,7 +187,7 @@ export default function AdminAuditLog() {
             <select
               value={filters.actorUserId}
               onChange={(e) => updateFilterField('actorUserId', e.target.value)}
-              className="rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs text-[#142D29]"
+              className="rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs text-[#102F43]"
             >
               <option value="">Tất cả quản trị viên</option>
               {data.actors.map((a) => (
@@ -202,7 +203,7 @@ export default function AdminAuditLog() {
             <select
               value={filters.actionType}
               onChange={(e) => updateFilterField('actionType', e.target.value)}
-              className="rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs text-[#142D29]"
+              className="rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs text-[#102F43]"
             >
               <option value="ALL">Tất cả hành động</option>
               {data.actionTypes.map((act) => (
@@ -218,7 +219,7 @@ export default function AdminAuditLog() {
             <select
               value={filters.resourceType}
               onChange={(e) => updateFilterField('resourceType', e.target.value)}
-              className="rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs text-[#142D29]"
+              className="rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs text-[#102F43]"
             >
               <option value="ALL">Tất cả tài nguyên</option>
               {data.resourceTypes.map((rt) => (
@@ -234,7 +235,7 @@ export default function AdminAuditLog() {
             <select
               value={filters.result}
               onChange={(e) => updateFilterField('result', e.target.value)}
-              className="rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs text-[#142D29]"
+              className="rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs text-[#102F43]"
             >
               <option value="ALL">Tất cả kết quả</option>
               {(data.results.length > 0 ? data.results : ['SUCCESS', 'FAILED']).map((r) => (
@@ -251,7 +252,7 @@ export default function AdminAuditLog() {
               type="date"
               value={filters.fromDate}
               onChange={(e) => updateFilterField('fromDate', e.target.value)}
-              className="rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs text-[#142D29]"
+              className="rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs text-[#102F43]"
             />
           </label>
 
@@ -261,18 +262,18 @@ export default function AdminAuditLog() {
               type="date"
               value={filters.toDate}
               onChange={(e) => updateFilterField('toDate', e.target.value)}
-              className="rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs text-[#142D29]"
+              className="rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs text-[#102F43]"
             />
           </label>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-[#64748B]">
           <span className="tm-num">
-            Tổng cộng: <strong className="text-[#142D29]">{data.totalItems}</strong> bản ghi nhật ký bất biến · Trang{' '}
-            <strong className="text-[#142D29]">{data.page + 1}</strong>/{data.totalPages}
+            Tổng cộng: <strong className="text-[#102F43]">{data.totalItems}</strong> bản ghi nhật ký bất biến · Trang{' '}
+            <strong className="text-[#102F43]">{data.page + 1}</strong>/{data.totalPages}
           </span>
-          <span className="inline-flex items-center gap-1 text-[#103D35] font-medium">
-            <span className="material-symbols-outlined text-[14px] text-[#087F73]" aria-hidden="true">
+          <span className="inline-flex items-center gap-1 text-[#0B253B] font-medium">
+            <span className="material-symbols-outlined text-[14px] text-[#007F7B]" aria-hidden="true">
               lock
             </span>
             Nhật ký bất biến — không cho phép chỉnh sửa hoặc xóa
@@ -306,7 +307,7 @@ export default function AdminAuditLog() {
           </div>
         ) : data.items.length === 0 ? (
           <div className="rounded-xl border border-dashed border-[#E2E8F0] bg-[#F8F7F3] p-8 text-center text-xs text-[#64748B] space-y-2">
-            <p className="font-semibold text-[#142D29]">Không tìm thấy bản ghi nhật ký phù hợp</p>
+            <p className="font-semibold text-[#102F43]">Không tìm thấy bản ghi nhật ký phù hợp</p>
             <p>Hãy thử nới rộng khoảng thời gian hoặc đặt lại bộ lọc tìm kiếm.</p>
           </div>
         ) : (
@@ -327,11 +328,11 @@ export default function AdminAuditLog() {
                 <tbody className="divide-y divide-[#E2E8F0]">
                   {data.items.map((item) => (
                     <tr key={item.id} className="hover:bg-[#F8FAF9] transition-colors">
-                      <td className="py-2.5 pr-3 whitespace-nowrap tm-num text-[#142D29]">
+                      <td className="py-2.5 pr-3 whitespace-nowrap tm-num text-[#102F43]">
                         {formatAdminDateTimeVn(item.createdAt)}
                       </td>
                       <td className="py-2.5 pr-3">
-                        <p className="font-semibold text-[#142D29]">
+                        <p className="font-semibold text-[#102F43]">
                           {item.actorName || `Admin #${item.actorUserId}`}
                         </p>
                         {item.actorEmail && (
@@ -339,7 +340,7 @@ export default function AdminAuditLog() {
                         )}
                       </td>
                       <td className="py-2.5 pr-3">
-                        <p className="font-semibold text-[#142D29]">{translateAuditAction(item.actionType)}</p>
+                        <p className="font-semibold text-[#102F43]">{translateAuditAction(item.actionType)}</p>
                         {item.reason && (
                           <p className="text-[11px] text-[#64748B] truncate max-w-[260px]" title={item.reason}>
                             {item.reason}
@@ -347,7 +348,7 @@ export default function AdminAuditLog() {
                         )}
                       </td>
                       <td className="py-2.5 pr-3 whitespace-nowrap">
-                        <span className="text-[#142D29] font-medium">
+                        <span className="text-[#102F43] font-medium">
                           {translateAuditResource(item.resourceType)}
                         </span>
                         {item.resourceId && (
@@ -367,7 +368,7 @@ export default function AdminAuditLog() {
                         <button
                           type="button"
                           onClick={() => setSelectedItem(item)}
-                          className="rounded-lg border border-[#E2E8F0] bg-white hover:border-[#087F73] hover:text-[#087F73] px-3 py-1 text-[11px] font-label font-semibold text-[#142D29] transition-colors"
+                          className="rounded-lg border border-[#E2E8F0] bg-white hover:border-[#007F7B] hover:text-[#007F7B] px-3 py-1 text-[11px] font-label font-semibold text-[#102F43] transition-colors"
                         >
                           Xem chi tiết
                         </button>
@@ -384,7 +385,7 @@ export default function AdminAuditLog() {
                 <div key={item.id} className="rounded-xl border border-[#E2E8F0] p-3 text-xs space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-semibold text-[#142D29]">{translateAuditAction(item.actionType)}</p>
+                      <p className="font-semibold text-[#102F43]">{translateAuditAction(item.actionType)}</p>
                       <p className="text-[11px] text-[#64748B] tm-num">{formatAdminDateTimeVn(item.createdAt)}</p>
                     </div>
                     <span
@@ -396,14 +397,14 @@ export default function AdminAuditLog() {
                     </span>
                   </div>
                   <p className="text-[11px] text-[#64748B]">
-                    Quản trị viên: <strong className="text-[#142D29]">{item.actorName}</strong> ·{' '}
+                    Quản trị viên: <strong className="text-[#102F43]">{item.actorName}</strong> ·{' '}
                     {translateAuditResource(item.resourceType)} {item.resourceId ? `#${item.resourceId}` : ''}
                   </p>
                   <div className="flex justify-end pt-1 border-t border-[#E2E8F0]/70">
                     <button
                       type="button"
                       onClick={() => setSelectedItem(item)}
-                      className="text-[#087F73] font-label font-semibold"
+                      className="text-[#007F7B] font-label font-semibold"
                     >
                       Xem chi tiết →
                     </button>
@@ -425,7 +426,7 @@ export default function AdminAuditLog() {
                 type="button"
                 disabled={data.page <= 0 || loading}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
-                className="px-3 py-1.5 rounded-lg border border-[#E2E8F0] hover:border-[#087F73] disabled:opacity-40"
+                className="px-3 py-1.5 rounded-lg border border-[#E2E8F0] hover:border-[#007F7B] disabled:opacity-40"
               >
                 Trước
               </button>
@@ -436,7 +437,7 @@ export default function AdminAuditLog() {
                 type="button"
                 disabled={data.page + 1 >= data.totalPages || loading}
                 onClick={() => setPage((p) => p + 1)}
-                className="px-3 py-1.5 rounded-lg border border-[#E2E8F0] hover:border-[#087F73] disabled:opacity-40"
+                className="px-3 py-1.5 rounded-lg border border-[#E2E8F0] hover:border-[#007F7B] disabled:opacity-40"
               >
                 Sau
               </button>
@@ -445,135 +446,112 @@ export default function AdminAuditLog() {
         )}
       </div>
 
-      {/* Audit Detail Drawer */}
-      {selectedItem && (
-        <div
-          className="fixed inset-0 z-[130] flex justify-end bg-black/45"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Chi tiết bản ghi nhật ký quản trị"
-        >
-          <button
-            type="button"
-            aria-label="Đóng chi tiết nhật ký"
-            className="flex-1 cursor-default"
-            onClick={() => setSelectedItem(null)}
-          />
-          <aside className="relative z-10 w-full max-w-lg bg-white h-full shadow-2xl border-l border-[#E2E8F0] flex flex-col justify-between overflow-y-auto">
-            <div className="p-6 space-y-5">
-              <div className="flex items-start justify-between gap-3 pb-4 border-b border-[#E2E8F0]">
-                <div>
-                  <span className="text-[11px] font-label font-semibold uppercase tracking-wider text-[#087F73]">
-                    Bản ghi Audit Log #{selectedItem.id}
+      {/* Audit Detail Drawer (Portal + Scroll Lock + Fixed Header/Footer) */}
+      <Drawer
+        open={Boolean(selectedItem)}
+        onClose={() => setSelectedItem(null)}
+        resetScrollKey={selectedItem?.id}
+        eyebrow={selectedItem ? `Bản ghi Audit Log #${selectedItem.id}` : ''}
+        title={selectedItem ? translateAuditAction(selectedItem.actionType) : 'Chi tiết bản ghi'}
+        ariaLabel="Chi tiết bản ghi nhật ký quản trị"
+        widthClass="w-full sm:w-[520px] lg:w-[560px]"
+        footer={
+          selectedItem && (
+            <button
+              type="button"
+              onClick={() => setSelectedItem(null)}
+              className="rounded-xl bg-[#0B253B] px-5 py-2 text-xs font-label font-semibold text-white"
+            >
+              Đóng
+            </button>
+          )
+        }
+      >
+        {selectedItem && (
+          <div className="space-y-5">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="rounded-xl bg-[#F8F7F3] p-3">
+                <dt className="text-[#64748B]">Thời gian (Asia/Ho_Chi_Minh)</dt>
+                <dd className="font-semibold text-[#102F43] mt-0.5 tm-num">
+                  {formatAdminDateTimeVn(selectedItem.createdAt)}
+                </dd>
+              </div>
+              <div className="rounded-xl bg-[#F8F7F3] p-3">
+                <dt className="text-[#64748B]">Kết quả thực thi</dt>
+                <dd className="mt-1">
+                  <span
+                    className={`inline-flex px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${resultBadgeClass(
+                      selectedItem.result
+                    )}`}
+                  >
+                    {translateResultLabel(selectedItem.result)}
                   </span>
-                  <h2 className="font-headline text-lg font-extrabold text-[#142D29] mt-0.5">
-                    {translateAuditAction(selectedItem.actionType)}
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedItem(null)}
-                  aria-label="Đóng ngăn chi tiết"
-                  className="w-8 h-8 rounded-lg border border-[#E2E8F0] flex items-center justify-center text-[#64748B] hover:text-[#142D29]"
-                >
-                  <span className="material-symbols-outlined text-[18px]">close</span>
-                </button>
+                </dd>
               </div>
-
-              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div className="rounded-xl bg-[#F8F7F3] p-3">
-                  <dt className="text-[#64748B]">Thời gian (Asia/Ho_Chi_Minh)</dt>
-                  <dd className="font-semibold text-[#142D29] mt-0.5 tm-num">
-                    {formatAdminDateTimeVn(selectedItem.createdAt)}
-                  </dd>
-                </div>
-                <div className="rounded-xl bg-[#F8F7F3] p-3">
-                  <dt className="text-[#64748B]">Kết quả thực thi</dt>
-                  <dd className="mt-1">
-                    <span
-                      className={`inline-flex px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${resultBadgeClass(
-                        selectedItem.result
-                      )}`}
-                    >
-                      {translateResultLabel(selectedItem.result)}
-                    </span>
-                  </dd>
-                </div>
-                <div className="rounded-xl bg-[#F8F7F3] p-3 sm:col-span-2">
-                  <dt className="text-[#64748B]">Quản trị viên thực hiện</dt>
-                  <dd className="font-semibold text-[#142D29] mt-0.5">
-                    {selectedItem.actorName} (#{selectedItem.actorUserId})
-                    {selectedItem.actorEmail ? ` · ${selectedItem.actorEmail}` : ''}
-                  </dd>
-                </div>
-                <div className="rounded-xl bg-[#F8F7F3] p-3">
-                  <dt className="text-[#64748B]">Mã hành động kỹ thuật</dt>
-                  <dd className="font-mono text-[11px] font-semibold text-[#142D29] mt-0.5 break-all">
-                    {selectedItem.actionType}
-                  </dd>
-                </div>
-                <div className="rounded-xl bg-[#F8F7F3] p-3">
-                  <dt className="text-[#64748B]">Tài nguyên tác động</dt>
-                  <dd className="font-semibold text-[#142D29] mt-0.5 break-all">
-                    {translateAuditResource(selectedItem.resourceType)}{' '}
-                    {selectedItem.resourceId ? `(#${selectedItem.resourceId})` : ''}
-                  </dd>
-                </div>
-                <div className="rounded-xl bg-[#F8F7F3] p-3 sm:col-span-2">
-                  <dt className="text-[#64748B]">Lý do / Ghi chú quản trị</dt>
-                  <dd className="text-[#142D29] mt-0.5 whitespace-pre-wrap break-words">
-                    {selectedItem.reason || 'Không có ghi chú bổ sung.'}
-                  </dd>
-                </div>
-                {selectedItem.requestId && (
-                  <div className="rounded-xl bg-[#F8F7F3] p-3 sm:col-span-2">
-                    <dt className="text-[#64748B]">Mã truy vết (Request ID)</dt>
-                    <dd className="font-mono text-[11px] text-[#142D29] mt-0.5 break-all">
-                      {selectedItem.requestId}
-                    </dd>
-                  </div>
-                )}
-              </dl>
-
-              <div className="space-y-2">
-                <h3 className="font-headline text-xs font-bold uppercase tracking-wider text-[#64748B]">
-                  Dữ liệu thay đổi &amp; Metadata kỹ thuật (đã lọc thông tin nhạy cảm)
-                </h3>
-                {parsedMeta ? (
-                  <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAF9] p-3.5 space-y-2 text-xs">
-                    {Object.entries(parsedMeta).map(([k, v]) => (
-                      <div key={k} className="flex flex-col gap-0.5 border-b last:border-b-0 border-[#E2E8F0]/70 pb-2 last:pb-0">
-                        <span className="font-mono text-[11px] text-[#64748B]">{k}</span>
-                        <span className="font-mono text-xs text-[#142D29] break-all">
-                          {typeof v === 'object' ? JSON.stringify(v) : String(v ?? 'null')}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                ) : selectedItem.metadataJson ? (
-                  <pre className="rounded-xl border border-[#E2E8F0] bg-[#F8FAF9] p-3.5 text-[11px] font-mono text-[#142D29] whitespace-pre-wrap break-all">
-                    {selectedItem.metadataJson}
-                  </pre>
-                ) : (
-                  <p className="rounded-xl border border-dashed border-[#E2E8F0] p-4 text-xs text-[#64748B]">
-                    Bản ghi này không đính kèm dữ liệu JSON mở rộng.
-                  </p>
-                )}
+              <div className="rounded-xl bg-[#F8F7F3] p-3 sm:col-span-2">
+                <dt className="text-[#64748B]">Quản trị viên thực hiện</dt>
+                <dd className="font-semibold text-[#102F43] mt-0.5">
+                  {selectedItem.actorName} (#{selectedItem.actorUserId})
+                  {selectedItem.actorEmail ? ` · ${selectedItem.actorEmail}` : ''}
+                </dd>
               </div>
-            </div>
+              <div className="rounded-xl bg-[#F8F7F3] p-3">
+                <dt className="text-[#64748B]">Mã hành động kỹ thuật</dt>
+                <dd className="font-mono text-[11px] font-semibold text-[#102F43] mt-0.5 break-all">
+                  {selectedItem.actionType}
+                </dd>
+              </div>
+              <div className="rounded-xl bg-[#F8F7F3] p-3">
+                <dt className="text-[#64748B]">Tài nguyên tác động</dt>
+                <dd className="font-semibold text-[#102F43] mt-0.5 break-all">
+                  {translateAuditResource(selectedItem.resourceType)}{' '}
+                  {selectedItem.resourceId ? `(#${selectedItem.resourceId})` : ''}
+                </dd>
+              </div>
+              <div className="rounded-xl bg-[#F8F7F3] p-3 sm:col-span-2">
+                <dt className="text-[#64748B]">Lý do / Ghi chú quản trị</dt>
+                <dd className="text-[#102F43] mt-0.5 whitespace-pre-wrap break-words">
+                  {selectedItem.reason || 'Không có ghi chú bổ sung.'}
+                </dd>
+              </div>
+              {selectedItem.requestId && (
+                <div className="rounded-xl bg-[#F8F7F3] p-3 sm:col-span-2">
+                  <dt className="text-[#64748B]">Mã truy vết (Request ID)</dt>
+                  <dd className="font-mono text-[11px] text-[#102F43] mt-0.5 break-all">
+                    {selectedItem.requestId}
+                  </dd>
+                </div>
+              )}
+            </dl>
 
-            <div className="p-4 border-t border-[#E2E8F0] bg-[#F8F7F3] flex justify-end">
-              <button
-                type="button"
-                onClick={() => setSelectedItem(null)}
-                className="rounded-xl bg-[#103D35] px-5 py-2 text-xs font-label font-semibold text-white"
-              >
-                Đóng
-              </button>
+            <div className="space-y-2">
+              <h3 className="font-headline text-xs font-bold uppercase tracking-wider text-[#64748B]">
+                Dữ liệu thay đổi &amp; Metadata kỹ thuật (đã lọc thông tin nhạy cảm)
+              </h3>
+              {parsedMeta ? (
+                <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAF9] p-3.5 space-y-2 text-xs">
+                  {Object.entries(parsedMeta).map(([k, v]) => (
+                    <div key={k} className="flex flex-col gap-0.5 border-b last:border-b-0 border-[#E2E8F0]/70 pb-2 last:pb-0">
+                      <span className="font-mono text-[11px] text-[#64748B]">{k}</span>
+                      <span className="font-mono text-xs text-[#102F43] break-all">
+                        {typeof v === 'object' ? JSON.stringify(v) : String(v ?? 'null')}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : selectedItem.metadataJson ? (
+                <pre className="rounded-xl border border-[#E2E8F0] bg-[#F8FAF9] p-3.5 text-[11px] font-mono text-[#102F43] whitespace-pre-wrap break-all">
+                  {selectedItem.metadataJson}
+                </pre>
+              ) : (
+                <p className="rounded-xl border border-dashed border-[#E2E8F0] p-4 text-xs text-[#64748B]">
+                  Bản ghi này không đính kèm dữ liệu JSON mở rộng.
+                </p>
+              )}
             </div>
-          </aside>
-        </div>
-      )}
+          </div>
+        )}
+      </Drawer>
     </section>
   );
 }

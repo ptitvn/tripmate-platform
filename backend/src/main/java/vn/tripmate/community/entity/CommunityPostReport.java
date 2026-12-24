@@ -19,7 +19,7 @@ public class CommunityPostReport {
     @Column(name = "violation_category", nullable = false, length = 40)
     private String violationCategory = "OTHER";
 
-    @Column(nullable = false, length = 400)
+    @Column(nullable = false, length = 1000)
     private String reason;
 
     @Column(nullable = false, length = 20)

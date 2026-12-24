@@ -63,15 +63,15 @@ export default function UserSidebar() {
         }`}
       >
         <Link href="/app/dashboard" className="flex items-center gap-2.5 min-w-0 group">
-          <span className="w-9 h-9 rounded-xl bg-[#103D35] text-white flex items-center justify-center shrink-0 shadow-xs group-hover:bg-[#087F73] transition-colors">
+          <span className="w-9 h-9 rounded-xl bg-[#0B253B] text-white flex items-center justify-center shrink-0 shadow-xs group-hover:bg-[#007F7B] transition-colors">
             <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
               explore
             </span>
           </span>
           {!collapsed && (
             <div className="min-w-0 leading-none">
-              <span className="font-headline text-[16px] font-bold text-[#142D29] block truncate">
-                TripMate <span className="text-[#087F73]">AI</span>
+              <span className="font-headline text-[16px] font-bold text-[#102F43] block truncate">
+                TripMate <span className="text-[#007F7B]">AI</span>
               </span>
               <span className="text-[10px] font-label uppercase tracking-[0.14em] text-[#64748B] block mt-0.5">
                 Workspace
@@ -86,7 +86,7 @@ export default function UserSidebar() {
             onClick={toggleCollapsed}
             aria-label="Thu gọn thanh bên"
             title="Thu gọn thanh bên"
-            className="w-8 h-8 rounded-lg text-[#64748B] hover:bg-[#F8F7F3] hover:text-[#142D29] inline-flex items-center justify-center shrink-0 transition-colors"
+            className="w-8 h-8 rounded-lg text-[#64748B] hover:bg-[#F8F7F3] hover:text-[#102F43] inline-flex items-center justify-center shrink-0 transition-colors"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               left_panel_close
@@ -100,11 +100,11 @@ export default function UserSidebar() {
         <Link
           href="/app/ai-planner"
           title={collapsed ? 'Lên kế hoạch cùng AI' : undefined}
-          className={`inline-flex items-center justify-center rounded-xl bg-[#103D35] hover:bg-[#087F73] text-white font-label text-xs font-semibold transition-all duration-200 shadow-xs ${
+          className={`inline-flex items-center justify-center rounded-xl bg-[#0B253B] hover:bg-[#007F7B] text-white font-label text-xs font-semibold transition-all duration-200 shadow-xs ${
             collapsed ? 'w-11 h-10' : 'w-full py-2.5 px-3.5 gap-2'
           }`}
         >
-          <span className="material-symbols-outlined text-[18px] text-[#E5C992]" aria-hidden="true">
+          <span className="material-symbols-outlined text-[18px] text-[#A7F3E8]" aria-hidden="true">
             add_circle
           </span>
           {!collapsed && <span>Tạo chuyến đi mới</span>}
@@ -124,7 +124,7 @@ export default function UserSidebar() {
                 <button
                   type="button"
                   onClick={() => toggleGroup(group.id)}
-                  className="px-2.5 py-1 flex items-center justify-between text-[10px] font-label font-semibold uppercase tracking-[0.14em] text-[#64748B] hover:text-[#142D29] transition-colors"
+                  className="px-2.5 py-1 flex items-center justify-between text-[10px] font-label font-semibold uppercase tracking-[0.14em] text-[#64748B] hover:text-[#102F43] transition-colors"
                 >
                   <span>{group.label}</span>
                   <span
@@ -151,19 +151,19 @@ export default function UserSidebar() {
                         collapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5'
                       } ${
                         active
-                          ? 'bg-[#DCEDE5]/85 text-[#103D35] font-semibold'
-                          : 'text-[#64748B] hover:bg-[#F8F7F3] hover:text-[#142D29]'
+                          ? 'bg-[#E6F7F7]/85 text-[#0B253B] font-semibold'
+                          : 'text-[#64748B] hover:bg-[#F8F7F3] hover:text-[#102F43]'
                       }`}
                     >
                       {active && !collapsed && (
                         <span
                           aria-hidden="true"
-                          className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[#087F73]"
+                          className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[#007F7B]"
                         />
                       )}
                       <span
                         className={`material-symbols-outlined text-[19px] shrink-0 ${
-                          active ? 'text-[#087F73]' : ''
+                          active ? 'text-[#007F7B]' : ''
                         }`}
                         aria-hidden="true"
                       >
@@ -190,7 +190,7 @@ export default function UserSidebar() {
             {user ? (
               <>
                 <div className="px-3.5 py-2 border-b border-[#E2E8F0] mb-1">
-                  <p className="font-label text-xs font-bold text-[#142D29] truncate">
+                  <p className="font-label text-xs font-bold text-[#102F43] truncate">
                     {user.fullName || user.name}
                   </p>
                   <p className="text-[11px] text-[#64748B] truncate">{user.email}</p>
@@ -198,33 +198,33 @@ export default function UserSidebar() {
                 <Link
                   href="/app/profile"
                   onClick={() => setAccountOpen(false)}
-                  className="flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#142D29] hover:bg-[#F8F7F3]"
+                  className="flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#102F43] hover:bg-[#F8F7F3]"
                 >
-                  <span className="material-symbols-outlined text-[17px] text-[#087F73]">person</span>
+                  <span className="material-symbols-outlined text-[17px] text-[#007F7B]">person</span>
                   <span>Hồ sơ của tôi</span>
                 </Link>
                 <Link
                   href="/app/billing/credits"
                   onClick={() => setAccountOpen(false)}
-                  className="flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#142D29] hover:bg-[#F8F7F3]"
+                  className="flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#102F43] hover:bg-[#F8F7F3]"
                 >
-                  <span className="material-symbols-outlined text-[17px] text-[#087F73]">toll</span>
+                  <span className="material-symbols-outlined text-[17px] text-[#007F7B]">toll</span>
                   <span>Quản lý AI Credits</span>
                 </Link>
                 <Link
                   href="/app/settings"
                   onClick={() => setAccountOpen(false)}
-                  className="flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#142D29] hover:bg-[#F8F7F3]"
+                  className="flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#102F43] hover:bg-[#F8F7F3]"
                 >
-                  <span className="material-symbols-outlined text-[17px] text-[#087F73]">settings</span>
+                  <span className="material-symbols-outlined text-[17px] text-[#007F7B]">settings</span>
                   <span>Cài đặt</span>
                 </Link>
                 <Link
                   href="/"
                   onClick={() => setAccountOpen(false)}
-                  className="flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#142D29] hover:bg-[#F8F7F3]"
+                  className="flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#102F43] hover:bg-[#F8F7F3]"
                 >
-                  <span className="material-symbols-outlined text-[17px] text-[#087F73]">public</span>
+                  <span className="material-symbols-outlined text-[17px] text-[#007F7B]">public</span>
                   <span>Trang chủ công khai</span>
                 </Link>
                 <button
@@ -241,7 +241,7 @@ export default function UserSidebar() {
                 <Link
                   href="/login"
                   onClick={() => setAccountOpen(false)}
-                  className="px-3 py-2 rounded-lg bg-[#103D35] text-white text-center font-label text-xs font-semibold"
+                  className="px-3 py-2 rounded-lg bg-[#0B253B] text-white text-center font-label text-xs font-semibold"
                 >
                   Đăng nhập
                 </Link>
@@ -262,7 +262,7 @@ export default function UserSidebar() {
           {!collapsed && (
             <>
               <div className="min-w-0 flex-1">
-                <p className="font-label text-xs font-bold text-[#142D29] truncate">
+                <p className="font-label text-xs font-bold text-[#102F43] truncate">
                   {loading ? 'Đang tải…' : user ? user.fullName || user.name : 'Chưa đăng nhập'}
                 </p>
                 <p className="text-[11px] text-[#64748B] truncate">

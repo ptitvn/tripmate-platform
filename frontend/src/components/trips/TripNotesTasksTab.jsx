@@ -105,10 +105,10 @@ export default function TripNotesTasksTab({
         <div className="lg:col-span-6 rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-xs flex flex-col gap-4">
           <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
             <div>
-              <span className="text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#C5A46D]">
+              <span className="text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#007F7B]">
                 Phân công chuẩn bị
               </span>
-              <h2 className="font-headline text-lg font-bold text-[#142D29]">Công việc ({tasks.length})</h2>
+              <h2 className="font-headline text-lg font-bold text-[#102F43]">Công việc ({tasks.length})</h2>
             </div>
           </div>
 
@@ -119,13 +119,13 @@ export default function TripNotesTasksTab({
                 value={taskForm.title}
                 onChange={e => setTaskForm(f => ({ ...f, title: e.target.value }))}
                 placeholder="Thêm công việc chuẩn bị (VD: Đặt xe sân bay, Mua vé cáp treo)…"
-                className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs sm:text-sm text-[#142D29]"
+                className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs sm:text-sm text-[#102F43]"
               />
               <div className="flex flex-wrap gap-2">
                 <select
                   value={taskForm.assigneeUserId}
                   onChange={e => setTaskForm(f => ({ ...f, assigneeUserId: e.target.value }))}
-                  className="flex-1 min-w-[140px] rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#142D29]"
+                  className="flex-1 min-w-[140px] rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#102F43]"
                 >
                   <option value="">Chưa phân công</option>
                   {collaborators.map(c => (
@@ -136,12 +136,12 @@ export default function TripNotesTasksTab({
                   type="date"
                   value={taskForm.dueDate}
                   onChange={e => setTaskForm(f => ({ ...f, dueDate: e.target.value }))}
-                  className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#142D29] tm-num"
+                  className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#102F43] tm-num"
                 />
                 <button
                   type="submit"
                   disabled={busy}
-                  className="px-4 py-2 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white font-label font-semibold disabled:opacity-50"
+                  className="px-4 py-2 rounded-full bg-[#0B253B] hover:bg-[#007F7B] text-white font-label font-semibold disabled:opacity-50"
                 >
                   + Thêm việc
                 </button>
@@ -166,10 +166,10 @@ export default function TripNotesTasksTab({
                         checked={done}
                         disabled={!canEdit}
                         onChange={() => handleToggleTask(t)}
-                        className="mt-0.5 rounded border-[#E2E8F0] text-[#087F73] focus:ring-[#087F73]"
+                        className="mt-0.5 rounded border-[#E2E8F0] text-[#007F7B] focus:ring-[#007F7B]"
                       />
                       <div className="min-w-0">
-                        <p className={`font-semibold ${done ? 'line-through text-[#64748B]' : 'text-[#142D29]'}`}>
+                        <p className={`font-semibold ${done ? 'line-through text-[#64748B]' : 'text-[#102F43]'}`}>
                           {t.title}
                         </p>
                         <p className="text-[11px] text-[#64748B] mt-0.5 tm-num">
@@ -198,10 +198,10 @@ export default function TripNotesTasksTab({
         <div className="lg:col-span-6 rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-xs flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
             <div>
-              <span className="text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#087F73]">
+              <span className="text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#007F7B]">
                 Riêng tư & Dùng chung
               </span>
-              <h2 className="font-headline text-lg font-bold text-[#142D29]">Ghi chú ({visibleNotes.length})</h2>
+              <h2 className="font-headline text-lg font-bold text-[#102F43]">Ghi chú ({visibleNotes.length})</h2>
             </div>
             <div className="inline-flex rounded-full border border-[#E2E8F0] bg-[#F8F7F3] p-0.5 text-[11px]">
               {[
@@ -214,7 +214,7 @@ export default function TripNotesTasksTab({
                   type="button"
                   onClick={() => setNoteFilter(k)}
                   className={`px-2.5 py-1 rounded-full font-label font-semibold ${
-                    noteFilter === k ? 'bg-[#103D35] text-white' : 'text-[#64748B]'
+                    noteFilter === k ? 'bg-[#0B253B] text-white' : 'text-[#64748B]'
                   }`}
                 >
                   {lbl}
@@ -229,12 +229,12 @@ export default function TripNotesTasksTab({
                 value={noteForm.title}
                 onChange={e => setNoteForm(f => ({ ...f, title: e.target.value }))}
                 placeholder="Tiêu đề ghi chú…"
-                className="flex-1 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#142D29]"
+                className="flex-1 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#102F43]"
               />
               <select
                 value={noteForm.visibility}
                 onChange={e => setNoteForm(f => ({ ...f, visibility: e.target.value }))}
-                className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#142D29]"
+                className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#102F43]"
               >
                 <option value="SHARED">Dùng chung cả nhóm</option>
                 <option value="PRIVATE">Riêng tư (chỉ mình tôi)</option>
@@ -246,13 +246,13 @@ export default function TripNotesTasksTab({
               value={noteForm.content}
               onChange={e => setNoteForm(f => ({ ...f, content: e.target.value }))}
               placeholder="Nội dung ghi chú (ghi chú Riêng tư tuyệt đối không hiển thị với thành viên khác)…"
-              className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#142D29]"
+              className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#102F43]"
             />
             <div className="flex justify-end">
               <button
                 type="submit"
                 disabled={busy}
-                className="px-4 py-2 rounded-full bg-[#087F73] hover:bg-[#06665D] text-white font-label font-semibold disabled:opacity-50"
+                className="px-4 py-2 rounded-full bg-[#007F7B] hover:bg-[#006C69] text-white font-label font-semibold disabled:opacity-50"
               >
                 Lưu ghi chú
               </button>
@@ -267,12 +267,12 @@ export default function TripNotesTasksTab({
                 <article key={n.id} className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3]/50 p-3.5 text-xs flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <strong className="font-headline text-sm text-[#142D29]">{n.title}</strong>
+                      <strong className="font-headline text-sm text-[#102F43]">{n.title}</strong>
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-label font-semibold ${
                           n.visibility === 'PRIVATE'
                             ? 'bg-amber-100 text-amber-800'
-                            : 'bg-[#DCEDE5] text-[#103D35]'
+                            : 'bg-[#E6F7F7] text-[#0B253B]'
                         }`}
                       >
                         {n.visibility === 'PRIVATE' ? 'Riêng tư' : 'Dùng chung'}

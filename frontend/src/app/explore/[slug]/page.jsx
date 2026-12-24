@@ -118,7 +118,7 @@ function DestinationDetailInner() {
     <main className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 flex flex-col gap-6 tm-tab-panel">
       <Link
         href={backMeta.href}
-        className="inline-flex items-center gap-1.5 text-xs font-label font-semibold text-[#087F73] hover:text-[#103D35] w-fit"
+        className="inline-flex items-center gap-1.5 text-xs font-label font-semibold text-[#007F7B] hover:text-[#0B253B] w-fit"
       >
         <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
         <span>{backMeta.label}</span>
@@ -126,7 +126,7 @@ function DestinationDetailInner() {
 
       {loading ? (
         <div className="rounded-[24px] border border-[#E2E8F0] bg-white overflow-hidden">
-          <div className="aspect-[21/9] bg-[#DCEDE5]/60 animate-pulse" />
+          <div className="aspect-[21/9] bg-[#E6F7F7]/60 animate-pulse" />
           <div className="p-8 flex flex-col gap-3">
             <div className="h-7 w-1/2 rounded bg-[#E2E8F0] animate-pulse" />
             <div className="h-4 w-full rounded bg-[#E2E8F0]/60 animate-pulse" />
@@ -139,7 +139,7 @@ function DestinationDetailInner() {
       ) : (
         <>
           {banner && (
-            <div role="status" className="rounded-xl border border-[#087F73]/30 bg-[#DCEDE5]/60 px-4 py-3 text-xs text-[#103D35] font-medium flex items-center justify-between gap-2">
+            <div role="status" className="rounded-xl border border-[#007F7B]/30 bg-[#E6F7F7]/60 px-4 py-3 text-xs text-[#0B253B] font-medium flex items-center justify-between gap-2">
               <span>{banner}</span>
               <button type="button" onClick={() => setBanner('')} className="font-bold">×</button>
             </div>
@@ -152,7 +152,7 @@ function DestinationDetailInner() {
           )}
 
           {/* Editorial Hero & Attribution (UI-503) */}
-          <section className="rounded-[26px] border border-[#E2E8F0] bg-white overflow-hidden shadow-[0_12px_36px_-16px_rgba(16,61,53,0.14)]">
+          <section className="rounded-[26px] border border-[#E2E8F0] bg-white overflow-hidden shadow-[0_12px_36px_-16px_rgba(11,37,59,0.14)]">
             <TravelImage
               slug={detail.destination.slug}
               province={detail.destination.province}
@@ -163,17 +163,17 @@ function DestinationDetailInner() {
               hoverZoom={false}
               showAttribution={false}
             >
-              <div className="absolute inset-0 bg-gradient-to-t from-[#103D35]/85 via-transparent to-black/15" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0B253B]/85 via-transparent to-black/15" />
               <div className="absolute bottom-5 left-6 right-6 flex flex-wrap items-end justify-between gap-4 text-white">
                 <div>
                   <div className="flex flex-wrap items-center gap-2 mb-2">
-                    <span className="px-3 py-1 rounded-full bg-white/95 text-[#103D35] text-xs font-label font-bold">
+                    <span className="px-3 py-1 rounded-full bg-white/95 text-[#0B253B] text-xs font-label font-bold">
                       {detail.destination.province}
                     </span>
                     <span className="px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-xs font-label">
                       {detail.destination.region}
                     </span>
-                    <span className="px-3 py-1 rounded-full bg-[#087F73] text-white text-xs font-label font-semibold">
+                    <span className="px-3 py-1 rounded-full bg-[#007F7B] text-white text-xs font-label font-semibold">
                       {detail.destination.category}
                     </span>
                   </div>
@@ -197,7 +197,7 @@ function DestinationDetailInner() {
                       href={imgMeta.sourceUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[#087F73] font-label font-semibold hover:underline"
+                      className="text-[#007F7B] font-label font-semibold hover:underline"
                     >
                       Xem bản gốc ↗
                     </a>
@@ -215,10 +215,10 @@ function DestinationDetailInner() {
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 <div className="lg:col-span-8 flex flex-col gap-4">
                   <div>
-                    <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#C5A46D]">
+                    <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#007F7B]">
                       Giới thiệu địa điểm
                     </span>
-                    <p className="text-sm sm:text-base text-[#142D29] leading-relaxed mt-1.5">
+                    <p className="text-sm sm:text-base text-[#102F43] leading-relaxed mt-1.5">
                       {detail.destination.description}
                     </p>
                   </div>
@@ -234,22 +234,22 @@ function DestinationDetailInner() {
                   )}
 
                   <div className="rounded-2xl bg-[#F8F7F3] border border-[#E2E8F0] p-4 text-xs text-[#64748B]">
-                    <strong className="text-[#142D29] block mb-1">Lưu ý thông tin tham quan</strong>
+                    <strong className="text-[#102F43] block mb-1">Lưu ý thông tin tham quan</strong>
                     {detail.dataNotice || 'Giờ mở cửa và giá vé có thể thay đổi theo mùa lễ hội. Vui lòng kiểm tra thực tế trước khi khởi hành.'}
                   </div>
                 </div>
 
                 {/* Right Practical Info Box */}
                 <aside className="lg:col-span-4 rounded-2xl border border-[#E2E8F0] bg-[#F8F7F3] p-5 flex flex-col gap-3.5 text-xs">
-                  <h2 className="font-headline text-sm font-bold text-[#142D29]">Thông tin thực tế</h2>
+                  <h2 className="font-headline text-sm font-bold text-[#102F43]">Thông tin thực tế</h2>
                   <div className="flex flex-col gap-2.5">
                     <div>
                       <span className="text-[#64748B] block">Khu vực / Địa chỉ</span>
-                      <strong className="text-[#142D29] text-sm">{detail.destination.address || detail.destination.province}</strong>
+                      <strong className="text-[#102F43] text-sm">{detail.destination.address || detail.destination.province}</strong>
                     </div>
                     <div className="pt-2 border-t border-[#E2E8F0]">
                       <span className="text-[#64748B] block">Chi phí tham khảo</span>
-                      <strong className="tm-num text-sm font-extrabold text-[#087F73]">
+                      <strong className="tm-num text-sm font-extrabold text-[#007F7B]">
                         {detail.destination.estimatedMaxCostVnd != null
                           ? detail.destination.estimatedMaxCostVnd === 0
                             ? 'Miễn phí (tham khảo)'
@@ -259,7 +259,7 @@ function DestinationDetailInner() {
                     </div>
                     <div className="pt-2 border-t border-[#E2E8F0]">
                       <span className="text-[#64748B] block">Thời lượng tham quan gợi ý</span>
-                      <strong className="tm-num text-sm text-[#142D29]">~{detail.destination.suggestedDurationMinutes} phút</strong>
+                      <strong className="tm-num text-sm text-[#102F43]">~{detail.destination.suggestedDurationMinutes} phút</strong>
                     </div>
                     <button
                       type="button"
@@ -268,14 +268,14 @@ function DestinationDetailInner() {
                           `Tư vấn về địa điểm ${detail.destination.name} (${detail.destination.province}): nên đi vào thời điểm nào, phù hợp với ai và kết hợp với điểm nào gần đó?`
                         )
                       }
-                      className="mt-1 w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#103D35] hover:bg-[#087F73] text-white px-3.5 py-2.5 text-xs font-label font-semibold transition-colors"
+                      className="mt-1 w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0B253B] hover:bg-[#007F7B] text-white px-3.5 py-2.5 text-xs font-label font-semibold transition-colors"
                     >
-                      <span className="material-symbols-outlined text-[15px] text-[#E5C992]" aria-hidden="true">auto_awesome</span>
+                      <span className="material-symbols-outlined text-[15px] text-[#A7F3E8]" aria-hidden="true">auto_awesome</span>
                       <span>Hỏi AI về địa điểm này</span>
                     </button>
                     <div className="pt-2 border-t border-[#E2E8F0]">
                       <span className="text-[#64748B] block">Trạng thái dữ liệu</span>
-                      <strong className="text-[#142D29]">
+                      <strong className="text-[#102F43]">
                         {detail.destination.verificationStatus === 'DATABASE_VERIFIED'
                           ? 'Đã xác minh tọa độ'
                           : 'Dữ liệu tham khảo'}
@@ -293,7 +293,7 @@ function DestinationDetailInner() {
                   className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border text-xs font-label font-semibold transition-colors ${
                     isFav
                       ? 'border-rose-300 bg-rose-50 text-rose-600'
-                      : 'border-[#E2E8F0] bg-white text-[#142D29] hover:border-rose-300'
+                      : 'border-[#E2E8F0] bg-white text-[#102F43] hover:border-rose-300'
                   }`}
                 >
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
@@ -306,7 +306,7 @@ function DestinationDetailInner() {
                   <button
                     type="button"
                     onClick={() => setShowAddTrip(v => !v)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-[#087F73] bg-[#DCEDE5]/50 text-[#103D35] hover:bg-[#DCEDE5] text-xs font-label font-semibold transition-colors"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-[#007F7B] bg-[#E6F7F7]/50 text-[#0B253B] hover:bg-[#E6F7F7] text-xs font-label font-semibold transition-colors"
                   >
                     <span className="material-symbols-outlined text-[16px]" aria-hidden="true">add_circle</span>
                     <span>Thêm vào chuyến đi</span>
@@ -315,7 +315,7 @@ function DestinationDetailInner() {
 
                 <Link
                   href={`${plannerHref}?destination=${encodeURIComponent(detail.destination.province)}`}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white text-xs font-label font-semibold transition-colors"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#0B253B] hover:bg-[#007F7B] text-white text-xs font-label font-semibold transition-colors"
                 >
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
                   <span>Lập kế hoạch AI</span>
@@ -323,7 +323,7 @@ function DestinationDetailInner() {
 
                 <Link
                   href={`${staysHref}?destination=${encodeURIComponent(detail.destination.province)}`}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-[#E2E8F0] bg-white hover:border-[#087F73] text-[#142D29] text-xs font-label font-semibold transition-colors"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-[#E2E8F0] bg-white hover:border-[#007F7B] text-[#102F43] text-xs font-label font-semibold transition-colors"
                 >
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">hotel</span>
                   <span>Tìm chỗ ở gần đây</span>
@@ -333,7 +333,7 @@ function DestinationDetailInner() {
                   href={mapSearchUrl(`${detail.destination.name}, ${detail.destination.province}`)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-[#E2E8F0] bg-white hover:border-[#087F73] text-[#142D29] text-xs font-label font-semibold transition-colors"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-[#E2E8F0] bg-white hover:border-[#007F7B] text-[#102F43] text-xs font-label font-semibold transition-colors"
                 >
                   <span>Chỉ đường Google Maps ↗</span>
                 </a>
@@ -371,10 +371,10 @@ function DestinationDetailInner() {
           {detail.relatedDestinations?.length > 0 && (
             <section className="flex flex-col gap-4">
               <div>
-                <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#C5A46D]">
+                <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#007F7B]">
                   Khám phá lân cận
                 </span>
-                <h2 className="font-headline text-xl font-bold text-[#142D29]">
+                <h2 className="font-headline text-xl font-bold text-[#102F43]">
                   Địa điểm gần đó tại {detail.destination.province}
                 </h2>
               </div>
@@ -383,7 +383,7 @@ function DestinationDetailInner() {
                   <Link
                     key={rel.id}
                     href={inAuthWorkspace ? `/explore/${rel.slug}?from=workspace&source=${encodeURIComponent(sourceParam)}` : `/explore/${rel.slug}`}
-                    className="group rounded-[20px] border border-[#E2E8F0] bg-white overflow-hidden shadow-xs hover:border-[#087F73]/60 tm-card-hover flex flex-col"
+                    className="group rounded-[20px] border border-[#E2E8F0] bg-white overflow-hidden shadow-xs hover:border-[#007F7B]/60 tm-card-hover flex flex-col"
                   >
                     <TravelImage
                       slug={rel.slug}
@@ -393,8 +393,8 @@ function DestinationDetailInner() {
                       aspectClass="aspect-[16/10]"
                     />
                     <div className="p-4 flex flex-col gap-1">
-                      <span className="text-[11px] font-label font-semibold text-[#087F73]">{rel.category}</span>
-                      <h3 className="font-headline text-base font-bold text-[#142D29] group-hover:text-[#087F73] transition-colors">
+                      <span className="text-[11px] font-label font-semibold text-[#007F7B]">{rel.category}</span>
+                      <h3 className="font-headline text-base font-bold text-[#102F43] group-hover:text-[#007F7B] transition-colors">
                         {rel.name}
                       </h3>
                       <p className="text-xs text-[#64748B] line-clamp-2">{rel.shortDescription}</p>

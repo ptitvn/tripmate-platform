@@ -15,7 +15,7 @@ import {
 } from '@/lib/travel-images';
 
 const STATUS_BADGE = {
-  VERIFIED: 'bg-[#DCEDE5] text-[#103D35] border-[#087F73]/25',
+  VERIFIED: 'bg-[#E6F7F7] text-[#0B253B] border-[#007F7B]/25',
   PENDING: 'bg-amber-50 text-amber-800 border-amber-200',
   IMPORTED_CANDIDATE: 'bg-amber-50 text-amber-800 border-amber-200',
   CANDIDATE_IMPORTED: 'bg-amber-50 text-amber-800 border-amber-200',
@@ -130,14 +130,14 @@ function AdminImagesContent() {
     <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-5">
       {/* Header */}
       {safeReturnTo && (
-        <div className="rounded-xl border border-[#087F73]/25 bg-[#DCEDE5]/50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#103D35]">
+        <div className="rounded-xl border border-[#007F7B]/25 bg-[#E6F7F7]/50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#0B253B]">
           <span>
             Đang lọc theo địa điểm <strong>#{destinationIdParam || '—'}</strong> từ Quản lý địa điểm.
           </span>
           <div className="flex items-center gap-2">
             <Link
               href={safeReturnTo}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#103D35] px-3 py-1.5 font-semibold text-white hover:bg-[#087F73]"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#0B253B] px-3 py-1.5 font-semibold text-white hover:bg-[#007F7B]"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_back</span>
               <span>Quay lại Quản lý địa điểm</span>
@@ -147,10 +147,10 @@ function AdminImagesContent() {
       )}
       <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#087F73]">
+          <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#007F7B]">
             Kho phương tiện · Dữ liệu từ PostgreSQL
           </span>
-          <h1 className="font-headline text-xl sm:text-2xl font-extrabold text-[#142D29] mt-0.5">
+          <h1 className="font-headline text-xl sm:text-2xl font-extrabold text-[#102F43] mt-0.5">
             Quản lý hình ảnh địa điểm
           </h1>
           <p className="text-xs text-[#64748B] mt-1">
@@ -162,7 +162,7 @@ function AdminImagesContent() {
             type="button"
             disabled={items.length === 0}
             onClick={() => items[0] && openModal(items[0], 'upload')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#103D35] hover:bg-[#087F73] text-white text-xs font-label font-semibold disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0B253B] hover:bg-[#007F7B] text-white text-xs font-label font-semibold disabled:opacity-50"
           >
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">cloud_upload</span>
             <span>Tải ảnh lên</span>
@@ -170,7 +170,7 @@ function AdminImagesContent() {
           <button
             type="button"
             onClick={() => loadOverview()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] hover:border-[#087F73] text-[#142D29] text-xs font-label font-semibold"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] hover:border-[#007F7B] text-[#102F43] text-xs font-label font-semibold"
           >
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">refresh</span>
             <span>Làm mới dữ liệu</span>
@@ -181,12 +181,12 @@ function AdminImagesContent() {
       {/* Real-Data KPI Row */}
       <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {[
-          { label: 'Tổng địa điểm', val: stats ? stats.totalDestinations : '—', tone: 'text-[#142D29]' },
-          { label: 'Tổng hình ảnh', val: stats ? stats.activeImages : '—', tone: 'text-[#103D35]' },
-          { label: 'Chưa có ảnh', val: stats ? stats.destinationsMissingCover : '—', tone: stats?.destinationsMissingCover > 0 ? 'text-amber-700' : 'text-[#087F73]' },
+          { label: 'Tổng địa điểm', val: stats ? stats.totalDestinations : '—', tone: 'text-[#102F43]' },
+          { label: 'Tổng hình ảnh', val: stats ? stats.activeImages : '—', tone: 'text-[#0B253B]' },
+          { label: 'Chưa có ảnh', val: stats ? stats.destinationsMissingCover : '—', tone: stats?.destinationsMissingCover > 0 ? 'text-amber-700' : 'text-[#007F7B]' },
           { label: 'Ảnh lỗi / từ chối', val: stats ? stats.brokenOrRejectedImages : '—', tone: stats?.brokenOrRejectedImages > 0 ? 'text-red-700' : 'text-[#64748B]' },
           { label: 'Chờ kiểm duyệt', val: stats ? stats.pendingImages : '—', tone: stats?.pendingImages > 0 ? 'text-amber-700' : 'text-[#64748B]' },
-          { label: 'Dung lượng lưu trữ', val: stats ? formatFileSize(stats.storageBytes) : '—', tone: 'text-[#103D35]' },
+          { label: 'Dung lượng lưu trữ', val: stats ? formatFileSize(stats.storageBytes) : '—', tone: 'text-[#0B253B]' },
         ].map(kpi => (
           <div key={kpi.label} className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 shadow-xs">
             <p className="text-[11px] font-label text-[#64748B]">{kpi.label}</p>
@@ -196,7 +196,7 @@ function AdminImagesContent() {
       </section>
 
       {notice && (
-        <div role="status" className="rounded-xl border border-[#087F73]/30 bg-[#DCEDE5]/60 px-4 py-2.5 text-xs text-[#103D35] flex items-center justify-between gap-2">
+        <div role="status" className="rounded-xl border border-[#007F7B]/30 bg-[#E6F7F7]/60 px-4 py-2.5 text-xs text-[#0B253B] flex items-center justify-between gap-2">
           <span>{notice}</span>
           <button type="button" onClick={() => setNotice('')} className="font-bold">×</button>
         </div>
@@ -242,7 +242,7 @@ function AdminImagesContent() {
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E2E8F0]">
           <div className="flex flex-wrap items-center gap-3">
-            <label className="inline-flex items-center gap-1.5 font-medium text-[#142D29] cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 font-medium text-[#102F43] cursor-pointer">
               <input type="checkbox" checked={missingOnly} onChange={e => { setMissingOnly(e.target.checked); setPage(0); }} />
               <span>Chỉ địa điểm chưa có ảnh</span>
             </label>
@@ -258,14 +258,14 @@ function AdminImagesContent() {
             <button
               type="button"
               onClick={() => setViewMode('grid')}
-              className={`px-2.5 py-1.5 rounded-lg border font-semibold ${viewMode === 'grid' ? 'bg-[#103D35] text-white border-[#103D35]' : 'bg-white border-[#E2E8F0]'}`}
+              className={`px-2.5 py-1.5 rounded-lg border font-semibold ${viewMode === 'grid' ? 'bg-[#0B253B] text-white border-[#0B253B]' : 'bg-white border-[#E2E8F0]'}`}
             >
               Lưới
             </button>
             <button
               type="button"
               onClick={() => setViewMode('list')}
-              className={`px-2.5 py-1.5 rounded-lg border font-semibold ${viewMode === 'list' ? 'bg-[#103D35] text-white border-[#103D35]' : 'bg-white border-[#E2E8F0]'}`}
+              className={`px-2.5 py-1.5 rounded-lg border font-semibold ${viewMode === 'list' ? 'bg-[#0B253B] text-white border-[#0B253B]' : 'bg-white border-[#E2E8F0]'}`}
             >
               Danh sách
             </button>
@@ -287,7 +287,7 @@ function AdminImagesContent() {
       ) : viewMode === 'grid' ? (
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {items.map(card => (
-            <article key={card.destinationId} className="rounded-2xl border border-[#E2E8F0] bg-white overflow-hidden shadow-xs hover:border-[#087F73]/50 transition-colors flex flex-col">
+            <article key={card.destinationId} className="rounded-2xl border border-[#E2E8F0] bg-white overflow-hidden shadow-xs hover:border-[#007F7B]/50 transition-colors flex flex-col">
               <div className="relative cursor-pointer" onClick={() => setLightboxDest(card)}>
                 <TravelImage
                   slug={card.slug}
@@ -297,7 +297,7 @@ function AdminImagesContent() {
                   license={card.activeLicense}
                   aspectClass="aspect-[16/10]"
                 />
-                <span className={`absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full border text-[10px] font-semibold backdrop-blur-sm ${STATUS_BADGE[card.activeImageStatus] || 'bg-white/90 text-[#142D29] border-white'}`}>
+                <span className={`absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full border text-[10px] font-semibold backdrop-blur-sm ${STATUS_BADGE[card.activeImageStatus] || 'bg-white/90 text-[#102F43] border-white'}`}>
                   {getImageStatusLabel(card.activeImageStatus)}
                 </span>
                 <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-black/60 text-white text-[10px] font-semibold tm-num">
@@ -307,18 +307,18 @@ function AdminImagesContent() {
 
               <div className="p-4 flex flex-col gap-2 text-xs flex-1">
                 <div>
-                  <span className="text-[11px] font-semibold text-[#087F73]">{card.province} · #{card.destinationId}</span>
-                  <h3 className="font-headline text-sm font-bold text-[#142D29] line-clamp-1">{card.name}</h3>
+                  <span className="text-[11px] font-semibold text-[#007F7B]">{card.province} · #{card.destinationId}</span>
+                  <h3 className="font-headline text-sm font-bold text-[#102F43] line-clamp-1">{card.name}</h3>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[#64748B]">
                   <span>{getImageSourceLabel(card.activeSourceType, card.coverImageUrl)}</span>
                   <span className="font-mono">{card.updatedAt ? new Date(card.updatedAt).toLocaleDateString('vi-VN') : '—'}</span>
                 </div>
                 <div className="mt-auto pt-2.5 border-t border-[#E2E8F0] flex flex-wrap gap-1.5">
-                  <button type="button" onClick={() => openModal(card, 'upload')} className="flex-1 min-w-[92px] py-1.5 px-2.5 rounded-lg bg-[#103D35] hover:bg-[#087F73] text-white font-semibold">
+                  <button type="button" onClick={() => openModal(card, 'upload')} className="flex-1 min-w-[92px] py-1.5 px-2.5 rounded-lg bg-[#0B253B] hover:bg-[#007F7B] text-white font-semibold">
                     Thay ảnh
                   </button>
-                  <button type="button" onClick={() => openModal(card, 'gallery')} className="py-1.5 px-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8F7F3] hover:border-[#087F73] text-[#142D29] font-semibold">
+                  <button type="button" onClick={() => openModal(card, 'gallery')} className="py-1.5 px-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8F7F3] hover:border-[#007F7B] text-[#102F43] font-semibold">
                     Thư viện
                   </button>
                   <button type="button" onClick={() => setLightboxDest(card)} className="py-1.5 px-2 rounded-lg border border-[#E2E8F0] bg-white text-[#64748B]" title="Xem ảnh">
@@ -326,7 +326,7 @@ function AdminImagesContent() {
                   </button>
                   {card.activeCoverImageId && (
                     <>
-                      <button type="button" onClick={() => quickVerify(card)} className="py-1.5 px-2 rounded-lg border border-[#087F73]/30 bg-white text-[#087F73]" title="Kiểm duyệt">
+                      <button type="button" onClick={() => quickVerify(card)} className="py-1.5 px-2 rounded-lg border border-[#007F7B]/30 bg-white text-[#007F7B]" title="Kiểm duyệt">
                         Duyệt
                       </button>
                       <button type="button" onClick={() => quickDeleteCover(card)} className="py-1.5 px-2 rounded-lg border border-red-200 bg-white text-red-700" title="Xóa mềm ảnh bìa">
@@ -361,7 +361,7 @@ function AdminImagesContent() {
                       <div className="w-16 h-11 rounded-lg overflow-hidden shrink-0 cursor-pointer" onClick={() => setLightboxDest(card)}>
                         <TravelImage slug={card.slug} name={card.name} imageUrl={card.coverImageUrl} aspectClass="w-full h-full" hoverZoom={false} />
                       </div>
-                      <span className="font-semibold text-[#142D29]">{card.name}</span>
+                      <span className="font-semibold text-[#102F43]">{card.name}</span>
                     </div>
                   </td>
                   <td className="p-3 text-[#64748B]">{card.province}</td>
@@ -375,7 +375,7 @@ function AdminImagesContent() {
                   <td className="p-3 font-mono text-[#64748B]">{card.updatedAt ? new Date(card.updatedAt).toLocaleDateString('vi-VN') : '—'}</td>
                   <td className="p-3">
                     <div className="flex justify-end gap-1.5">
-                      <button type="button" onClick={() => openModal(card, 'upload')} className="px-2.5 py-1 rounded-lg bg-[#103D35] text-white font-semibold">Thay ảnh</button>
+                      <button type="button" onClick={() => openModal(card, 'upload')} className="px-2.5 py-1 rounded-lg bg-[#0B253B] text-white font-semibold">Thay ảnh</button>
                       <button type="button" onClick={() => openModal(card, 'gallery')} className="px-2.5 py-1 rounded-lg border border-[#E2E8F0] bg-white font-semibold">Thư viện</button>
                     </div>
                   </td>
@@ -437,13 +437,13 @@ function AdminImagesContent() {
             />
             <div className="p-4 flex flex-wrap items-center justify-between gap-2 text-xs">
               <div>
-                <p className="font-headline font-bold text-sm text-[#142D29]">{lightboxDest.name}</p>
+                <p className="font-headline font-bold text-sm text-[#102F43]">{lightboxDest.name}</p>
                 <p className="text-[#64748B]">
                   {getImageSourceLabel(lightboxDest.activeSourceType, lightboxDest.coverImageUrl)} · {lightboxDest.activeLicense || '—'} · {getImageStatusLabel(lightboxDest.activeImageStatus)}
                 </p>
               </div>
               <div className="flex gap-2">
-                <button type="button" onClick={() => { const d = lightboxDest; setLightboxDest(null); openModal(d, 'upload'); }} className="px-3.5 py-1.5 rounded-lg bg-[#103D35] text-white font-semibold">
+                <button type="button" onClick={() => { const d = lightboxDest; setLightboxDest(null); openModal(d, 'upload'); }} className="px-3.5 py-1.5 rounded-lg bg-[#0B253B] text-white font-semibold">
                   Thay ảnh
                 </button>
                 <button type="button" onClick={() => setLightboxDest(null)} className="px-3.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white">

@@ -8,10 +8,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.tripmate.account.UserAccount;
 import vn.tripmate.account.UserRepository;
+import vn.tripmate.community.entity.CommunityModerationAction;
 import vn.tripmate.community.entity.CommunityPost;
 import vn.tripmate.community.entity.CommunityPostReport;
 import vn.tripmate.community.entity.CommunityPostSave;
 import vn.tripmate.community.entity.ViolationCategory;
+import vn.tripmate.community.repository.CommunityModerationActionRepository;
 import vn.tripmate.community.repository.CommunityPostReportRepository;
 import vn.tripmate.community.repository.CommunityPostRepository;
 import vn.tripmate.community.repository.CommunityPostSaveRepository;
@@ -40,6 +42,7 @@ public class CommunityService {
     private final CommunityPostRepository postRepo;
     private final CommunityPostSaveRepository saveRepo;
     private final CommunityPostReportRepository reportRepo;
+    private final CommunityModerationActionRepository actionRepo;
     private final TripAuthorizationService tripAuth;
     private final TripRepository tripRepo;
     private final ActivityRepository activityRepo;
@@ -53,6 +56,7 @@ public class CommunityService {
         CommunityPostRepository postRepo,
         CommunityPostSaveRepository saveRepo,
         CommunityPostReportRepository reportRepo,
+        CommunityModerationActionRepository actionRepo,
         TripAuthorizationService tripAuth,
         TripRepository tripRepo,
         ActivityRepository activityRepo,
@@ -65,6 +69,7 @@ public class CommunityService {
         this.postRepo = postRepo;
         this.saveRepo = saveRepo;
         this.reportRepo = reportRepo;
+        this.actionRepo = actionRepo;
         this.tripAuth = tripAuth;
         this.tripRepo = tripRepo;
         this.activityRepo = activityRepo;
@@ -218,6 +223,16 @@ public class CommunityService {
         }
         if (!saveRepo.existsByPostIdAndUserId(postId, userId)) {
             saveRepo.save(new CommunityPostSave(postId, userId));
+            if (!post.getAuthorId().equals(userId)) {
+                String actorName = userRepo.findById(userId).map(UserAccount::getName).orElse("Thành viên");
+                notificationService.createIfNotDuplicate(
+                    post.getAuthorId(), userId, "COMMUNITY_POST_SAVED", "COMMUNITY", "LOW",
+                    "Bài viết của bạn được lưu",
+                    actorName + " đã lưu bài viết \"" + post.getTitle() + "\" của bạn.",
+                    "COMMUNITY_POST", String.valueOf(postId), "/community?post=" + postId,
+                    "COMM_SAVE:" + postId + ":U:" + userId, null
+                );
+            }
         }
     }
 
@@ -235,7 +250,7 @@ public class CommunityService {
      * - Auto-hides (NEVER permanently removes) when active reports reach COMMUNITY_AUTO_HIDE_REPORT_THRESHOLD.
      */
     @Transactional
-    public void reportPost(Long userId, Long postId, CommunityPostReportRequest req) {
+    public boolean reportPost(Long userId, Long postId, CommunityPostReportRequest req) {
         CommunityPost post = postRepo.findByIdForUpdate(postId)
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "POST_NOT_FOUND", "Không tìm thấy bài viết."));
         if ("REMOVED".equals(post.getStatus()) || "DRAFT".equals(post.getStatus())) {
@@ -247,7 +262,7 @@ public class CommunityService {
 
         int currentCycle = Math.max(1, post.getModerationCycle());
         if (reportRepo.existsByPostIdAndReporterUserIdAndModerationCycle(postId, userId, currentCycle)) {
-            return; // Idempotent within the current moderation round (TEST 12)
+            return false; // Idempotent within the current moderation round (TEST 12)
         }
 
         long recentByUser = reportRepo.countByReporterUserIdAndCreatedAtAfter(
@@ -267,7 +282,7 @@ public class CommunityService {
                 postId, userId, category.name(), req.reason().trim(), currentCycle
             ));
         } catch (DataIntegrityViolationException ex) {
-            return; // Concurrent duplicate by same reporter in same cycle -> safe no-op
+            return false; // Concurrent duplicate by same reporter in same cycle -> safe no-op
         }
 
         long activeInCycle = reportRepo.countByPostIdAndModerationCycleAndStatusIn(
@@ -283,6 +298,21 @@ public class CommunityService {
         );
         postRepo.saveAndFlush(post);
 
+        // Notify active Admins of new report without exposing reporter identity
+        for (UserAccount admin : userRepo.findAllByRoleAndStatus("ADMIN", "ACTIVE")) {
+            if (!admin.getId().equals(userId) && !admin.getId().equals(post.getAuthorId())) {
+                notificationService.createIfNotDuplicate(
+                    admin.getId(),
+                    "COMMUNITY_NEW_REPORT",
+                    "Báo cáo nội dung cộng đồng mới",
+                    "Bài viết \"" + post.getTitle() + "\" vừa nhận báo cáo (" + category.getLabelVi() + "). Vui lòng kiểm tra tại Kiểm duyệt & Báo cáo.",
+                    "ADMIN_MODERATION",
+                    String.valueOf(post.getId()),
+                    "COMM_NEW_REPORT:" + post.getId() + ":C" + currentCycle + ":ADM:" + admin.getId()
+                );
+            }
+        }
+
         if (autoHiddenNow) {
             notificationService.createIfNotDuplicate(
                 post.getAuthorId(),
@@ -294,6 +324,60 @@ public class CommunityService {
                 "COMM_AUTO_HIDE:" + post.getId() + ":C" + currentCycle
             );
         }
+        return true;
+    }
+
+    @Transactional(readOnly = true)
+    public List<MyCommunityReportDto> listMyReports(Long userId) {
+        List<CommunityPostReport> reports = reportRepo.findAllByReporterUserIdOrderByCreatedAtDescIdDesc(userId);
+        if (reports.isEmpty()) return List.of();
+
+        Set<Long> postIds = reports.stream().map(CommunityPostReport::getPostId).collect(Collectors.toSet());
+        Map<Long, CommunityPost> postMap = postRepo.findAllById(postIds).stream()
+            .collect(Collectors.toMap(CommunityPost::getId, p -> p));
+
+        Set<Long> authorIds = postMap.values().stream().map(CommunityPost::getAuthorId).collect(Collectors.toSet());
+        Map<Long, String> authorNames = userRepo.findAllById(authorIds).stream()
+            .collect(Collectors.toMap(UserAccount::getId, u -> u.getName() != null ? u.getName() : "Thành viên"));
+
+        List<MyCommunityReportDto> out = new ArrayList<>();
+        for (CommunityPostReport r : reports) {
+            CommunityPost post = postMap.get(r.getPostId());
+            ViolationCategory cat = ViolationCategory.resolve(r.getViolationCategory(), r.getReason());
+            String status = r.getStatus() == null ? "PENDING" : r.getStatus().toUpperCase(Locale.ROOT);
+            String statusLabel = switch (status) {
+                case "REVIEWING" -> "Đang xem xét";
+                case "RESOLVED" -> "Đã xử lý";
+                case "DISMISSED" -> "Đã bác bỏ";
+                default -> "Chờ xử lý";
+            };
+            String publicResult = null;
+            if ("RESOLVED".equals(status) || "DISMISSED".equals(status)) {
+                publicResult = r.getResolution();
+                if ((publicResult == null || publicResult.isBlank()) && post != null) {
+                    List<CommunityModerationAction> actions = actionRepo.findAllByPostIdOrderByCreatedAtDescIdDesc(post.getId());
+                    if (!actions.isEmpty()) {
+                        publicResult = actions.get(0).getPublicReason();
+                    }
+                }
+            }
+            out.add(new MyCommunityReportDto(
+                r.getId(),
+                r.getPostId(),
+                post != null ? post.getTitle() : ("Bài viết #" + r.getPostId()),
+                post != null ? post.getCoverImageUrl() : null,
+                post != null ? authorNames.getOrDefault(post.getAuthorId(), "Thành viên") : "Thành viên",
+                cat.name(),
+                cat.getLabelVi(),
+                r.getReason(),
+                status,
+                statusLabel,
+                publicResult,
+                r.getCreatedAt(),
+                r.getReviewedAt()
+            ));
+        }
+        return out;
     }
 
     @Transactional

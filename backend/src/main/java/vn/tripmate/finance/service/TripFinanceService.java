@@ -1,6 +1,9 @@
 package vn.tripmate.finance.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
+import vn.tripmate.utilities.service.DomainNotificationEvent;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.tripmate.ai.entity.AiItinerary;
@@ -43,6 +46,13 @@ public class TripFinanceService {
     private final ExpenseSplitEngine splitEngine;
     private final DebtSimplificationEngine debtEngine;
     private final TripBudgetInitializer budgetInitializer;
+
+    @Autowired(required = false)
+    private ApplicationEventPublisher eventPublisher;
+
+    private void emitNotif(DomainNotificationEvent ev) {
+        if (eventPublisher != null) eventPublisher.publishEvent(ev);
+    }
 
     public TripFinanceService(
         TripAuthorizationService auth,
@@ -299,6 +309,22 @@ public class TripFinanceService {
 
         auditRepo.save(new FinanceAuditLog(tripId, userId, "EXPENSE_CREATED", "FINANCE_EXPENSE", String.valueOf(exp.getId()),
             exp.getTitle() + " (" + exp.getAmountVnd() + " VND, " + splitMethod + ")"));
+
+        Map<Long, TripMember> memberMapForNotif = loadTripMembersMap(tripId);
+        TripMember payer = memberMapForNotif.get(exp.getPaidByMemberId());
+        String payerName = payer != null ? payer.getName() : "Thành viên";
+        for (ExpenseSplitEngine.ComputedSplit c : computed) {
+            TripMember targetMember = memberMapForNotif.get(c.memberId());
+            if (targetMember != null && targetMember.getUserId() != null && !targetMember.getUserId().equals(userId) && c.owedAmountVnd() > 0) {
+                emitNotif(new DomainNotificationEvent(
+                    targetMember.getUserId(), userId, "EXPENSE_CREATED", "FINANCE", "NORMAL",
+                    "Khoản chi mới: " + exp.getTitle(),
+                    payerName + " đã thêm khoản chi " + exp.getTitle() + " (" + String.format("%,d", exp.getAmountVnd()) + " ₫). Phần của bạn là " + String.format("%,d", c.owedAmountVnd()) + " ₫.",
+                    "TRIP", String.valueOf(tripId), "/app/split?tripId=" + tripId,
+                    "EXP_NEW:" + exp.getId() + ":U:" + targetMember.getUserId(), null
+                ));
+            }
+        }
 
         return toExpenseDto(exp, memberMap, null);
     }
@@ -599,6 +625,19 @@ public class TripFinanceService {
         auditRepo.save(new FinanceAuditLog(tripId, userId, "SETTLEMENT_CREATED", "FINANCE_SETTLEMENT", String.valueOf(s.getId()),
             "Đề nghị thanh toán " + s.getAmountVnd() + " VND (" + method + ")"));
 
+        TripMember fromM = memberMap.get(s.getFromMemberId());
+        TripMember toM = memberMap.get(s.getToMemberId());
+        if (toM != null && toM.getUserId() != null && !toM.getUserId().equals(userId)) {
+            String fromName = fromM != null ? fromM.getName() : "Thành viên";
+            emitNotif(new DomainNotificationEvent(
+                toM.getUserId(), userId, "SETTLEMENT_REQUESTED", "FINANCE", "HIGH",
+                "Yêu cầu xác nhận thanh toán",
+                fromName + " đã gửi thanh toán " + String.format("%,d", s.getAmountVnd()) + " ₫ cho bạn. Vui lòng kiểm tra và xác nhận.",
+                "TRIP", String.valueOf(tripId), "/app/split?tripId=" + tripId,
+                "SET_REQ:" + s.getId(), null
+            ));
+        }
+
         return toSettlementDto(s, memberMap, warning);
     }
 
@@ -625,6 +664,17 @@ public class TripFinanceService {
         FinanceSettlement refreshed = settlementRepo.findByIdAndTripId(settlementId, tripId).orElseThrow();
         auditRepo.save(new FinanceAuditLog(tripId, userId, "SETTLEMENT_CONFIRMED", "FINANCE_SETTLEMENT", String.valueOf(settlementId),
             "Xác nhận đã nhận " + refreshed.getAmountVnd() + " VND"));
+        TripMember sender = memberMap.get(refreshed.getFromMemberId());
+        if (sender != null && sender.getUserId() != null && !sender.getUserId().equals(userId)) {
+            String recName = recipient != null ? recipient.getName() : "Thành viên";
+            emitNotif(new DomainNotificationEvent(
+                sender.getUserId(), userId, "SETTLEMENT_CONFIRMED", "FINANCE", "NORMAL",
+                "Thanh toán đã được xác nhận",
+                recName + " đã xác nhận nhận đủ " + String.format("%,d", refreshed.getAmountVnd()) + " ₫.",
+                "TRIP", String.valueOf(tripId), "/app/split?tripId=" + tripId,
+                "SET_CONF:" + settlementId, null
+            ));
+        }
         return toSettlementDto(refreshed, memberMap, null);
     }
 

@@ -5,6 +5,8 @@ import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { adminService } from '@/services/admin.service';
 import { formatAdminDateTimeVn } from '@/lib/admin-navigation';
+import Drawer from '@/components/ui/Drawer';
+import Modal from '@/components/ui/Modal';
 
 function authMethodLabel(code) {
   const c = String(code || 'PASSWORD').toUpperCase();
@@ -15,7 +17,7 @@ function authMethodLabel(code) {
 
 function statusBadge(status) {
   const s = String(status || 'ACTIVE').toUpperCase();
-  if (s === 'ACTIVE') return { cls: 'bg-[#DCEDE5] text-[#103D35] border-[#087F73]/25', label: 'Đang hoạt động' };
+  if (s === 'ACTIVE') return { cls: 'bg-[#E6F7F7] text-[#0B253B] border-[#007F7B]/25', label: 'Đang hoạt động' };
   if (s === 'SUSPENDED') return { cls: 'bg-red-50 text-red-700 border-red-200', label: 'Tạm khóa' };
   return { cls: 'bg-slate-100 text-slate-700 border-slate-300', label: s };
 }
@@ -106,17 +108,7 @@ export default function AdminUserManagement() {
     };
   }, [deepLinkUserId]);
 
-  useEffect(() => {
-    if (!selectedUser && !statusTarget) return undefined;
-    const onKey = (e) => {
-      if (e.key === 'Escape') {
-        setSelectedUser(null);
-        setStatusTarget(null);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [selectedUser, statusTarget]);
+  // ESC & focus management are handled by shared Portal <Drawer> and <Modal> components
 
   function handleSearchSubmit(e) {
     e.preventDefault();
@@ -183,7 +175,7 @@ export default function AdminUserManagement() {
           ].map(([label, val, sub]) => (
             <div key={label} className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs">
               <p className="text-[11px] text-[#64748B] font-medium">{label}</p>
-              <p className="font-headline text-2xl font-extrabold text-[#142D29] tm-num mt-0.5">
+              <p className="font-headline text-2xl font-extrabold text-[#102F43] tm-num mt-0.5">
                 {Number(val || 0).toLocaleString('vi-VN')}
               </p>
               <p className="text-[10px] text-[#64748B] mt-0.5">{sub}</p>
@@ -211,18 +203,18 @@ export default function AdminUserManagement() {
             value={qInput}
             onChange={(e) => setQInput(e.target.value)}
             placeholder="Tìm theo ID, họ tên hoặc địa chỉ email..."
-            className="flex-1 min-w-[220px] rounded-xl border border-[#E2E8F0] px-3.5 py-2 text-xs text-[#142D29]"
+            className="flex-1 min-w-[220px] rounded-xl border border-[#E2E8F0] px-3.5 py-2 text-xs text-[#102F43]"
           />
           <button
             type="submit"
-            className="rounded-xl bg-[#103D35] hover:bg-[#087F73] px-4 py-2 text-xs font-label font-semibold text-white transition-colors"
+            className="rounded-xl bg-[#0B253B] hover:bg-[#007F7B] px-4 py-2 text-xs font-label font-semibold text-white transition-colors"
           >
             Tìm kiếm
           </button>
           <button
             type="button"
             onClick={() => loadUsers(filters, page)}
-            className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] hover:border-[#087F73] px-3.5 py-2 text-xs font-label font-semibold text-[#142D29]"
+            className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] hover:border-[#007F7B] px-3.5 py-2 text-xs font-label font-semibold text-[#102F43]"
           >
             <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
               refresh
@@ -237,7 +229,7 @@ export default function AdminUserManagement() {
             <select
               value={filters.status}
               onChange={(e) => updateFilter('status', e.target.value)}
-              className="rounded-xl border border-[#E2E8F0] px-3 py-1.5 text-xs text-[#142D29]"
+              className="rounded-xl border border-[#E2E8F0] px-3 py-1.5 text-xs text-[#102F43]"
             >
               <option value="ALL">Tất cả trạng thái</option>
               <option value="ACTIVE">Đang hoạt động (ACTIVE)</option>
@@ -251,7 +243,7 @@ export default function AdminUserManagement() {
             <select
               value={filters.role}
               onChange={(e) => updateFilter('role', e.target.value)}
-              className="rounded-xl border border-[#E2E8F0] px-3 py-1.5 text-xs text-[#142D29]"
+              className="rounded-xl border border-[#E2E8F0] px-3 py-1.5 text-xs text-[#102F43]"
             >
               <option value="ALL">Tất cả vai trò</option>
               <option value="USER">Người dùng (USER)</option>
@@ -264,7 +256,7 @@ export default function AdminUserManagement() {
             <select
               value={filters.authProvider}
               onChange={(e) => updateFilter('authProvider', e.target.value)}
-              className="rounded-xl border border-[#E2E8F0] px-3 py-1.5 text-xs text-[#142D29]"
+              className="rounded-xl border border-[#E2E8F0] px-3 py-1.5 text-xs text-[#102F43]"
             >
               <option value="ALL">Tất cả phương thức</option>
               <option value="PASSWORD">Chỉ Email &amp; Mật khẩu</option>
@@ -275,8 +267,8 @@ export default function AdminUserManagement() {
         </div>
 
         <p className="text-[11px] text-[#64748B] tm-num">
-          Kết quả lọc: <strong className="text-[#142D29]">{meta.totalItems}</strong> tài khoản · Trang{' '}
-          <strong className="text-[#142D29]">{meta.page + 1}</strong>/{meta.totalPages}
+          Kết quả lọc: <strong className="text-[#102F43]">{meta.totalItems}</strong> tài khoản · Trang{' '}
+          <strong className="text-[#102F43]">{meta.page + 1}</strong>/{meta.totalPages}
         </p>
       </div>
 
@@ -315,12 +307,12 @@ export default function AdminUserManagement() {
                     const isSelf = currentUser && Number(currentUser.id) === Number(u.id);
                     return (
                       <tr key={u.id} className="hover:bg-[#F8FAF9] transition-colors">
-                        <td className="py-2.5 pr-3 tm-num font-semibold text-[#142D29]">#{u.id}</td>
+                        <td className="py-2.5 pr-3 tm-num font-semibold text-[#102F43]">#{u.id}</td>
                         <td className="py-2.5 pr-3">
-                          <p className="font-semibold text-[#142D29]">
+                          <p className="font-semibold text-[#102F43]">
                             {u.name}
                             {isSelf && (
-                              <span className="ml-1.5 rounded-full bg-[#E5F5EF] px-2 py-0.5 text-[10px] text-[#087F73]">
+                              <span className="ml-1.5 rounded-full bg-[#E5F5EF] px-2 py-0.5 text-[10px] text-[#007F7B]">
                                 Bạn
                               </span>
                             )}
@@ -331,8 +323,8 @@ export default function AdminUserManagement() {
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                               String(u.role).toUpperCase() === 'ADMIN'
-                                ? 'bg-[#103D35] text-[#E5C992]'
-                                : 'bg-[#F1F5F3] text-[#142D29]'
+                                ? 'bg-[#0B253B] text-[#A7F3E8]'
+                                : 'bg-[#F1F5F3] text-[#102F43]'
                             }`}
                           >
                             {u.role}
@@ -340,7 +332,7 @@ export default function AdminUserManagement() {
                         </td>
                         <td className="py-2.5 pr-3 text-[#475569]">{authMethodLabel(u.authProvider)}</td>
                         <td className="py-2.5 pr-3 tm-num">
-                          <strong className="text-[#142D29]">{u.creditsRemaining} Cr</strong>
+                          <strong className="text-[#102F43]">{u.creditsRemaining} Cr</strong>
                           <span className="text-[11px] text-[#64748B] block">Đã dùng: {u.totalCreditsUsed}</span>
                         </td>
                         <td className="py-2.5 pr-3 whitespace-nowrap tm-num text-[#64748B]">
@@ -355,13 +347,13 @@ export default function AdminUserManagement() {
                           <button
                             type="button"
                             onClick={() => setSelectedUser(u)}
-                            className="rounded-lg border border-[#E2E8F0] bg-white hover:border-[#087F73] px-2.5 py-1 text-[11px] font-semibold text-[#142D29]"
+                            className="rounded-lg border border-[#E2E8F0] bg-white hover:border-[#007F7B] px-2.5 py-1 text-[11px] font-semibold text-[#102F43]"
                           >
                             Chi tiết
                           </button>
                           <Link
                             href={`/admin?tab=credits&userId=${u.id}`}
-                            className="inline-block rounded-lg border border-[#087F73]/30 bg-[#E5F5EF]/60 hover:bg-[#E5F5EF] px-2.5 py-1 text-[11px] font-semibold text-[#087F73]"
+                            className="inline-block rounded-lg border border-[#007F7B]/30 bg-[#E5F5EF]/60 hover:bg-[#E5F5EF] px-2.5 py-1 text-[11px] font-semibold text-[#007F7B]"
                           >
                             Quản lý Credit
                           </Link>
@@ -395,7 +387,7 @@ export default function AdminUserManagement() {
                   <div key={u.id} className="rounded-xl border border-[#E2E8F0] p-3 text-xs space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-semibold text-[#142D29] truncate">
+                        <p className="font-semibold text-[#102F43] truncate">
                           #{u.id} · {u.name}
                         </p>
                         <p className="text-[11px] text-[#64748B] truncate">{u.email}</p>
@@ -408,17 +400,17 @@ export default function AdminUserManagement() {
                       <span>
                         {u.role} · {authMethodLabel(u.authProvider)}
                       </span>
-                      <strong className="text-[#087F73] tm-num">{u.creditsRemaining} Cr</strong>
+                      <strong className="text-[#007F7B] tm-num">{u.creditsRemaining} Cr</strong>
                     </div>
                     <div className="flex flex-wrap items-center justify-end gap-2 pt-1.5 border-t border-[#E2E8F0]/70">
                       <button
                         type="button"
                         onClick={() => setSelectedUser(u)}
-                        className="text-[#142D29] font-semibold"
+                        className="text-[#102F43] font-semibold"
                       >
                         Chi tiết
                       </button>
-                      <Link href={`/admin?tab=credits&userId=${u.id}`} className="text-[#087F73] font-semibold">
+                      <Link href={`/admin?tab=credits&userId=${u.id}`} className="text-[#007F7B] font-semibold">
                         Quản lý Credit
                       </Link>
                       {!isSelf && (
@@ -466,145 +458,134 @@ export default function AdminUserManagement() {
         )}
       </div>
 
-      {/* Account Detail Drawer */}
-      {selectedUser && (
-        <div
-          className="fixed inset-0 z-[130] flex justify-end bg-black/45"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Chi tiết tài khoản người dùng"
-        >
-          <button
-            type="button"
-            aria-label="Đóng chi tiết tài khoản"
-            className="flex-1 cursor-default"
-            onClick={() => setSelectedUser(null)}
-          />
-          <aside className="relative z-10 w-full max-w-md bg-white h-full shadow-2xl border-l border-[#E2E8F0] flex flex-col justify-between overflow-y-auto">
-            <div className="p-6 space-y-5">
-              <div className="flex items-start justify-between gap-3 pb-4 border-b border-[#E2E8F0]">
-                <div>
-                  <span className="text-[11px] font-label font-semibold uppercase tracking-wider text-[#087F73]">
-                    Hồ sơ tài khoản #{selectedUser.id}
-                  </span>
-                  <h2 className="font-headline text-lg font-extrabold text-[#142D29] mt-0.5">{selectedUser.name}</h2>
-                  <p className="text-xs text-[#64748B]">{selectedUser.email}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedUser(null)}
-                  aria-label="Đóng"
-                  className="w-8 h-8 rounded-lg border border-[#E2E8F0] flex items-center justify-center text-[#64748B] hover:text-[#142D29]"
-                >
-                  <span className="material-symbols-outlined text-[18px]">close</span>
-                </button>
-              </div>
-
-              <dl className="grid grid-cols-2 gap-3 text-xs">
-                <div className="rounded-xl bg-[#F8F7F3] p-3">
-                  <dt className="text-[#64748B]">Vai trò</dt>
-                  <dd className="font-bold text-[#142D29] mt-0.5">{selectedUser.role}</dd>
-                </div>
-                <div className="rounded-xl bg-[#F8F7F3] p-3">
-                  <dt className="text-[#64748B]">Trạng thái</dt>
-                  <dd className="font-bold text-[#142D29] mt-0.5">{statusBadge(selectedUser.status).label}</dd>
-                </div>
-                <div className="rounded-xl bg-[#F8F7F3] p-3">
-                  <dt className="text-[#64748B]">Phương thức đăng nhập</dt>
-                  <dd className="font-semibold text-[#142D29] mt-0.5">{authMethodLabel(selectedUser.authProvider)}</dd>
-                </div>
-                <div className="rounded-xl bg-[#F8F7F3] p-3">
-                  <dt className="text-[#64748B]">Xác minh email</dt>
-                  <dd className="font-semibold text-[#142D29] mt-0.5">
-                    {selectedUser.emailVerified ? 'Đã xác minh' : 'Chưa xác minh'}
-                  </dd>
-                </div>
-                <div className="rounded-xl bg-[#F8F7F3] p-3">
-                  <dt className="text-[#64748B]">Số chuyến đi sở hữu</dt>
-                  <dd className="font-bold text-[#142D29] mt-0.5 tm-num">{selectedUser.tripCount ?? 0} chuyến</dd>
-                </div>
-                <div className="rounded-xl bg-[#F8F7F3] p-3">
-                  <dt className="text-[#64748B]">Số dư AI Credit</dt>
-                  <dd className="font-bold text-[#087F73] mt-0.5 tm-num">
-                    {selectedUser.creditsRemaining} Cr (đã dùng {selectedUser.totalCreditsUsed})
-                  </dd>
-                </div>
-                <div className="rounded-xl bg-[#F8F7F3] p-3 col-span-2">
-                  <dt className="text-[#64748B]">Ngày tạo tài khoản</dt>
-                  <dd className="font-semibold text-[#142D29] mt-0.5 tm-num">
-                    {formatAdminDateTimeVn(selectedUser.createdAt)}
-                  </dd>
-                </div>
-                <div className="rounded-xl bg-[#F8F7F3] p-3 col-span-2">
-                  <dt className="text-[#64748B]">Cập nhật gần nhất</dt>
-                  <dd className="font-semibold text-[#142D29] mt-0.5 tm-num">
-                    {formatAdminDateTimeVn(selectedUser.updatedAt)}
-                  </dd>
-                </div>
-              </dl>
-
-              <div className="rounded-xl border border-[#087F73]/25 bg-[#E5F5EF]/50 p-4 text-xs space-y-2">
-                <p className="font-semibold text-[#103D35]">Quản lý số dư &amp; lịch sử AI Credit</p>
-                <p className="text-[#475569]">
-                  Chuyển sang module Credit Management chuyên biệt để xem toàn bộ sổ cái giao dịch và cộng/trừ Credit an toàn cho người dùng này.
-                </p>
-                <Link
-                  href={`/admin?tab=credits&userId=${selectedUser.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#087F73] hover:bg-[#06695F] px-4 py-2 text-xs font-label font-semibold text-white"
-                >
-                  <span>Mở Quản lý Credit cho #{selectedUser.id}</span>
-                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                    arrow_forward
-                  </span>
-                </Link>
-              </div>
-            </div>
-
-            <div className="p-4 border-t border-[#E2E8F0] bg-[#F8F7F3] flex justify-end gap-2">
+      {/* Account Detail Drawer (Portal to document.body + Scroll Lock + Fixed Header/Footer) */}
+      <Drawer
+        open={Boolean(selectedUser)}
+        onClose={() => setSelectedUser(null)}
+        resetScrollKey={selectedUser?.id}
+        eyebrow={selectedUser ? `Hồ sơ tài khoản #${selectedUser.id}` : ''}
+        title={selectedUser?.name || 'Chi tiết tài khoản'}
+        subtitle={selectedUser?.email || ''}
+        ariaLabel="Chi tiết tài khoản người dùng"
+        widthClass="w-full sm:w-[480px] lg:w-[520px]"
+        footer={
+          selectedUser && (
+            <>
               <button
                 type="button"
                 onClick={() => setSelectedUser(null)}
-                className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-semibold text-[#142D29]"
+                className="rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F8F7F3] px-4 py-2 text-xs font-semibold text-[#102F43]"
               >
                 Đóng
               </button>
+            </>
+          )
+        }
+      >
+        {selectedUser && (
+          <div className="space-y-5">
+            <div className="flex items-center gap-3.5 rounded-2xl border border-[#E2E8F0] bg-[#F8F7F3] p-3.5">
+              <div className="w-11 h-11 rounded-full bg-[#0B253B] text-white font-headline font-bold text-sm flex items-center justify-center shrink-0">
+                {(selectedUser.name || selectedUser.email || 'U').slice(0, 2).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <p className="font-headline font-bold text-sm text-[#102F43] truncate">{selectedUser.name}</p>
+                <p className="text-xs text-[#64748B] truncate">{selectedUser.email}</p>
+              </div>
             </div>
-          </aside>
-        </div>
-      )}
+
+            <dl className="grid grid-cols-2 gap-3 text-xs">
+              <div className="rounded-xl bg-[#F8F7F3] p-3">
+                <dt className="text-[#64748B]">Vai trò</dt>
+                <dd className="font-bold text-[#102F43] mt-0.5">{selectedUser.role}</dd>
+              </div>
+              <div className="rounded-xl bg-[#F8F7F3] p-3">
+                <dt className="text-[#64748B]">Trạng thái</dt>
+                <dd className="font-bold text-[#102F43] mt-0.5">{statusBadge(selectedUser.status).label}</dd>
+              </div>
+              <div className="rounded-xl bg-[#F8F7F3] p-3">
+                <dt className="text-[#64748B]">Phương thức đăng nhập</dt>
+                <dd className="font-semibold text-[#102F43] mt-0.5">{authMethodLabel(selectedUser.authProvider)}</dd>
+              </div>
+              <div className="rounded-xl bg-[#F8F7F3] p-3">
+                <dt className="text-[#64748B]">Xác minh email</dt>
+                <dd className="font-semibold text-[#102F43] mt-0.5">
+                  {selectedUser.emailVerified ? 'Đã xác minh' : 'Chưa xác minh'}
+                </dd>
+              </div>
+              <div className="rounded-xl bg-[#F8F7F3] p-3">
+                <dt className="text-[#64748B]">Số chuyến đi sở hữu</dt>
+                <dd className="font-bold text-[#102F43] mt-0.5 tm-num">{selectedUser.tripCount ?? 0} chuyến</dd>
+              </div>
+              <div className="rounded-xl bg-[#F8F7F3] p-3">
+                <dt className="text-[#64748B]">Số dư AI Credit</dt>
+                <dd className="font-bold text-[#007F7B] mt-0.5 tm-num">
+                  {selectedUser.creditsRemaining} Cr (đã dùng {selectedUser.totalCreditsUsed})
+                </dd>
+              </div>
+              <div className="rounded-xl bg-[#F8F7F3] p-3 col-span-2">
+                <dt className="text-[#64748B]">Ngày tạo tài khoản</dt>
+                <dd className="font-semibold text-[#102F43] mt-0.5 tm-num">
+                  {formatAdminDateTimeVn(selectedUser.createdAt)}
+                </dd>
+              </div>
+              <div className="rounded-xl bg-[#F8F7F3] p-3 col-span-2">
+                <dt className="text-[#64748B]">Cập nhật gần nhất</dt>
+                <dd className="font-semibold text-[#102F43] mt-0.5 tm-num">
+                  {formatAdminDateTimeVn(selectedUser.updatedAt)}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="rounded-xl border border-[#007F7B]/25 bg-[#E5F5EF]/50 p-4 text-xs space-y-2">
+              <p className="font-semibold text-[#0B253B]">Quản lý số dư &amp; lịch sử AI Credit</p>
+              <p className="text-[#475569]">
+                Chuyển sang module Credit Management chuyên biệt để xem toàn bộ sổ cái giao dịch và cộng/trừ Credit an toàn cho người dùng này.
+              </p>
+              <Link
+                href={`/admin?tab=credits&userId=${selectedUser.id}`}
+                onClick={() => setSelectedUser(null)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#007F7B] hover:bg-[#06695F] px-4 py-2 text-xs font-label font-semibold text-white"
+              >
+                <span>Mở Quản lý Credit cho #{selectedUser.id}</span>
+                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                  arrow_forward
+                </span>
+              </Link>
+            </div>
+          </div>
+        )}
+      </Drawer>
 
       {/* Confirm Lock / Unlock Modal */}
-      {statusTarget && (
-        <div
-          className="fixed inset-0 z-[140] flex items-center justify-center bg-black/50 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Xác nhận thay đổi trạng thái tài khoản"
-        >
-          <form
-            onSubmit={confirmStatusChange}
-            className="w-full max-w-md rounded-2xl bg-white border border-[#E2E8F0] p-6 shadow-xl space-y-4 text-xs"
-          >
+      <Modal
+        open={Boolean(statusTarget)}
+        onClose={() => setStatusTarget(null)}
+        ariaLabel="Xác nhận thay đổi trạng thái tài khoản"
+        closeOnBackdrop={!busyStatus}
+      >
+        {statusTarget && (
+          <form onSubmit={confirmStatusChange} className="p-6 space-y-4 text-xs">
             <div>
-              <h3 className="font-headline text-base font-extrabold text-[#142D29]">
+              <h3 className="font-headline text-base font-extrabold text-[#102F43]">
                 {statusTarget.nextStatus === 'SUSPENDED' ? 'Tạm khóa tài khoản' : 'Mở khóa tài khoản'} #
                 {statusTarget.user.id}
               </h3>
               <p className="text-[#64748B] mt-1">
-                Tài khoản: <strong className="text-[#142D29]">{statusTarget.user.name}</strong> (
+                Tài khoản: <strong className="text-[#102F43]">{statusTarget.user.name}</strong> (
                 {statusTarget.user.email}). Thao tác sẽ có hiệu lực tức thì và ghi vào Audit Log.
               </p>
             </div>
 
             <label className="flex flex-col gap-1.5">
-              <span className="font-semibold text-[#142D29]">Lý do thực hiện (bắt buộc) *</span>
+              <span className="font-semibold text-[#102F43]">Lý do thực hiện (bắt buộc) *</span>
               <input
                 type="text"
                 required
                 maxLength={300}
                 value={statusReason}
                 onChange={(e) => setStatusReason(e.target.value)}
-                className="rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs text-[#142D29]"
+                className="rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs text-[#102F43]"
               />
             </label>
 
@@ -612,7 +593,7 @@ export default function AdminUserManagement() {
               <button
                 type="button"
                 onClick={() => setStatusTarget(null)}
-                className="rounded-xl border border-[#E2E8F0] px-4 py-2 font-semibold text-[#142D29]"
+                className="rounded-xl border border-[#E2E8F0] px-4 py-2 font-semibold text-[#102F43]"
               >
                 Hủy
               </button>
@@ -620,7 +601,7 @@ export default function AdminUserManagement() {
                 type="submit"
                 disabled={busyStatus || !statusReason.trim()}
                 className={`rounded-xl px-4 py-2 font-semibold text-white disabled:opacity-50 ${
-                  statusTarget.nextStatus === 'SUSPENDED' ? 'bg-red-600 hover:bg-red-700' : 'bg-[#087F73] hover:bg-[#06695F]'
+                  statusTarget.nextStatus === 'SUSPENDED' ? 'bg-red-600 hover:bg-red-700' : 'bg-[#007F7B] hover:bg-[#06695F]'
                 }`}
               >
                 {busyStatus
@@ -631,8 +612,8 @@ export default function AdminUserManagement() {
               </button>
             </div>
           </form>
-        </div>
-      )}
+        )}
+      </Modal>
     </section>
   );
 }

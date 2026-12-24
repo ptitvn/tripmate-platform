@@ -14,9 +14,10 @@ public enum ViolationCategory {
     MISLEADING_INFO("Thông tin du lịch sai lệch"),
     OFFENSIVE_LANGUAGE("Ngôn từ xúc phạm"),
     INAPPROPRIATE_CONTENT("Nội dung không phù hợp"),
-    PRIVACY_VIOLATION("Vi phạm quyền riêng tư"),
+    PRIVACY_VIOLATION("Tiết lộ thông tin cá nhân"),
     COPYRIGHT_VIOLATION("Vi phạm bản quyền"),
-    OTHER("Nội dung khác");
+    DANGEROUS_CONTENT("Nội dung nguy hiểm"),
+    OTHER("Lý do khác");
 
     private final String labelVi;
 
@@ -41,9 +42,10 @@ public enum ViolationCategory {
             if (r.contains("lừa đảo") || r.contains("scam") || r.contains("cọc")) return SCAM_FRAUD;
             if (r.contains("sai lệch") || r.contains("sai sự thật") || r.contains("giả")) return MISLEADING_INFO;
             if (r.contains("xúc phạm") || r.contains("chửi") || r.contains("thô tục")) return OFFENSIVE_LANGUAGE;
-            if (r.contains("riêng tư") || r.contains("số điện thoại") || r.contains("cccd")) return PRIVACY_VIOLATION;
+            if (r.contains("riêng tư") || r.contains("số điện thoại") || r.contains("cccd") || r.contains("cá nhân")) return PRIVACY_VIOLATION;
             if (r.contains("bản quyền") || r.contains("đạo")) return COPYRIGHT_VIOLATION;
-            if (r.contains("không phù hợp") || r.contains("nhạy cảm")) return INAPPROPRIATE_CONTENT;
+            if (r.contains("nguy hiểm") || r.contains("bạo lực") || r.contains("chất cấm")) return DANGEROUS_CONTENT;
+            if (r.contains("không phù hợp") || r.contains("phản cảm") || r.contains("nhạy cảm")) return INAPPROPRIATE_CONTENT;
         }
         return OTHER;
     }

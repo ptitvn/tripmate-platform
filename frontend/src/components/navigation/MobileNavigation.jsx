@@ -17,7 +17,7 @@ function AdminMobileGroups({ pathname, onClose }) {
     <div className="flex flex-col gap-3.5">
       {ADMIN_GROUPS.map((group) => (
         <div key={group.heading} className="flex flex-col gap-1">
-          <span className="px-3 text-[10px] font-label font-semibold uppercase tracking-[0.14em] text-[#E5C992]/85">
+          <span className="px-3 text-[10px] font-label font-semibold uppercase tracking-[0.14em] text-[#A7F3E8]/85">
             {group.heading}
           </span>
           {group.items.map((item) => {
@@ -80,7 +80,7 @@ export default function MobileNavigation({ open, onClose, variant = 'public' }) 
       <aside
         className={`relative z-10 w-72 max-w-[85vw] h-screen flex flex-col justify-between shadow-lg ${
           isAdmin
-            ? 'bg-[#103D35] text-on-primary border-r border-on-primary/15'
+            ? 'bg-[#0B253B] text-on-primary border-r border-on-primary/15'
             : 'bg-surface text-on-surface border-r border-border'
         }`}
       >

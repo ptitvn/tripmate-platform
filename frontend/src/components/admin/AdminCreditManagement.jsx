@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { adminService } from '@/services/admin.service';
 import { formatAdminDateTimeVn } from '@/lib/admin-navigation';
+import Modal from '@/components/ui/Modal';
 
 function makeIdemKey() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) return `ui-adm-cr-${crypto.randomUUID()}`;
@@ -11,7 +12,7 @@ function makeIdemKey() {
 
 function txBadge(type) {
   const t = String(type || '').toUpperCase();
-  if (t === 'GRANT') return { cls: 'bg-[#DCEDE5] text-[#103D35] border-[#087F73]/25', label: 'Cấp Credit (GRANT)' };
+  if (t === 'GRANT') return { cls: 'bg-[#E6F7F7] text-[#0B253B] border-[#007F7B]/25', label: 'Cấp Credit (GRANT)' };
   if (t === 'REFUND') return { cls: 'bg-sky-50 text-sky-800 border-sky-200', label: 'Hoàn Credit (REFUND)' };
   if (t === 'CONSUME') return { cls: 'bg-amber-50 text-amber-800 border-amber-200', label: 'Sử dụng AI (CONSUME)' };
   return { cls: 'bg-purple-50 text-purple-800 border-purple-200', label: `Điều chỉnh (${t})` };
@@ -226,7 +227,7 @@ export default function AdminCreditManagement() {
             'Tổng Credit đã cấp',
             overview?.totalCreditsGranted ?? 0,
             `Trên ${overview?.initializedWallets ?? 0} ví đã khởi tạo`,
-            'text-[#103D35]',
+            'text-[#0B253B]',
           ],
           [
             'Tổng Credit đã sử dụng',
@@ -244,7 +245,7 @@ export default function AdminCreditManagement() {
             'Tổng số dư hiện tại',
             overview?.totalCurrentBalance ?? 0,
             `${overview?.totalTransactions ?? 0} bản ghi trong Sổ cái`,
-            'text-[#087F73]',
+            'text-[#007F7B]',
           ],
         ].map(([label, val, sub, colorCls]) => (
           <div key={label} className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs">
@@ -274,7 +275,7 @@ export default function AdminCreditManagement() {
         <div className="lg:col-span-7 rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:p-5 space-y-3.5 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-headline text-sm font-bold text-[#142D29]">Danh sách số dư người dùng</h2>
+              <h2 className="font-headline text-sm font-bold text-[#102F43]">Danh sách số dư người dùng</h2>
               <p className="text-[11px] text-[#64748B]">
                 Chọn một tài khoản để xem lịch sử giao dịch riêng và thực hiện cộng/trừ Credit.
               </p>
@@ -282,7 +283,7 @@ export default function AdminCreditManagement() {
             <button
               type="button"
               onClick={() => loadCreditWorkspace()}
-              className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] hover:border-[#087F73] px-3 py-1.5 text-xs font-semibold text-[#142D29]"
+              className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] hover:border-[#007F7B] px-3 py-1.5 text-xs font-semibold text-[#102F43]"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                 refresh
@@ -304,11 +305,11 @@ export default function AdminCreditManagement() {
               value={userQueryInput}
               onChange={(e) => setUserQueryInput(e.target.value)}
               placeholder="Tìm người dùng theo ID, họ tên hoặc email..."
-              className="flex-1 rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs text-[#142D29]"
+              className="flex-1 rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs text-[#102F43]"
             />
             <button
               type="submit"
-              className="rounded-xl bg-[#103D35] hover:bg-[#087F73] px-4 py-2 text-xs font-semibold text-white"
+              className="rounded-xl bg-[#0B253B] hover:bg-[#007F7B] px-4 py-2 text-xs font-semibold text-white"
             >
               Tìm
             </button>
@@ -347,13 +348,13 @@ export default function AdminCreditManagement() {
                         }`}
                       >
                         <td className="py-2.5 pr-2">
-                          <p className="font-semibold text-[#142D29]">
+                          <p className="font-semibold text-[#102F43]">
                             #{u.id} · {u.name}
                           </p>
                           <p className="text-[11px] text-[#64748B]">{u.email}</p>
                         </td>
                         <td className="py-2.5 pr-2 text-[#475569]">{u.planCode || 'FREE'}</td>
-                        <td className="py-2.5 pr-2 tm-num font-bold text-[#087F73]">{u.creditsRemaining} Cr</td>
+                        <td className="py-2.5 pr-2 tm-num font-bold text-[#007F7B]">{u.creditsRemaining} Cr</td>
                         <td className="py-2.5 pr-2 tm-num text-[#64748B]">{u.totalCreditsUsed} Cr</td>
                         <td className="py-2.5 text-right">
                           <button
@@ -361,8 +362,8 @@ export default function AdminCreditManagement() {
                             onClick={() => selectUserForCredit(u)}
                             className={`rounded-lg px-3 py-1 text-[11px] font-semibold transition-colors ${
                               isSelected
-                                ? 'bg-[#087F73] text-white'
-                                : 'border border-[#E2E8F0] bg-white hover:border-[#087F73] text-[#142D29]'
+                                ? 'bg-[#007F7B] text-white'
+                                : 'border border-[#E2E8F0] bg-white hover:border-[#007F7B] text-[#102F43]'
                             }`}
                           >
                             {isSelected ? 'Đang chọn' : 'Chọn'}
@@ -409,10 +410,10 @@ export default function AdminCreditManagement() {
           className="lg:col-span-5 rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-4 h-fit shadow-xs text-xs"
         >
           <div>
-            <span className="text-[11px] font-label font-semibold uppercase tracking-wider text-[#087F73]">
+            <span className="text-[11px] font-label font-semibold uppercase tracking-wider text-[#007F7B]">
               Giao dịch sổ cái bất biến
             </span>
-            <h2 className="font-headline text-base font-extrabold text-[#142D29] mt-0.5">
+            <h2 className="font-headline text-base font-extrabold text-[#102F43] mt-0.5">
               Điều chỉnh AI Credit
             </h2>
             <p className="text-[11px] text-[#64748B] mt-0.5">
@@ -421,13 +422,13 @@ export default function AdminCreditManagement() {
           </div>
 
           {selectedUser ? (
-            <div className="rounded-xl border border-[#087F73]/30 bg-[#E5F5EF]/50 p-3.5 flex items-start justify-between gap-2">
+            <div className="rounded-xl border border-[#007F7B]/30 bg-[#E5F5EF]/50 p-3.5 flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="font-bold text-[#103D35] truncate">
+                <p className="font-bold text-[#0B253B] truncate">
                   #{selectedUser.id} · {selectedUser.name}
                 </p>
                 <p className="text-[11px] text-[#475569] truncate">{selectedUser.email}</p>
-                <p className="text-[11px] text-[#103D35] mt-1 tm-num">
+                <p className="text-[11px] text-[#0B253B] mt-1 tm-num">
                   Số dư hiện tại: <strong>{selectedUser.creditsRemaining} Credit</strong> · Đã dùng:{' '}
                   {selectedUser.totalCreditsUsed}
                 </p>
@@ -435,7 +436,7 @@ export default function AdminCreditManagement() {
               <button
                 type="button"
                 onClick={() => setSelectedUser(null)}
-                className="text-[11px] text-[#64748B] hover:text-[#142D29] shrink-0"
+                className="text-[11px] text-[#64748B] hover:text-[#102F43] shrink-0"
               >
                 Bỏ chọn
               </button>
@@ -456,7 +457,7 @@ export default function AdminCreditManagement() {
                 idemKeyRef.current = makeIdemKey();
               }}
               className={`py-2 rounded-lg font-label font-semibold transition-all ${
-                direction === 'ADD' ? 'bg-[#087F73] text-white shadow-xs' : 'text-[#475569] hover:text-[#142D29]'
+                direction === 'ADD' ? 'bg-[#007F7B] text-white shadow-xs' : 'text-[#475569] hover:text-[#102F43]'
               }`}
             >
               + Cộng Credit
@@ -469,7 +470,7 @@ export default function AdminCreditManagement() {
                 idemKeyRef.current = makeIdemKey();
               }}
               className={`py-2 rounded-lg font-label font-semibold transition-all ${
-                direction === 'DEDUCT' ? 'bg-amber-600 text-white shadow-xs' : 'text-[#475569] hover:text-[#142D29]'
+                direction === 'DEDUCT' ? 'bg-amber-600 text-white shadow-xs' : 'text-[#475569] hover:text-[#102F43]'
               }`}
             >
               − Trừ Credit
@@ -478,7 +479,7 @@ export default function AdminCreditManagement() {
 
           <div className="grid grid-cols-2 gap-3">
             <label className="flex flex-col gap-1">
-              <span className="font-semibold text-[#142D29]">Số lượng Credit *</span>
+              <span className="font-semibold text-[#102F43]">Số lượng Credit *</span>
               <input
                 type="number"
                 required
@@ -490,12 +491,12 @@ export default function AdminCreditManagement() {
                   setAmountInput(e.target.value);
                   idemKeyRef.current = makeIdemKey();
                 }}
-                className="rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs tm-num text-[#142D29]"
+                className="rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs tm-num text-[#102F43]"
               />
             </label>
 
             <label className="flex flex-col gap-1">
-              <span className="font-semibold text-[#142D29]">Phân loại giao dịch</span>
+              <span className="font-semibold text-[#102F43]">Phân loại giao dịch</span>
               <select
                 value={effectiveType}
                 disabled={direction === 'DEDUCT'}
@@ -503,7 +504,7 @@ export default function AdminCreditManagement() {
                   setAdjType(e.target.value);
                   idemKeyRef.current = makeIdemKey();
                 }}
-                className="rounded-xl border border-[#E2E8F0] px-2.5 py-2 text-xs text-[#142D29] disabled:bg-[#F8F7F3]"
+                className="rounded-xl border border-[#E2E8F0] px-2.5 py-2 text-xs text-[#102F43] disabled:bg-[#F8F7F3]"
               >
                 <option value="GRANT">Cấp thêm (GRANT)</option>
                 <option value="REFUND">Hoàn trả (REFUND)</option>
@@ -516,7 +517,7 @@ export default function AdminCreditManagement() {
           {selectedUser && (
             <div
               className={`rounded-xl border p-3.5 space-y-1 tm-num ${
-                wouldGoNegative ? 'border-red-300 bg-red-50 text-red-900' : 'border-[#E2E8F0] bg-[#F8F7F3] text-[#142D29]'
+                wouldGoNegative ? 'border-red-300 bg-red-50 text-red-900' : 'border-[#E2E8F0] bg-[#F8F7F3] text-[#102F43]'
               }`}
             >
               <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
@@ -524,10 +525,10 @@ export default function AdminCreditManagement() {
               </p>
               <div className="flex items-center justify-between text-sm font-bold pt-0.5">
                 <span>Trước: {currentBalance} Cr</span>
-                <span className={signedDelta >= 0 ? 'text-[#087F73]' : 'text-amber-700'}>
+                <span className={signedDelta >= 0 ? 'text-[#007F7B]' : 'text-amber-700'}>
                   {signedDelta >= 0 ? `+${signedDelta}` : signedDelta} Cr
                 </span>
-                <span className={wouldGoNegative ? 'text-red-700' : 'text-[#103D35]'}>
+                <span className={wouldGoNegative ? 'text-red-700' : 'text-[#0B253B]'}>
                   Sau: {previewBalance} Cr
                 </span>
               </div>
@@ -540,7 +541,7 @@ export default function AdminCreditManagement() {
           )}
 
           <label className="flex flex-col gap-1">
-            <span className="font-semibold text-[#142D29]">Lý do điều chỉnh (bắt buộc ghi Audit Log) *</span>
+            <span className="font-semibold text-[#102F43]">Lý do điều chỉnh (bắt buộc ghi Audit Log) *</span>
             <input
               type="text"
               required
@@ -548,14 +549,14 @@ export default function AdminCreditManagement() {
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Ví dụ: Cấp bù sự cố kết nối / Thưởng sự kiện..."
-              className="rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs text-[#142D29]"
+              className="rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs text-[#102F43]"
             />
           </label>
 
           <button
             type="submit"
             disabled={!selectedUser || busyAdjust || wouldGoNegative || parsedAbsAmount <= 0}
-            className="w-full rounded-xl bg-[#103D35] hover:bg-[#087F73] disabled:opacity-45 disabled:cursor-not-allowed px-4 py-2.5 text-xs font-label font-semibold text-white transition-colors"
+            className="w-full rounded-xl bg-[#0B253B] hover:bg-[#007F7B] disabled:opacity-45 disabled:cursor-not-allowed px-4 py-2.5 text-xs font-label font-semibold text-white transition-colors"
           >
             {busyAdjust ? 'Đang ghi sổ cái…' : 'Xem lại & Xác nhận điều chỉnh'}
           </button>
@@ -566,7 +567,7 @@ export default function AdminCreditManagement() {
       <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:p-5 space-y-3.5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-headline text-sm font-bold text-[#142D29]">
+            <h2 className="font-headline text-sm font-bold text-[#102F43]">
               Lịch sử giao dịch AI Credit (Immutable Ledger)
             </h2>
             <p className="text-[11px] text-[#64748B]">
@@ -582,7 +583,7 @@ export default function AdminCreditManagement() {
                 setLedgerFilterUserId('');
                 setTxPage(0);
               }}
-              className="rounded-full border border-[#087F73]/30 bg-[#E5F5EF]/60 px-3 py-1 text-xs font-semibold text-[#087F73]"
+              className="rounded-full border border-[#007F7B]/30 bg-[#E5F5EF]/60 px-3 py-1 text-xs font-semibold text-[#007F7B]"
             >
               Xem tất cả người dùng
             </button>
@@ -603,9 +604,9 @@ export default function AdminCreditManagement() {
               value={txQueryInput}
               onChange={(e) => setTxQueryInput(e.target.value)}
               placeholder="Tìm theo tên, email hoặc mô tả giao dịch..."
-              className="flex-1 rounded-xl border border-[#E2E8F0] px-3 py-1.5 text-xs text-[#142D29]"
+              className="flex-1 rounded-xl border border-[#E2E8F0] px-3 py-1.5 text-xs text-[#102F43]"
             />
-            <button type="submit" className="rounded-xl bg-[#103D35] px-3.5 py-1.5 font-semibold text-white">
+            <button type="submit" className="rounded-xl bg-[#0B253B] px-3.5 py-1.5 font-semibold text-white">
               Lọc
             </button>
           </form>
@@ -616,7 +617,7 @@ export default function AdminCreditManagement() {
               setTxPage(0);
               setTxType(e.target.value);
             }}
-            className="rounded-xl border border-[#E2E8F0] px-3 py-1.5 text-xs text-[#142D29]"
+            className="rounded-xl border border-[#E2E8F0] px-3 py-1.5 text-xs text-[#102F43]"
           >
             <option value="ALL">Tất cả loại giao dịch</option>
             <option value="GRANT">Cấp Credit (GRANT)</option>
@@ -648,7 +649,7 @@ export default function AdminCreditManagement() {
                   const badge = txBadge(tx.transactionType);
                   return (
                     <tr key={tx.id} className="hover:bg-[#F8FAF9]">
-                      <td className="py-2.5 pr-3 whitespace-nowrap tm-num text-[#142D29]">
+                      <td className="py-2.5 pr-3 whitespace-nowrap tm-num text-[#102F43]">
                         {formatAdminDateTimeVn(tx.createdAt)}
                       </td>
                       <td className="py-2.5 pr-3">
@@ -660,7 +661,7 @@ export default function AdminCreditManagement() {
                           }}
                           className="text-left hover:underline"
                         >
-                          <span className="font-semibold text-[#142D29] block">
+                          <span className="font-semibold text-[#102F43] block">
                             #{tx.userId} · {tx.userName}
                           </span>
                           {tx.userEmail && <span className="text-[11px] text-[#64748B] block">{tx.userEmail}</span>}
@@ -673,13 +674,13 @@ export default function AdminCreditManagement() {
                       </td>
                       <td
                         className={`py-2.5 pr-3 whitespace-nowrap tm-num font-bold ${
-                          tx.amount >= 0 ? 'text-[#087F73]' : 'text-amber-700'
+                          tx.amount >= 0 ? 'text-[#007F7B]' : 'text-amber-700'
                         }`}
                       >
                         {tx.amount >= 0 ? `+${tx.amount}` : tx.amount} Cr
                       </td>
                       <td className="py-2.5 pr-3 whitespace-nowrap tm-num text-[#475569]">
-                        {tx.balanceBefore} → <strong className="text-[#142D29]">{tx.balanceAfter}</strong>
+                        {tx.balanceBefore} → <strong className="text-[#102F43]">{tx.balanceAfter}</strong>
                       </td>
                       <td className="py-2.5 text-[#475569]">{tx.description || '—'}</td>
                     </tr>
@@ -717,17 +718,17 @@ export default function AdminCreditManagement() {
         )}
       </div>
 
-      {/* Confirm Adjustment Modal */}
-      {confirmOpen && selectedUser && (
-        <div
-          className="fixed inset-0 z-[140] flex items-center justify-center bg-black/50 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Xác nhận điều chỉnh AI Credit"
-        >
-          <div className="w-full max-w-md rounded-2xl bg-white border border-[#E2E8F0] p-6 shadow-xl space-y-4 text-xs">
+      {/* Confirm Adjustment Modal (Portal + Scroll Lock) */}
+      <Modal
+        open={Boolean(confirmOpen && selectedUser)}
+        onClose={() => setConfirmOpen(false)}
+        ariaLabel="Xác nhận điều chỉnh AI Credit"
+        closeOnBackdrop={!busyAdjust}
+      >
+        {selectedUser && (
+          <div className="p-6 space-y-4 text-xs">
             <div>
-              <h3 className="font-headline text-base font-extrabold text-[#142D29]">
+              <h3 className="font-headline text-base font-extrabold text-[#102F43]">
                 Xác nhận điều chỉnh AI Credit
               </h3>
               <p className="text-[#64748B] mt-1">
@@ -737,20 +738,20 @@ export default function AdminCreditManagement() {
 
             <div className="rounded-xl bg-[#F8F7F3] border border-[#E2E8F0] p-3.5 space-y-1.5">
               <p>
-                Người nhận: <strong className="text-[#142D29]">{selectedUser.name}</strong> (#{selectedUser.id} ·{' '}
+                Người nhận: <strong className="text-[#102F43]">{selectedUser.name}</strong> (#{selectedUser.id} ·{' '}
                 {selectedUser.email})
               </p>
               <p className="tm-num">
                 Biến động:{' '}
-                <strong className={signedDelta >= 0 ? 'text-[#087F73]' : 'text-amber-700'}>
+                <strong className={signedDelta >= 0 ? 'text-[#007F7B]' : 'text-amber-700'}>
                   {signedDelta >= 0 ? `+${signedDelta}` : signedDelta} Credit ({effectiveType})
                 </strong>
               </p>
               <p className="tm-num">
-                Số dư: <strong>{currentBalance} Cr</strong> → <strong className="text-[#087F73]">{previewBalance} Cr</strong>
+                Số dư: <strong>{currentBalance} Cr</strong> → <strong className="text-[#007F7B]">{previewBalance} Cr</strong>
               </p>
               <p>
-                Lý do: <strong className="text-[#142D29]">{reason.trim()}</strong>
+                Lý do: <strong className="text-[#102F43]">{reason.trim()}</strong>
               </p>
             </div>
 
@@ -759,7 +760,7 @@ export default function AdminCreditManagement() {
                 type="button"
                 disabled={busyAdjust}
                 onClick={() => setConfirmOpen(false)}
-                className="rounded-xl border border-[#E2E8F0] px-4 py-2 font-semibold text-[#142D29]"
+                className="rounded-xl border border-[#E2E8F0] px-4 py-2 font-semibold text-[#102F43]"
               >
                 Quay lại
               </button>
@@ -767,14 +768,14 @@ export default function AdminCreditManagement() {
                 type="button"
                 disabled={busyAdjust}
                 onClick={executeCreditAdjustment}
-                className="rounded-xl bg-[#087F73] hover:bg-[#06695F] disabled:opacity-50 px-4 py-2 font-semibold text-white"
+                className="rounded-xl bg-[#007F7B] hover:bg-[#06695F] disabled:opacity-50 px-4 py-2 font-semibold text-white"
               >
                 {busyAdjust ? 'Đang xác nhận…' : 'Xác nhận thực hiện'}
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </section>
   );
 }

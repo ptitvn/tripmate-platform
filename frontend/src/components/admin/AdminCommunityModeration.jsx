@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import TravelImage from '@/components/ui/TravelImage';
+import Drawer from '@/components/ui/Drawer';
 import { adminService } from '@/services/admin.service';
 import { formatVnd } from '@/services/finance.service';
 import {
@@ -28,7 +29,7 @@ function makeModIdemKey() {
 function postStatusBadge(status, hiddenSource, removedSource) {
   const s = String(status || 'PUBLISHED').toUpperCase();
   if (s === 'PUBLISHED') {
-    return { cls: 'bg-[#DCEDE5] text-[#103D35] border-[#087F73]/25', label: 'Đang công khai' };
+    return { cls: 'bg-[#E6F7F7] text-[#0B253B] border-[#007F7B]/25', label: 'Đang công khai' };
   }
   if (s === 'HIDDEN') {
     const sub =
@@ -52,7 +53,7 @@ function reportStatusBadge(status) {
   const s = String(status || 'NONE').toUpperCase();
   if (s === 'PENDING') return { cls: 'bg-red-50 text-red-700 border-red-200', label: 'Chờ xử lý' };
   if (s === 'REVIEWING') return { cls: 'bg-amber-50 text-amber-800 border-amber-200', label: 'Đang xem xét' };
-  if (s === 'RESOLVED') return { cls: 'bg-[#DCEDE5] text-[#103D35] border-[#087F73]/25', label: 'Đã xử lý' };
+  if (s === 'RESOLVED') return { cls: 'bg-[#E6F7F7] text-[#0B253B] border-[#007F7B]/25', label: 'Đã xử lý' };
   if (s === 'DISMISSED') return { cls: 'bg-slate-100 text-slate-700 border-slate-300', label: 'Đã bác bỏ' };
   return { cls: 'bg-[#F8F7F3] text-[#64748B] border-[#E2E8F0]', label: 'Chưa có báo cáo' };
 }
@@ -289,7 +290,7 @@ export default function AdminCommunityModeration() {
             'Tổng báo cáo',
             stats?.totalReports ?? 0,
             `${stats?.totalReportedPosts ?? 0} bài bị báo cáo`,
-            'text-[#142D29]',
+            'text-[#102F43]',
             'ALL_REPORTS',
           ],
           [
@@ -310,7 +311,7 @@ export default function AdminCommunityModeration() {
             'Đã xử lý',
             stats?.resolvedReports ?? 0,
             'Báo cáo đã xác nhận',
-            'text-[#087F73]',
+            'text-[#007F7B]',
             'RESOLVED',
           ],
           [
@@ -337,8 +338,8 @@ export default function AdminCommunityModeration() {
             }}
             className={`text-left rounded-2xl border p-4 transition-all shadow-xs ${
               subTab === targetTab
-                ? 'border-[#087F73] bg-[#E5F5EF]/40'
-                : 'border-[#E2E8F0] bg-white hover:border-[#087F73]/50'
+                ? 'border-[#007F7B] bg-[#E5F5EF]/40'
+                : 'border-[#E2E8F0] bg-white hover:border-[#007F7B]/50'
             }`}
           >
             <p className="text-[11px] text-[#64748B] font-medium">{label}</p>
@@ -389,8 +390,8 @@ export default function AdminCommunityModeration() {
                   }}
                   className={`px-3 py-1.5 rounded-full text-xs font-label font-semibold transition-colors ${
                     active
-                      ? 'bg-[#103D35] text-white'
-                      : 'bg-[#F8F7F3] text-[#475569] hover:bg-[#E5F5EF] hover:text-[#103D35]'
+                      ? 'bg-[#0B253B] text-white'
+                      : 'bg-[#F8F7F3] text-[#475569] hover:bg-[#E5F5EF] hover:text-[#0B253B]'
                   }`}
                 >
                   {t.label}
@@ -402,7 +403,7 @@ export default function AdminCommunityModeration() {
           <button
             type="button"
             onClick={() => loadStatsAndQueue(subTab, filters, page)}
-            className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] hover:border-[#087F73] px-3 py-1.5 text-xs font-label font-semibold text-[#142D29]"
+            className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] hover:border-[#007F7B] px-3 py-1.5 text-xs font-label font-semibold text-[#102F43]"
           >
             <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
               refresh
@@ -418,26 +419,26 @@ export default function AdminCommunityModeration() {
             value={searchDraft.title}
             onChange={(e) => setSearchDraft((s) => ({ ...s, title: e.target.value }))}
             placeholder="Tìm theo tiêu đề hoặc điểm đến..."
-            className="sm:col-span-5 rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs text-[#142D29]"
+            className="sm:col-span-5 rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs text-[#102F43]"
           />
           <input
             type="text"
             value={searchDraft.postId}
             onChange={(e) => setSearchDraft((s) => ({ ...s, postId: e.target.value }))}
             placeholder="Mã bài (#ID)"
-            className="sm:col-span-2 rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs tm-num text-[#142D29]"
+            className="sm:col-span-2 rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs tm-num text-[#102F43]"
           />
           <input
             type="text"
             value={searchDraft.author}
             onChange={(e) => setSearchDraft((s) => ({ ...s, author: e.target.value }))}
             placeholder="Tên hoặc email tác giả..."
-            className="sm:col-span-3 rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs text-[#142D29]"
+            className="sm:col-span-3 rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs text-[#102F43]"
           />
           <div className="sm:col-span-2 flex gap-1.5">
             <button
               type="submit"
-              className="flex-1 rounded-xl bg-[#103D35] hover:bg-[#087F73] px-3 py-2 font-label font-semibold text-white transition-colors"
+              className="flex-1 rounded-xl bg-[#0B253B] hover:bg-[#007F7B] px-3 py-2 font-label font-semibold text-white transition-colors"
             >
               Tìm
             </button>
@@ -459,7 +460,7 @@ export default function AdminCommunityModeration() {
             <select
               value={filters.postStatus}
               onChange={(e) => updateFilterField('postStatus', e.target.value)}
-              className="rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs text-[#142D29]"
+              className="rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs text-[#102F43]"
             >
               <option value="ALL">Tất cả trạng thái bài</option>
               <option value="PUBLISHED">Đang công khai (PUBLISHED)</option>
@@ -474,7 +475,7 @@ export default function AdminCommunityModeration() {
             <select
               value={filters.violationCategory}
               onChange={(e) => updateFilterField('violationCategory', e.target.value)}
-              className="rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs text-[#142D29]"
+              className="rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs text-[#102F43]"
             >
               <option value="ALL">Tất cả phân loại</option>
               {VIOLATION_CATEGORIES.map((vc) => (
@@ -491,7 +492,7 @@ export default function AdminCommunityModeration() {
               type="date"
               value={filters.fromDate}
               onChange={(e) => updateFilterField('fromDate', e.target.value)}
-              className="rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs text-[#142D29]"
+              className="rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs text-[#102F43]"
             />
           </label>
 
@@ -501,7 +502,7 @@ export default function AdminCommunityModeration() {
               type="date"
               value={filters.toDate}
               onChange={(e) => updateFilterField('toDate', e.target.value)}
-              className="rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs text-[#142D29]"
+              className="rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs text-[#102F43]"
             />
           </label>
 
@@ -510,7 +511,7 @@ export default function AdminCommunityModeration() {
             <select
               value={filters.sort}
               onChange={(e) => updateFilterField('sort', e.target.value)}
-              className="rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs text-[#142D29]"
+              className="rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 text-xs text-[#102F43]"
             >
               <option value="date_desc">Ngày mới nhất trước</option>
               <option value="date_asc">Ngày cũ nhất trước</option>
@@ -522,12 +523,12 @@ export default function AdminCommunityModeration() {
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B]">
           <span className="tm-num">
-            Hiển thị <strong className="text-[#142D29]">{queue.items.length}</strong> /{' '}
-            <strong className="text-[#142D29]">{queue.totalItems}</strong> bài viết (đã gom nhóm báo cáo) · Trang{' '}
-            <strong className="text-[#142D29]">{queue.page + 1}</strong>/{queue.totalPages}
+            Hiển thị <strong className="text-[#102F43]">{queue.items.length}</strong> /{' '}
+            <strong className="text-[#102F43]">{queue.totalItems}</strong> bài viết (đã gom nhóm báo cáo) · Trang{' '}
+            <strong className="text-[#102F43]">{queue.page + 1}</strong>/{queue.totalPages}
           </span>
-          <span className="inline-flex items-center gap-1 text-[#103D35] font-medium">
-            <span className="material-symbols-outlined text-[14px] text-[#087F73]" aria-hidden="true">
+          <span className="inline-flex items-center gap-1 text-[#0B253B] font-medium">
+            <span className="material-symbols-outlined text-[14px] text-[#007F7B]" aria-hidden="true">
               shield_person
             </span>
             Danh tính người báo cáo được ẩn danh hoàn toàn
@@ -545,7 +546,7 @@ export default function AdminCommunityModeration() {
           </div>
         ) : queue.items.length === 0 ? (
           <div className="rounded-xl border border-dashed border-[#E2E8F0] bg-[#F8F7F3] p-8 text-center text-xs text-[#64748B] space-y-1.5">
-            <p className="font-semibold text-[#142D29]">Không có bài viết hoặc báo cáo nào trong mục này</p>
+            <p className="font-semibold text-[#102F43]">Không có bài viết hoặc báo cáo nào trong mục này</p>
             <p>Hàng đợi kiểm duyệt hiện sạch hoặc không có kết quả khớp điều kiện lọc.</p>
           </div>
         ) : (
@@ -582,7 +583,7 @@ export default function AdminCommunityModeration() {
                               className="w-14 h-11 rounded-lg border border-[#E2E8F0] shrink-0"
                             />
                             <div className="min-w-0">
-                              <p className="font-semibold text-[#142D29] truncate max-w-[220px]" title={item.title}>
+                              <p className="font-semibold text-[#102F43] truncate max-w-[220px]" title={item.title}>
                                 <span className="text-[#64748B] tm-num mr-1">#{item.postId}</span>
                                 {item.title}
                               </p>
@@ -591,13 +592,13 @@ export default function AdminCommunityModeration() {
                           </div>
                         </td>
                         <td className="py-2.5 pr-3">
-                          <p className="font-semibold text-[#142D29]">{item.authorName}</p>
+                          <p className="font-semibold text-[#102F43]">{item.authorName}</p>
                           <p className="text-[11px] text-[#64748B] truncate max-w-[160px]">{item.authorEmail}</p>
                         </td>
                         <td className="py-2.5 pr-3">
                           {item.totalReportCount > 0 ? (
                             <div>
-                              <span className="font-medium text-[#142D29]">{item.primaryViolationLabel}</span>
+                              <span className="font-medium text-[#102F43]">{item.primaryViolationLabel}</span>
                               {item.violationCategories?.length > 1 && (
                                 <span className="ml-1 rounded-full bg-[#F1F5F3] px-1.5 py-0.5 text-[10px] text-[#64748B]">
                                   +{item.violationCategories.length - 1}
@@ -609,7 +610,7 @@ export default function AdminCommunityModeration() {
                           )}
                         </td>
                         <td className="py-2.5 pr-3 tm-num whitespace-nowrap">
-                          <strong className="text-[#142D29]">{item.distinctReporterCount} người</strong>
+                          <strong className="text-[#102F43]">{item.distinctReporterCount} người</strong>
                           <span className="block text-[11px] text-[#64748B]">
                             Đang mở: {item.activeReportCount} / Tổng: {item.totalReportCount}
                           </span>
@@ -633,7 +634,7 @@ export default function AdminCommunityModeration() {
                           <button
                             type="button"
                             onClick={() => openInspectionDrawer(item.postId)}
-                            className="rounded-xl bg-[#103D35] hover:bg-[#087F73] px-3.5 py-1.5 text-[11px] font-label font-semibold text-white transition-colors"
+                            className="rounded-xl bg-[#0B253B] hover:bg-[#007F7B] px-3.5 py-1.5 text-[11px] font-label font-semibold text-white transition-colors"
                           >
                             Xem xét
                           </button>
@@ -662,7 +663,7 @@ export default function AdminCommunityModeration() {
                         className="w-16 h-12 rounded-lg border border-[#E2E8F0] shrink-0"
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="font-bold text-[#142D29] truncate">
+                        <p className="font-bold text-[#102F43] truncate">
                           #{item.postId} · {item.title}
                         </p>
                         <p className="text-[11px] text-[#64748B] truncate">
@@ -686,7 +687,7 @@ export default function AdminCommunityModeration() {
                       <button
                         type="button"
                         onClick={() => openInspectionDrawer(item.postId)}
-                        className="rounded-lg bg-[#103D35] px-3 py-1.5 text-[11px] font-semibold text-white"
+                        className="rounded-lg bg-[#0B253B] px-3 py-1.5 text-[11px] font-semibold text-white"
                       >
                         Xem xét →
                       </button>
@@ -726,61 +727,47 @@ export default function AdminCommunityModeration() {
         )}
       </div>
 
-      {/* 4. Full Right-Side Moderation Inspection & Workflow Drawer */}
-      {drawerPostId !== null && (
-        <div
-          className="fixed inset-0 z-[130] flex justify-end bg-black/50"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Chi tiết kiểm duyệt bài viết cộng đồng"
-        >
-          <button
-            type="button"
-            aria-label="Đóng chi tiết kiểm duyệt"
-            className="flex-1 cursor-default"
-            onClick={() => setDrawerPostId(null)}
-          />
-          <aside className="relative z-10 w-full max-w-3xl bg-white h-full shadow-2xl border-l border-[#E2E8F0] flex flex-col justify-between overflow-y-auto">
-            <div className="p-5 sm:p-6 space-y-6">
-              {/* Drawer Header */}
-              <div className="flex items-start justify-between gap-3 pb-4 border-b border-[#E2E8F0]">
-                <div>
-                  <span className="text-[11px] font-label font-semibold uppercase tracking-wider text-[#087F73]">
-                    Hồ sơ kiểm duyệt bài viết #{drawerPostId}
-                  </span>
-                  <h2 className="font-headline text-lg sm:text-xl font-extrabold text-[#142D29] mt-0.5">
-                    {detail?.post?.title || 'Đang tải chi tiết bài viết…'}
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setDrawerPostId(null)}
-                  aria-label="Đóng ngăn kiểm duyệt"
-                  className="w-9 h-9 rounded-xl border border-[#E2E8F0] flex items-center justify-center text-[#64748B] hover:text-[#142D29]"
-                >
-                  <span className="material-symbols-outlined text-[18px]">close</span>
-                </button>
-              </div>
+      {/* 4. Full Right-Side Moderation Inspection & Workflow Drawer (Portal + Scroll Lock) */}
+      <Drawer
+        open={drawerPostId !== null}
+        onClose={() => setDrawerPostId(null)}
+        resetScrollKey={drawerPostId}
+        eyebrow={drawerPostId !== null ? `Hồ sơ kiểm duyệt bài viết #${drawerPostId}` : ''}
+        title={detail?.post?.title || 'Đang tải chi tiết bài viết…'}
+        ariaLabel="Chi tiết kiểm duyệt bài viết cộng đồng"
+        widthClass="w-full max-w-3xl"
+        footer={
+          drawerPostId !== null && (
+            <button
+              type="button"
+              onClick={() => setDrawerPostId(null)}
+              className="rounded-xl bg-[#0B253B] px-5 py-2 text-xs font-label font-semibold text-white"
+            >
+              Đóng
+            </button>
+          )
+        }
+      >
+        <div className="space-y-6">
+          {detailError && (
+            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-700">
+              {detailError}
+            </div>
+          )}
 
-              {detailError && (
-                <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-700">
-                  {detailError}
-                </div>
-              )}
-
-              {detailLoading ? (
-                <div className="space-y-3 py-6">
-                  {[1, 2, 3, 4].map((i) => (
-                    <div key={i} className="h-16 rounded-xl bg-[#F1F5F3] animate-pulse" />
-                  ))}
-                </div>
-              ) : (
-                detail?.post && (
-                  <>
+          {detailLoading ? (
+            <div className="space-y-3 py-6">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="h-16 rounded-xl bg-[#F1F5F3] animate-pulse" />
+              ))}
+            </div>
+          ) : (
+            detail?.post && (
+              <>
                     {/* A. Shared Post Content */}
                     <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAF9] p-4 sm:p-5 space-y-3.5 text-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="font-headline text-sm font-bold text-[#142D29]">
+                        <h3 className="font-headline text-sm font-bold text-[#102F43]">
                           A. Nội dung bài viết đã chia sẻ công khai
                         </h3>
                         <span
@@ -806,18 +793,18 @@ export default function AdminCommunityModeration() {
                         <div className="sm:col-span-7 space-y-1.5">
                           <p>
                             <span className="text-[#64748B]">Điểm đến:</span>{' '}
-                            <strong className="text-[#142D29]">{detail.post.destination}</strong>
+                            <strong className="text-[#102F43]">{detail.post.destination}</strong>
                           </p>
                           <p className="tm-num">
                             <span className="text-[#64748B]">Ngày đăng:</span>{' '}
-                            <strong className="text-[#142D29]">{formatAdminDateTimeVn(detail.post.createdAt)}</strong>
+                            <strong className="text-[#102F43]">{formatAdminDateTimeVn(detail.post.createdAt)}</strong>
                           </p>
                           <p>
                             <span className="text-[#64748B]"> Tùy chọn chia sẻ:</span>{' '}
                             {detail.post.allowCopy ? 'Cho phép sao chép lịch trình' : 'Không cho sao chép'} ·{' '}
                             {detail.post.aiAssisted ? 'Hỗ trợ bởi AI' : 'Tự biên soạn'}
                           </p>
-                          <p className="text-[#142D29] pt-1 whitespace-pre-wrap">
+                          <p className="text-[#102F43] pt-1 whitespace-pre-wrap">
                             {detail.post.description || 'Không có mô tả chi tiết.'}
                           </p>
                         </div>
@@ -826,7 +813,7 @@ export default function AdminCommunityModeration() {
                       {/* Shared Snapshot Activities ONLY (no private trip queries) */}
                       <div className="rounded-xl bg-white border border-[#E2E8F0] p-3.5 space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B]">
-                          <strong className="text-[#142D29]">
+                          <strong className="text-[#102F43]">
                             Bản chụp lịch trình chia sẻ ({detail.post.sharedItinerary?.durationDays || 1} ngày ·{' '}
                             {detail.post.sharedItinerary?.activities?.length || 0} hoạt động)
                           </strong>
@@ -840,7 +827,7 @@ export default function AdminCommunityModeration() {
                           <div className="max-h-44 overflow-y-auto divide-y divide-[#E2E8F0]/70">
                             {detail.post.sharedItinerary.activities.map((act, idx) => (
                               <div key={idx} className="py-1.5 flex items-center justify-between gap-2 text-[11px]">
-                                <span className="text-[#142D29]">
+                                <span className="text-[#102F43]">
                                   <strong>Ngày {(act.dayOffset ?? 0) + 1}</strong> · {act.startTime} — {act.title}
                                   {act.place ? ` (${act.place})` : ''}
                                 </span>
@@ -858,10 +845,10 @@ export default function AdminCommunityModeration() {
                     {detail.author && (
                       <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:p-5 space-y-3 text-xs">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h3 className="font-headline text-sm font-bold text-[#142D29]">B. Thông tin tác giả</h3>
+                          <h3 className="font-headline text-sm font-bold text-[#102F43]">B. Thông tin tác giả</h3>
                           <Link
                             href={`/admin?tab=users&userId=${detail.author.authorId}`}
-                            className="inline-flex items-center gap-1 rounded-xl border border-[#087F73]/30 bg-[#E5F5EF]/60 hover:bg-[#E5F5EF] px-3 py-1.5 text-[11px] font-label font-semibold text-[#087F73]"
+                            className="inline-flex items-center gap-1 rounded-xl border border-[#007F7B]/30 bg-[#E5F5EF]/60 hover:bg-[#E5F5EF] px-3 py-1.5 text-[11px] font-label font-semibold text-[#007F7B]"
                           >
                             <span>Xem &amp; Quản lý tài khoản #{detail.author.authorId}</span>
                             <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
@@ -871,11 +858,11 @@ export default function AdminCommunityModeration() {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-4">
-                          <div className="w-11 h-11 rounded-full bg-[#103D35] text-[#E5C992] font-headline font-extrabold text-sm flex items-center justify-center shrink-0">
+                          <div className="w-11 h-11 rounded-full bg-[#0B253B] text-[#A7F3E8] font-headline font-extrabold text-sm flex items-center justify-center shrink-0">
                             {detail.author.avatarInitials}
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="font-bold text-[#142D29]">
+                            <p className="font-bold text-[#102F43]">
                               {detail.author.name}{' '}
                               <span className="text-[11px] font-normal text-[#64748B]">({detail.author.email})</span>
                             </p>
@@ -887,7 +874,7 @@ export default function AdminCommunityModeration() {
                           <div className="flex gap-3 tm-num">
                             <div className="rounded-xl bg-[#F8F7F3] px-3 py-2 text-center">
                               <span className="block text-[10px] text-[#64748B]">Tổng bài viết</span>
-                              <strong className="text-sm text-[#142D29]">{detail.author.totalPostsCount}</strong>
+                              <strong className="text-sm text-[#102F43]">{detail.author.totalPostsCount}</strong>
                             </div>
                             <div className="rounded-xl bg-red-50 border border-red-100 px-3 py-2 text-center">
                               <span className="block text-[10px] text-red-700">Vi phạm đã xác nhận</span>
@@ -917,7 +904,7 @@ export default function AdminCommunityModeration() {
                     {/* C. Anonymized Reports List */}
                     <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:p-5 space-y-3 text-xs">
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="font-headline text-sm font-bold text-[#142D29]">
+                        <h3 className="font-headline text-sm font-bold text-[#102F43]">
                           C. Danh sách báo cáo liên quan ({detail.reports?.length || 0})
                         </h3>
                         <span className="text-[11px] text-[#64748B]">Ẩn danh người báo cáo</span>
@@ -932,15 +919,15 @@ export default function AdminCommunityModeration() {
                             return (
                               <div key={rep.reportId} className="rounded-xl border border-[#E2E8F0] bg-[#F8FAF9] p-3 space-y-1">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <span className="font-semibold text-[#142D29]">
+                                  <span className="font-semibold text-[#102F43]">
                                     {rep.anonymousReporterLabel} ·{' '}
-                                    <span className="text-[#087F73]">{rep.violationCategoryLabel}</span>
+                                    <span className="text-[#007F7B]">{rep.violationCategoryLabel}</span>
                                   </span>
                                   <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${rb.cls}`}>
                                     {rb.label} (Đợt #{rep.moderationCycle})
                                   </span>
                                 </div>
-                                <p className="text-[#142D29]">{rep.reason}</p>
+                                <p className="text-[#102F43]">{rep.reason}</p>
                                 <p className="text-[10px] text-[#64748B] tm-num">
                                   Gửi lúc: {formatAdminDateTimeVn(rep.createdAt)}
                                   {rep.reviewedAt ? ` · Xử lý lúc: ${formatAdminDateTimeVn(rep.reviewedAt)}` : ''}
@@ -953,23 +940,23 @@ export default function AdminCommunityModeration() {
                     </div>
 
                     {/* Workflow Action Panel (Section 05 & 06) */}
-                    <div className="rounded-2xl border-2 border-[#103D35]/20 bg-white p-4 sm:p-5 space-y-4 text-xs">
+                    <div className="rounded-2xl border-2 border-[#0B253B]/20 bg-white p-4 sm:p-5 space-y-4 text-xs">
                       <div>
-                        <span className="text-[11px] font-label font-semibold uppercase tracking-wider text-[#087F73]">
+                        <span className="text-[11px] font-label font-semibold uppercase tracking-wider text-[#007F7B]">
                           Quyết định kiểm duyệt chính thức
                         </span>
-                        <h3 className="font-headline text-sm font-bold text-[#142D29] mt-0.5">
+                        <h3 className="font-headline text-sm font-bold text-[#102F43] mt-0.5">
                           Thực hiện xử lý &amp; đồng bộ thông báo
                         </h3>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <label className="flex flex-col gap-1">
-                          <span className="font-semibold text-[#142D29]">Phân loại vi phạm áp dụng</span>
+                          <span className="font-semibold text-[#102F43]">Phân loại vi phạm áp dụng</span>
                           <select
                             value={decisionCategory}
                             onChange={(e) => setDecisionCategory(e.target.value)}
-                            className="rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs text-[#142D29]"
+                            className="rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs text-[#102F43]"
                           >
                             {VIOLATION_CATEGORIES.map((vc) => (
                               <option key={vc.code} value={vc.code}>
@@ -985,7 +972,7 @@ export default function AdminCommunityModeration() {
                               type="checkbox"
                               checked={restoreAutoHidden}
                               onChange={(e) => setRestoreAutoHidden(e.target.checked)}
-                              className="rounded border-amber-400 text-[#087F73]"
+                              className="rounded border-amber-400 text-[#007F7B]"
                             />
                             <span className="text-[11px] text-amber-950 font-medium">
                               Tự khôi phục bài bị ẩn tự động nếu chọn Bác bỏ báo cáo
@@ -995,7 +982,7 @@ export default function AdminCommunityModeration() {
                       </div>
 
                       <label className="flex flex-col gap-1">
-                        <span className="font-semibold text-[#142D29]">
+                        <span className="font-semibold text-[#102F43]">
                           Lý do xử lý thực tế (bắt buộc — sẽ gửi thông báo cho tác giả &amp; ghi Audit Log) *
                         </span>
                         <textarea
@@ -1005,7 +992,7 @@ export default function AdminCommunityModeration() {
                           value={publicReason}
                           onChange={(e) => setPublicReason(e.target.value)}
                           placeholder="Nhập rõ lý do kiểm duyệt (tối thiểu 5 ký tự, ví dụ: Chứa liên kết quảng cáo dịch vụ trái phép)..."
-                          className="rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs text-[#142D29]"
+                          className="rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs text-[#102F43]"
                         />
                       </label>
 
@@ -1019,7 +1006,7 @@ export default function AdminCommunityModeration() {
                           value={internalNote}
                           onChange={(e) => setInternalNote(e.target.value)}
                           placeholder="Ghi chú đối chiếu nội bộ giữa các quản trị viên..."
-                          className="rounded-xl border border-[#E2E8F0] bg-[#F8FAF9] px-3 py-2 text-xs text-[#142D29]"
+                          className="rounded-xl border border-[#E2E8F0] bg-[#F8FAF9] px-3 py-2 text-xs text-[#102F43]"
                         />
                       </label>
 
@@ -1041,7 +1028,7 @@ export default function AdminCommunityModeration() {
                             type="button"
                             disabled={busyAction}
                             onClick={() => submitModerationAction('DISMISS_REPORTS')}
-                            className="rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8F7F3] px-3.5 py-2 font-label font-semibold text-[#142D29] disabled:opacity-50"
+                            className="rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8F7F3] px-3.5 py-2 font-label font-semibold text-[#102F43] disabled:opacity-50"
                           >
                             2. Bác bỏ báo cáo
                           </button>
@@ -1092,7 +1079,7 @@ export default function AdminCommunityModeration() {
                             type="button"
                             disabled={busyAction}
                             onClick={() => submitModerationAction('RESTORE_POST')}
-                            className="rounded-xl bg-[#087F73] hover:bg-[#06695F] px-3.5 py-2 font-label font-semibold text-white disabled:opacity-50"
+                            className="rounded-xl bg-[#007F7B] hover:bg-[#06695F] px-3.5 py-2 font-label font-semibold text-white disabled:opacity-50"
                           >
                             6. Khôi phục bài viết
                           </button>
@@ -1118,7 +1105,7 @@ export default function AdminCommunityModeration() {
                             <button
                               type="button"
                               onClick={() => setConfirmRemoveOpen(false)}
-                              className="rounded-lg border border-red-200 bg-white px-3 py-1.5 font-semibold text-[#142D29]"
+                              className="rounded-lg border border-red-200 bg-white px-3 py-1.5 font-semibold text-[#102F43]"
                             >
                               Hủy
                             </button>
@@ -1137,7 +1124,7 @@ export default function AdminCommunityModeration() {
 
                     {/* D. Post Moderation History */}
                     <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:p-5 space-y-3 text-xs">
-                      <h3 className="font-headline text-sm font-bold text-[#142D29]">
+                      <h3 className="font-headline text-sm font-bold text-[#102F43]">
                         D. Lịch sử kiểm duyệt bài viết này ({detail.moderationHistory?.length || 0})
                       </h3>
                       {!detail.moderationHistory || detail.moderationHistory.length === 0 ? (
@@ -1147,9 +1134,9 @@ export default function AdminCommunityModeration() {
                           {detail.moderationHistory.map((h) => (
                             <div key={h.id} className="rounded-xl border border-[#E2E8F0] bg-[#F8FAF9] p-3 space-y-1">
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="font-bold text-[#142D29]">
+                                <span className="font-bold text-[#102F43]">
                                   {actionTypeLabel(h.actionType)} ·{' '}
-                                  <span className="text-[#087F73]">{translateViolationCategory(h.violationCategory)}</span>
+                                  <span className="text-[#007F7B]">{translateViolationCategory(h.violationCategory)}</span>
                                 </span>
                                 <span className="text-[11px] text-[#64748B] tm-num">
                                   {formatAdminDateTimeVn(h.createdAt)}
@@ -1159,7 +1146,7 @@ export default function AdminCommunityModeration() {
                                 Quản trị viên: <strong>{h.adminName}</strong> (#{h.adminUserId}) · Trạng thái bài:{' '}
                                 <strong>{h.previousPostStatus}</strong> → <strong>{h.newPostStatus}</strong>
                               </p>
-                              <p className="text-[#142D29]">Lý do gửi tác giả: {h.publicReason}</p>
+                              <p className="text-[#102F43]">Lý do gửi tác giả: {h.publicReason}</p>
                               {h.internalNote && (
                                 <p className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1">
                                   Ghi chú nội bộ Admin: {h.internalNote}
@@ -1173,20 +1160,8 @@ export default function AdminCommunityModeration() {
                   </>
                 )
               )}
-            </div>
-
-            <div className="p-4 border-t border-[#E2E8F0] bg-[#F8F7F3] flex justify-end">
-              <button
-                type="button"
-                onClick={() => setDrawerPostId(null)}
-                className="rounded-xl bg-[#103D35] px-5 py-2 text-xs font-label font-semibold text-white"
-              >
-                Đóng
-              </button>
-            </div>
-          </aside>
         </div>
-      )}
+      </Drawer>
     </section>
   );
 }

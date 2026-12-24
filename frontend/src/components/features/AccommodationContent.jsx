@@ -26,8 +26,8 @@ const STAY_TYPES = [
 
 const STATUS_META = {
   CONSIDERING: { label: 'Đang cân nhắc', cls: 'bg-[#F8F7F3] border-[#E2E8F0] text-[#64748B]' },
-  SELECTED: { label: 'Đã chọn', cls: 'bg-[#DCEDE5] border-[#087F73]/30 text-[#103D35]' },
-  BOOKED_BY_USER: { label: 'Đã tự đặt phòng', cls: 'bg-[#103D35] border-[#103D35] text-white' },
+  SELECTED: { label: 'Đã chọn', cls: 'bg-[#E6F7F7] border-[#007F7B]/30 text-[#0B253B]' },
+  BOOKED_BY_USER: { label: 'Đã tự đặt phòng', cls: 'bg-[#0B253B] border-[#0B253B] text-white' },
 };
 
 function AccommodationInner({ inWorkspace = false }) {
@@ -203,8 +203,8 @@ function AccommodationInner({ inWorkspace = false }) {
   return (
     <main className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 flex flex-col gap-6 tm-tab-panel">
       {/* Hero Banner (UI-506) */}
-      <section className="rounded-[24px] bg-[#103D35] text-white p-6 sm:p-8 shadow-[0_14px_38px_-16px_rgba(16,61,53,0.4)] flex flex-col gap-3">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#E5C992] w-fit">
+      <section className="rounded-[24px] border border-white/35 bg-[linear-gradient(115deg,#07525F_0%,#007D7A_55%,#07877F_100%)] text-white p-6 sm:p-8 shadow-[0_12px_32px_rgba(0,125,122,0.16)] flex flex-col gap-3">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#A7F3E8] w-fit">
           Công cụ hỗ trợ lập kế hoạch lưu trú
         </span>
         <h1 className="font-headline text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
@@ -223,48 +223,48 @@ function AccommodationInner({ inWorkspace = false }) {
             }
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-label font-semibold transition-colors"
           >
-            <span className="material-symbols-outlined text-[15px] text-[#E5C992]" aria-hidden="true">auto_awesome</span>
+            <span className="material-symbols-outlined text-[15px] text-[#A7F3E8]" aria-hidden="true">auto_awesome</span>
             <span>Hỏi AI nên ở khu vực nào</span>
           </button>
         </div>
       </section>
 
       {/* Search Criteria Bar */}
-      <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-5 sm:p-6 shadow-[0_8px_28px_-14px_rgba(16,61,53,0.08)] flex flex-col gap-4">
+      <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-5 sm:p-6 shadow-[0_8px_28px_-14px_rgba(11,37,59,0.08)] flex flex-col gap-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
           <label className="flex flex-col gap-1.5">
-            <span className="font-label font-semibold text-[#142D29]">Điểm đến</span>
+            <span className="font-label font-semibold text-[#102F43]">Điểm đến</span>
             <input
               value={form.destination}
               onChange={e => setForm(f => ({ ...f, destination: e.target.value }))}
               placeholder="Ví dụ: Đà Lạt, Hội An, Phú Quốc…"
-              className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#142D29] focus:border-[#087F73] focus:bg-white"
+              className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#102F43] focus:border-[#007F7B] focus:bg-white"
             />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="font-label font-semibold text-[#142D29]">Ngày nhận phòng</span>
+            <span className="font-label font-semibold text-[#102F43]">Ngày nhận phòng</span>
             <input
               type="date"
               value={form.checkIn}
               onChange={e => setForm(f => ({ ...f, checkIn: e.target.value }))}
-              className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#142D29] tm-num"
+              className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#102F43] tm-num"
             />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="font-label font-semibold text-[#142D29]">Ngày trả phòng</span>
+            <span className="font-label font-semibold text-[#102F43]">Ngày trả phòng</span>
             <input
               type="date"
               value={form.checkOut}
               onChange={e => setForm(f => ({ ...f, checkOut: e.target.value }))}
-              className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#142D29] tm-num"
+              className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#102F43] tm-num"
             />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="font-label font-semibold text-[#142D29]">Loại hình lưu trú</span>
+            <span className="font-label font-semibold text-[#102F43]">Loại hình lưu trú</span>
             <select
               value={form.type}
               onChange={e => setForm(f => ({ ...f, type: e.target.value }))}
-              className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#142D29]"
+              className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#102F43]"
             >
               {STAY_TYPES.map(([val, label]) => (
                 <option key={val} value={val}>{label}</option>
@@ -272,36 +272,36 @@ function AccommodationInner({ inWorkspace = false }) {
             </select>
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="font-label font-semibold text-[#142D29]">Số khách</span>
+            <span className="font-label font-semibold text-[#102F43]">Số khách</span>
             <input
               type="number"
               min={1}
               max={30}
               value={form.guests}
               onChange={e => setForm(f => ({ ...f, guests: e.target.value }))}
-              className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#142D29] tm-num"
+              className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#102F43] tm-num"
             />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="font-label font-semibold text-[#142D29]">Số phòng</span>
+            <span className="font-label font-semibold text-[#102F43]">Số phòng</span>
             <input
               type="number"
               min={1}
               max={10}
               value={form.rooms}
               onChange={e => setForm(f => ({ ...f, rooms: e.target.value }))}
-              className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#142D29] tm-num"
+              className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#102F43] tm-num"
             />
           </label>
           <label className="sm:col-span-2 flex flex-col gap-1.5">
-            <span className="font-label font-semibold text-[#142D29]">Dự toán ngân sách lưu trú (VND)</span>
+            <span className="font-label font-semibold text-[#102F43]">Dự toán ngân sách lưu trú (VND)</span>
             <input
               type="number"
               min={0}
               step={200000}
               value={form.budgetVnd}
               onChange={e => setForm(f => ({ ...f, budgetVnd: e.target.value }))}
-              className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#142D29] tm-num"
+              className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#102F43] tm-num"
             />
           </label>
         </div>
@@ -309,12 +309,12 @@ function AccommodationInner({ inWorkspace = false }) {
         {!dateInvalid && (
           <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#E2E8F0] text-xs text-[#64748B]">
             <span className="tm-num">
-              Lưu trú <strong className="text-[#142D29]">{nights} đêm</strong> • {form.guests} khách • {form.rooms} phòng tại{' '}
-              <strong className="text-[#142D29]">{form.destination || 'Việt Nam'}</strong>
+              Lưu trú <strong className="text-[#102F43]">{nights} đêm</strong> • {form.guests} khách • {form.rooms} phòng tại{' '}
+              <strong className="text-[#102F43]">{form.destination || 'Việt Nam'}</strong>
             </span>
             {budgetPerNight > 0 && (
               <span className="tm-num">
-                Mục tiêu bình quân: <strong className="text-[#087F73]">{money(budgetPerNight)} / đêm</strong>
+                Mục tiêu bình quân: <strong className="text-[#007F7B]">{money(budgetPerNight)} / đêm</strong>
               </span>
             )}
           </div>
@@ -330,7 +330,7 @@ function AccommodationInner({ inWorkspace = false }) {
       {/* External Platform Cards (Booking.com, Agoda, Traveloka, Expedia — UI-506) */}
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-headline text-lg font-bold text-[#142D29]">Mở tìm kiếm trên nền tảng bên ngoài</h2>
+          <h2 className="font-headline text-lg font-bold text-[#102F43]">Mở tìm kiếm trên nền tảng bên ngoài</h2>
           <span className="text-[11px] text-[#64748B]">
             Mở tab mới trên tên miền được phép; chưa tự động đặt phòng hay thanh toán
           </span>
@@ -342,11 +342,11 @@ function AccommodationInner({ inWorkspace = false }) {
           {providers.map(p => (
             <article
               key={p.id}
-              className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-[0_8px_24px_-14px_rgba(16,61,53,0.1)] hover:border-[#087F73]/60 tm-card-hover flex flex-col justify-between gap-5"
+              className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-[0_8px_24px_-14px_rgba(11,37,59,0.1)] hover:border-[#007F7B]/60 tm-card-hover flex flex-col justify-between gap-5"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-headline text-lg font-bold text-[#142D29]">{p.name}</h3>
+                  <h3 className="font-headline text-lg font-bold text-[#102F43]">{p.name}</h3>
                   <span className="px-2.5 py-0.5 rounded-full bg-[#F8F7F3] border border-[#E2E8F0] text-[10px] font-label text-[#64748B]">
                     Nền tảng ngoài
                   </span>
@@ -360,7 +360,7 @@ function AccommodationInner({ inWorkspace = false }) {
                 onClick={e => {
                   if (dateInvalid) e.preventDefault();
                 }}
-                className={`w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white text-xs font-label font-semibold transition-colors ${
+                className={`w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-full bg-[#0B253B] hover:bg-[#007F7B] text-white text-xs font-label font-semibold transition-colors ${
                   dateInvalid ? 'opacity-50 pointer-events-none' : ''
                 }`}
               >
@@ -376,13 +376,13 @@ function AccommodationInner({ inWorkspace = false }) {
       {user ? (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Create / Edit Form */}
-          <div className="lg:col-span-5 rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-[0_8px_28px_-14px_rgba(16,61,53,0.08)] flex flex-col gap-4">
+          <div className="lg:col-span-5 rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-[0_8px_28px_-14px_rgba(11,37,59,0.08)] flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#C5A46D]">
+                <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#007F7B]">
                   {editingId ? 'Đang chỉnh sửa' : 'Lưu vào chuyến đi • 0 Credit'}
                 </span>
-                <h2 className="font-headline text-lg font-bold text-[#142D29]">
+                <h2 className="font-headline text-lg font-bold text-[#102F43]">
                   {editingId ? 'Cập nhật chỗ ở đã lưu' : 'Ghi nhận chỗ ở đã chọn'}
                 </h2>
               </div>
@@ -401,7 +401,7 @@ function AccommodationInner({ inWorkspace = false }) {
                       status: 'CONSIDERING',
                     });
                   }}
-                  className="text-xs font-label text-[#64748B] hover:text-[#142D29]"
+                  className="text-xs font-label text-[#64748B] hover:text-[#102F43]"
                 >
                   Hủy sửa
                 </button>
@@ -409,7 +409,7 @@ function AccommodationInner({ inWorkspace = false }) {
             </div>
 
             {banner && (
-              <div role="status" className="rounded-xl border border-[#087F73]/30 bg-[#DCEDE5]/60 p-3 text-xs text-[#103D35] font-medium">
+              <div role="status" className="rounded-xl border border-[#007F7B]/30 bg-[#E6F7F7]/60 p-3 text-xs text-[#0B253B] font-medium">
                 {banner}
               </div>
             )}
@@ -421,11 +421,11 @@ function AccommodationInner({ inWorkspace = false }) {
 
             <form onSubmit={handleSaveToTrip} className="flex flex-col gap-3 text-xs">
               <label className="flex flex-col gap-1">
-                <span className="font-label font-semibold text-[#142D29]">Chuyến đi liên quan</span>
+                <span className="font-label font-semibold text-[#102F43]">Chuyến đi liên quan</span>
                 <select
                   value={selectedTripId}
                   onChange={e => setSelectedTripId(e.target.value)}
-                  className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#142D29]"
+                  className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#102F43]"
                 >
                   {trips.length === 0 && <option value="">Chưa có chuyến đi nào</option>}
                   {trips.map(t => (
@@ -437,44 +437,44 @@ function AccommodationInner({ inWorkspace = false }) {
               </label>
 
               <label className="flex flex-col gap-1">
-                <span className="font-label font-semibold text-[#142D29]">Tên chỗ ở *</span>
+                <span className="font-label font-semibold text-[#102F43]">Tên chỗ ở *</span>
                 <input
                   required
                   placeholder="Ví dụ: Ana Mandara Villas, Homestay Đồi Thông…"
                   value={saveForm.accommodationName}
                   onChange={e => setSaveForm(f => ({ ...f, accommodationName: e.target.value }))}
-                  className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#142D29]"
+                  className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#102F43]"
                 />
               </label>
 
               <label className="flex flex-col gap-1">
-                <span className="font-label font-semibold text-[#142D29]">Địa chỉ</span>
+                <span className="font-label font-semibold text-[#102F43]">Địa chỉ</span>
                 <input
                   placeholder="Địa chỉ cụ thể (tùy chọn)"
                   value={saveForm.address}
                   onChange={e => setSaveForm(f => ({ ...f, address: e.target.value }))}
-                  className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#142D29]"
+                  className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#102F43]"
                 />
               </label>
 
               <div className="grid grid-cols-2 gap-2.5">
                 <label className="flex flex-col gap-1">
-                  <span className="font-label font-semibold text-[#142D29]">Chi phí dự kiến (VND)</span>
+                  <span className="font-label font-semibold text-[#102F43]">Chi phí dự kiến (VND)</span>
                   <input
                     type="number"
                     min={0}
                     step={100000}
                     value={saveForm.estimatedTotalCost}
                     onChange={e => setSaveForm(f => ({ ...f, estimatedTotalCost: e.target.value }))}
-                    className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3 py-2.5 text-sm text-[#142D29] tm-num"
+                    className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3 py-2.5 text-sm text-[#102F43] tm-num"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
-                  <span className="font-label font-semibold text-[#142D29]">Trạng thái</span>
+                  <span className="font-label font-semibold text-[#102F43]">Trạng thái</span>
                   <select
                     value={saveForm.status}
                     onChange={e => setSaveForm(f => ({ ...f, status: e.target.value }))}
-                    className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3 py-2.5 text-sm text-[#142D29]"
+                    className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3 py-2.5 text-sm text-[#102F43]"
                   >
                     <option value="CONSIDERING">Đang cân nhắc</option>
                     <option value="SELECTED">Đã chọn</option>
@@ -484,29 +484,29 @@ function AccommodationInner({ inWorkspace = false }) {
               </div>
 
               <label className="flex flex-col gap-1">
-                <span className="font-label font-semibold text-[#142D29]">Liên kết trang đặt phòng (tùy chọn)</span>
+                <span className="font-label font-semibold text-[#102F43]">Liên kết trang đặt phòng (tùy chọn)</span>
                 <input
                   placeholder="https://www.booking.com/..."
                   value={saveForm.externalUrl}
                   onChange={e => setSaveForm(f => ({ ...f, externalUrl: e.target.value }))}
-                  className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#142D29]"
+                  className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#102F43]"
                 />
               </label>
 
               <label className="flex flex-col gap-1">
-                <span className="font-label font-semibold text-[#142D29]">Mã đặt phòng ghi chú (tùy chọn)</span>
+                <span className="font-label font-semibold text-[#102F43]">Mã đặt phòng ghi chú (tùy chọn)</span>
                 <input
                   placeholder="Ghi chú mã đặt phòng cá nhân"
                   value={saveForm.bookingReference}
                   onChange={e => setSaveForm(f => ({ ...f, bookingReference: e.target.value }))}
-                  className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#142D29]"
+                  className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-sm text-[#102F43]"
                 />
               </label>
 
               <button
                 type="submit"
                 disabled={saving || trips.length === 0}
-                className="mt-1 py-2.5 px-5 rounded-full bg-[#087F73] hover:bg-[#06665D] text-white text-xs font-label font-semibold disabled:opacity-50 transition-colors"
+                className="mt-1 py-2.5 px-5 rounded-full bg-[#007F7B] hover:bg-[#006C69] text-white text-xs font-label font-semibold disabled:opacity-50 transition-colors"
               >
                 {saving ? 'Đang lưu…' : editingId ? 'Lưu thay đổi' : 'Lưu chỗ ở vào Chuyến đi'}
               </button>
@@ -514,20 +514,20 @@ function AccommodationInner({ inWorkspace = false }) {
           </div>
 
           {/* Saved Accommodations List */}
-          <div className="lg:col-span-7 rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-[0_8px_28px_-14px_rgba(16,61,53,0.08)] flex flex-col gap-4">
+          <div className="lg:col-span-7 rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-[0_8px_28px_-14px_rgba(11,37,59,0.08)] flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
               <div>
                 <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#64748B]">
                   Danh sách đã lưu ({savedList.length})
                 </span>
-                <h2 className="font-headline text-lg font-bold text-[#142D29]">
+                <h2 className="font-headline text-lg font-bold text-[#102F43]">
                   Chỗ ở của {currentTrip ? currentTrip.title : 'chuyến đi'}
                 </h2>
               </div>
               {currentTrip && (
                 <Link
                   href={inWorkspace ? `/app/trips/${currentTrip.id}` : `/trips/${currentTrip.id}`}
-                  className="text-xs font-label font-semibold text-[#087F73] hover:underline"
+                  className="text-xs font-label font-semibold text-[#007F7B] hover:underline"
                 >
                   Mở Trip Workspace →
                 </Link>
@@ -552,14 +552,14 @@ function AccommodationInner({ inWorkspace = false }) {
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="font-headline text-base font-bold text-[#142D29]">{item.accommodationName}</h3>
+                            <h3 className="font-headline text-base font-bold text-[#102F43]">{item.accommodationName}</h3>
                             <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-label font-semibold ${st.cls}`}>
                               {st.label}
                             </span>
                           </div>
                           {item.address && <p className="text-xs text-[#64748B] mt-0.5">{item.address}</p>}
                         </div>
-                        <span className="tm-num text-sm font-extrabold text-[#087F73]">
+                        <span className="tm-num text-sm font-extrabold text-[#007F7B]">
                           {money(item.estimatedTotalCost || 0)}
                         </span>
                       </div>
@@ -567,7 +567,7 @@ function AccommodationInner({ inWorkspace = false }) {
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#64748B] tm-num">
                         <span>{viDate(item.checkInDate)} → {viDate(item.checkOutDate)}</span>
                         <span>{item.guestCount || 2} khách • {item.roomCount || 1} phòng</span>
-                        {item.bookingReference && <span>Mã: <strong className="text-[#142D29]">{item.bookingReference}</strong></span>}
+                        {item.bookingReference && <span>Mã: <strong className="text-[#102F43]">{item.bookingReference}</strong></span>}
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E2E8F0] text-xs">
@@ -575,7 +575,7 @@ function AccommodationInner({ inWorkspace = false }) {
                           <button
                             type="button"
                             onClick={() => startEdit(item)}
-                            className="px-3 py-1 rounded-full border border-[#E2E8F0] bg-white hover:border-[#087F73] font-label font-semibold text-[#142D29]"
+                            className="px-3 py-1 rounded-full border border-[#E2E8F0] bg-white hover:border-[#007F7B] font-label font-semibold text-[#102F43]"
                           >
                             Sửa
                           </button>
@@ -592,7 +592,7 @@ function AccommodationInner({ inWorkspace = false }) {
                             href={item.externalUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="font-label font-semibold text-[#087F73] hover:underline"
+                            className="font-label font-semibold text-[#007F7B] hover:underline"
                           >
                             Mở trang đặt phòng ↗
                           </a>
@@ -607,9 +607,9 @@ function AccommodationInner({ inWorkspace = false }) {
         </section>
       ) : (
         <section className="rounded-[22px] border border-dashed border-[#E2E8F0] bg-white p-8 text-center flex flex-col items-center gap-3">
-          <p className="font-headline text-base font-bold text-[#142D29]">Đăng nhập để lưu chỗ ở vào chuyến đi của bạn</p>
+          <p className="font-headline text-base font-bold text-[#102F43]">Đăng nhập để lưu chỗ ở vào chuyến đi của bạn</p>
           <p className="text-xs text-[#64748B]">Lưu tên khách sạn, ngày nhận – trả phòng, mã đặt phòng và dự toán chi phí hoàn toàn miễn phí.</p>
-          <Link href="/login?next=/app/stays" className="px-5 py-2.5 rounded-full bg-[#103D35] text-white text-xs font-label font-semibold">
+          <Link href="/login?next=/app/stays" className="px-5 py-2.5 rounded-full bg-[#0B253B] text-white text-xs font-label font-semibold">
             Đăng nhập ngay
           </Link>
         </section>

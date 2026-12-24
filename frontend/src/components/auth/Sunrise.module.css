@@ -1,0 +1,209 @@
+/* Phase 17.1K — Premium Ocean Glass Authentication (Light Frosted Glass, High Contrast) */
+
+.scene {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  padding: 28px 16px;
+  color: #102f43;
+  background-color: #0b253b;
+  position: relative;
+}
+
+.scene::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background-image: var(--auth-bg-image, url('/images/destinations/phu-quoc/bai-sao-phu-quoc.webp'));
+  background-position: center;
+  background-size: cover;
+  transform: scale(1.03);
+}
+
+.scene::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    155deg,
+    rgba(11, 37, 59, 0.22) 0%,
+    rgba(0, 127, 123, 0.08) 52%,
+    rgba(11, 37, 59, 0.28) 100%
+  );
+  pointer-events: none;
+}
+
+.card {
+  width: min(100%, 456px);
+  min-width: 0;
+  padding: 32px 34px;
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  box-shadow: 0 24px 64px rgba(11, 37, 59, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  color: #102f43;
+}
+
+.cardTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.backHome {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  background: rgba(230, 247, 247, 0.85);
+  border: 1px solid rgba(148, 188, 199, 0.35);
+  color: #0b253b;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.backHome:hover {
+  background: #ffffff;
+  color: #007f7b;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  color: #0b253b;
+  text-decoration: none;
+}
+
+.brandIcon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #0b253b 0%, #007f7b 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0, 127, 123, 0.25);
+}
+
+.card h1 {
+  font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+  font-size: clamp(24px, 4.5vw, 28px);
+  line-height: 1.22;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+  color: #0b253b;
+  text-align: center;
+}
+
+.card h1 + p {
+  color: #526d7e;
+  text-align: center;
+  font-size: 14px;
+}
+
+.card input:not([type='checkbox']) {
+  background: rgba(255, 255, 255, 0.96) !important;
+  color: #102f43 !important;
+  border: 1px solid rgba(148, 188, 199, 0.55) !important;
+  border-radius: 16px;
+  height: 48px;
+  font-size: 15px;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.card input:not([type='checkbox'])::placeholder {
+  color: #6f8796 !important;
+}
+
+.card input:not([type='checkbox']):focus {
+  border-color: #007f7b !important;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.22) !important;
+  outline: none !important;
+}
+
+.card button[type='submit'] {
+  background: linear-gradient(120deg, #007f7b 0%, #00958c 100%);
+  color: #ffffff;
+  border-radius: 18px;
+  min-height: 50px;
+  font-weight: 700;
+  border: 0;
+  box-shadow: 0 10px 24px rgba(0, 127, 123, 0.26);
+  transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+
+.card button[type='submit']:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px rgba(0, 127, 123, 0.32);
+  filter: brightness(1.03);
+}
+
+.card button:has(svg) {
+  background: #ffffff;
+  color: #102f43;
+  border: 1px solid rgba(148, 188, 199, 0.45);
+  border-radius: 16px;
+  min-height: 48px;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(11, 37, 59, 0.05);
+}
+
+.card button:has(svg):hover:not(:disabled) {
+  background: #eff9fa;
+  border-color: #007f7b;
+}
+
+.cardLocation {
+  position: fixed;
+  bottom: 18px;
+  left: 20px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: rgba(11, 37, 59, 0.55);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #f0fdfa;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+@supports not (backdrop-filter: blur(10px)) {
+  .card {
+    background: #ffffff;
+  }
+}
+
+@media (max-width: 520px) {
+  .scene {
+    padding: 18px 12px;
+  }
+  .card {
+    padding: 24px 20px;
+    border-radius: 26px;
+  }
+  .card input:not([type='checkbox']) {
+    font-size: 16px;
+  }
+  .cardLocation {
+    display: none;
+  }
+}

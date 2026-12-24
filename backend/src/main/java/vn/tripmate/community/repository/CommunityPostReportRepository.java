@@ -30,4 +30,6 @@ public interface CommunityPostReportRepository extends JpaRepository<CommunityPo
     List<CommunityPostReport> findAllByPostIdOrderByCreatedAtDescIdDesc(Long postId);
 
     List<CommunityPostReport> findAllByPostIdInOrderByCreatedAtDescIdDesc(Collection<Long> postIds);
+
+    List<CommunityPostReport> findAllByReporterUserIdOrderByCreatedAtDescIdDesc(Long reporterUserId);
 }

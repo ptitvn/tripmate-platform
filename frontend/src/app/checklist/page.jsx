@@ -353,9 +353,9 @@ function ChecklistAndUtilitiesPageInner() {
   return (
     <WorkspaceLayout>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6 tm-tab-panel">
-        <div className="rounded-[24px] bg-[#103D35] text-white p-6 sm:p-8 shadow-[0_14px_38px_-16px_rgba(16,61,53,0.4)] flex flex-col lg:flex-row lg:items-center justify-between gap-4 print:hidden">
+        <div className="rounded-[24px] border border-white/35 bg-[linear-gradient(115deg,#07525F_0%,#007D7A_55%,#07877F_100%)] text-white p-6 sm:p-8 shadow-[0_12px_32px_rgba(0,125,122,0.16)] flex flex-col lg:flex-row lg:items-center justify-between gap-4 print:hidden">
           <div>
-            <p className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#E5C992]">
+            <p className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#A7F3E8]">
               Tiện ích chuyến đi &amp; Chuẩn bị hành lý
             </p>
             <h1 className="font-headline text-2xl sm:text-3xl font-extrabold text-white mt-1">
@@ -371,12 +371,12 @@ function ChecklistAndUtilitiesPageInner() {
                 aria-label="Chọn chuyến đi"
               >
                 {!selectedTripId && (
-                  <option value="" className="text-[#142D29]">
+                  <option value="" className="text-[#102F43]">
                     Chọn chuyến đi…
                   </option>
                 )}
                 {trips.map((t) => (
-                  <option key={t.id} value={t.id} className="text-[#142D29]">
+                  <option key={t.id} value={t.id} className="text-[#102F43]">
                     {t.title} ({t.destination})
                   </option>
                 ))}
@@ -402,7 +402,7 @@ function ChecklistAndUtilitiesPageInner() {
         {!effectiveLoading && trips.length === 0 && (
           <div className="rounded-2xl border border-border bg-surface p-8 text-center space-y-3">
             <h2 className="text-lg font-semibold text-on-surface">Chưa có chuyến đi nào</h2>
-            <Link href="/app/trips" className="inline-block rounded-full bg-[#103D35] px-5 py-2 text-xs font-label font-semibold text-white">
+            <Link href="/app/trips" className="inline-block rounded-full bg-[#0B253B] px-5 py-2 text-xs font-label font-semibold text-white">
               Đi tới Chuyến đi của tôi
             </Link>
           </div>
@@ -577,7 +577,7 @@ function ChecklistAndUtilitiesPageInner() {
                         type="button"
                         onClick={() => setStatusFilter(k)}
                         className={`px-3.5 py-1.5 rounded-full font-label font-semibold transition-all ${
-                          statusFilter === k ? 'bg-[#103D35] text-white' : 'text-[#64748B] hover:text-[#142D29]'
+                          statusFilter === k ? 'bg-[#0B253B] text-white' : 'text-[#64748B] hover:text-[#102F43]'
                         }`}
                       >
                         {lbl}
@@ -607,10 +607,10 @@ function ChecklistAndUtilitiesPageInner() {
                             type="checkbox"
                             checked={item.completed}
                             onChange={() => handleToggleItem(item.id)}
-                            className="rounded border-[#E2E8F0] text-[#087F73] focus:ring-[#087F73]"
+                            className="rounded border-[#E2E8F0] text-[#007F7B] focus:ring-[#007F7B]"
                           />
                           <div>
-                            <p className={`font-semibold ${item.completed ? 'line-through text-[#64748B]' : 'text-[#142D29]'}`}>
+                            <p className={`font-semibold ${item.completed ? 'line-through text-[#64748B]' : 'text-[#102F43]'}`}>
                               {item.title} <span className="font-normal text-[#64748B] tm-num">×{item.quantity}</span>
                             </p>
                             <p className="text-[11px] text-[#64748B]">
@@ -672,7 +672,7 @@ function ChecklistAndUtilitiesPageInner() {
                       type="button"
                       onClick={() => setTaskFilter(k)}
                       className={`px-3.5 py-1.5 rounded-full font-label font-semibold transition-all ${
-                        taskFilter === k ? 'bg-[#103D35] text-white' : 'text-[#64748B] hover:text-[#142D29]'
+                        taskFilter === k ? 'bg-[#0B253B] text-white' : 'text-[#64748B] hover:text-[#102F43]'
                       }`}
                     >
                       {lbl}
@@ -718,10 +718,10 @@ function ChecklistAndUtilitiesPageInner() {
                               onClick={() => handleCycleTaskStatus(t)}
                               className={`rounded-full border px-3 py-1 text-[11px] font-semibold ${
                                 t.status === 'DONE'
-                                  ? 'border-[#087F73]/30 bg-[#DCEDE5] text-[#103D35]'
+                                  ? 'border-[#007F7B]/30 bg-[#E6F7F7] text-[#0B253B]'
                                   : t.status === 'IN_PROGRESS'
                                     ? 'border-amber-300 bg-amber-50 text-amber-800'
-                                    : 'border-border bg-white text-[#142D29]'
+                                    : 'border-border bg-white text-[#102F43]'
                               }`}
                             >
                               {STATUS_VI[t.status] || t.status}

@@ -1,9 +1,12 @@
 'use client';
 import { createContext, useCallback, useContext, useState } from 'react';
+import glass from './WorkspaceGlass.module.css';
+import style from './Dock.module.css';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import UserSidebar from '@/components/navigation/UserSidebar';
 import WorkspaceTopbar from '@/components/navigation/WorkspaceTopbar';
+import { TripIntro, TripSection } from '@/components/motion/Motion';
 
 const InsideWorkspaceContext = createContext(false);
 const WorkspaceShellContext = createContext({
@@ -50,17 +53,24 @@ export default function WorkspaceLayout({ title, children }) {
   return (
     <InsideWorkspaceContext.Provider value={true}>
       <WorkspaceShellContext.Provider value={{ collapsed, toggleCollapsed }}>
-        <div className="bg-[var(--tm-bg)] text-[var(--tm-text)] font-body antialiased min-h-screen flex">
-          <UserSidebar />
-          <div className="flex-1 min-w-0 flex flex-col pb-20 lg:pb-0">
-            <WorkspaceTopbar title={title} />
-            <div className="flex-1 min-w-0 flex flex-col">{children}</div>
-          </div>
+        <TripIntro
+          icon={
+            <span className="material-symbols-outlined text-[28px]" aria-hidden="true">
+              explore
+            </span>
+          }
+        >
+          <div className={`bg-[var(--tm-bg)] text-[var(--tm-text)] font-body antialiased min-h-screen flex ${['/app/dashboard','/dashboard'].includes(pathname) ? glass.scene : glass.workspaceScene}`}>
+            <UserSidebar />
+            <div className={`flex-1 min-w-0 flex flex-col ${style.content}`}>
+              <WorkspaceTopbar title={title} />
+              <TripSection routeKey={pathname}>{children}</TripSection>
+            </div>
 
           {/* Mobile Bottom Navigation Bar (safe-area aware, >=44px tap targets) */}
           <nav
             aria-label="Điều hướng nhanh di động"
-            className="no-print tm-safe-bottom lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--tm-surface)]/95 backdrop-blur-md border-t border-[var(--tm-border)] px-1.5 pt-1 grid grid-cols-5 items-center shadow-[0_-6px_20px_-14px_rgba(16,61,53,0.18)]"
+            className={`no-print hidden ${style.dock}`}
           >
             {MOBILE_BOTTOM_TABS.map(tab => {
               const active = tab.match
@@ -85,7 +95,8 @@ export default function WorkspaceLayout({ title, children }) {
               );
             })}
           </nav>
-        </div>
+          </div>
+        </TripIntro>
       </WorkspaceShellContext.Provider>
     </InsideWorkspaceContext.Provider>
   );

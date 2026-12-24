@@ -16,7 +16,7 @@ const ASPECT_OPTIONS = [
 ];
 
 const STATUS_BADGE = {
-  VERIFIED: 'bg-[#DCEDE5] text-[#103D35] border-[#087F73]/25',
+  VERIFIED: 'bg-[#E6F7F7] text-[#0B253B] border-[#007F7B]/25',
   PENDING: 'bg-amber-50 text-amber-800 border-amber-200',
   IMPORTED_CANDIDATE: 'bg-amber-50 text-amber-800 border-amber-200',
   CANDIDATE_IMPORTED: 'bg-amber-50 text-amber-800 border-amber-200',
@@ -583,17 +583,17 @@ export default function MediaReplaceModal({
         {/* Header */}
         <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between gap-3 bg-[#F8F7F3]">
           <div className="min-w-0">
-            <p className="text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#087F73]">
+            <p className="text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#007F7B]">
               Địa điểm #{destination?.destinationId} · {destination?.province}
             </p>
-            <h2 className="font-headline text-lg font-bold text-[#142D29] truncate">
+            <h2 className="font-headline text-lg font-bold text-[#102F43] truncate">
               {destination?.name}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full border border-[#E2E8F0] bg-white hover:bg-[#DCEDE5]/50 text-[#142D29] flex items-center justify-center text-lg"
+            className="w-9 h-9 rounded-full border border-[#E2E8F0] bg-white hover:bg-[#E6F7F7]/50 text-[#102F43] flex items-center justify-center text-lg"
             aria-label="Đóng cửa sổ"
           >
             ×
@@ -610,7 +610,7 @@ export default function MediaReplaceModal({
             />
             <div className="min-w-0">
               <span className="text-[10px] font-semibold uppercase text-[#64748B]">Ảnh hiện tại</span>
-              <p className="font-medium text-[#142D29] truncate">{getImageSourceLabel('', currentCoverUrl)}</p>
+              <p className="font-medium text-[#102F43] truncate">{getImageSourceLabel('', currentCoverUrl)}</p>
               <p className="text-[11px] text-[#64748B] truncate">{currentResolved.license || 'Chưa có thông tin'}</p>
             </div>
           </div>
@@ -619,7 +619,7 @@ export default function MediaReplaceModal({
               <img
                 src={nextPreviewUrl}
                 alt="Ảnh mới xem trước"
-                className="w-20 h-14 rounded-lg object-cover border-2 border-[#087F73] bg-[#F8F7F3] shrink-0"
+                className="w-20 h-14 rounded-lg object-cover border-2 border-[#007F7B] bg-[#F8F7F3] shrink-0"
                 style={tab === 'upload' ? { transform: `rotate(${rotation}deg)` } : undefined}
               />
             ) : (
@@ -628,8 +628,8 @@ export default function MediaReplaceModal({
               </div>
             )}
             <div className="min-w-0">
-              <span className="text-[10px] font-semibold uppercase text-[#087F73]">Ảnh mới (xem trước)</span>
-              <p className="font-medium text-[#142D29] truncate">
+              <span className="text-[10px] font-semibold uppercase text-[#007F7B]">Ảnh mới (xem trước)</span>
+              <p className="font-medium text-[#102F43] truncate">
                 {selectedFile
                   ? `${selectedFile.name} (${formatFileSize(selectedFile.size)})`
                   : selectedCandidate
@@ -663,8 +663,8 @@ export default function MediaReplaceModal({
               }}
               className={`px-3.5 py-2 rounded-t-xl text-xs font-label font-semibold border-b-2 transition-colors ${
                 tab === key
-                  ? 'border-[#087F73] text-[#103D35] bg-[#DCEDE5]/35'
-                  : 'border-transparent text-[#64748B] hover:text-[#142D29]'
+                  ? 'border-[#007F7B] text-[#0B253B] bg-[#E6F7F7]/35'
+                  : 'border-transparent text-[#64748B] hover:text-[#102F43]'
               }`}
             >
               {label}
@@ -675,7 +675,7 @@ export default function MediaReplaceModal({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-4">
           {notice && (
-            <div role="status" className="rounded-xl border border-[#087F73]/30 bg-[#DCEDE5]/55 px-3.5 py-2.5 text-xs text-[#103D35] font-medium">
+            <div role="status" className="rounded-xl border border-[#007F7B]/30 bg-[#E6F7F7]/55 px-3.5 py-2.5 text-xs text-[#0B253B] font-medium">
               {notice}
             </div>
           )}
@@ -715,7 +715,7 @@ export default function MediaReplaceModal({
                   }}
                   onClick={() => fileInputRef.current?.click()}
                   className={`rounded-2xl border-2 border-dashed p-6 text-center cursor-pointer transition-colors ${
-                    dragOver ? 'border-[#087F73] bg-[#DCEDE5]/35' : 'border-[#CBD5E1] bg-[#F8F7F3] hover:border-[#087F73]'
+                    dragOver ? 'border-[#007F7B] bg-[#E6F7F7]/35' : 'border-[#CBD5E1] bg-[#F8F7F3] hover:border-[#007F7B]'
                   }`}
                 >
                   <input
@@ -742,8 +742,8 @@ export default function MediaReplaceModal({
                     </div>
                   ) : (
                     <div className="py-6 flex flex-col items-center gap-2">
-                      <span className="material-symbols-outlined text-4xl text-[#087F73]" aria-hidden="true">cloud_upload</span>
-                      <p className="font-semibold text-sm text-[#142D29]">Kéo thả ảnh vào đây hoặc nhấn để chọn từ máy tính</p>
+                      <span className="material-symbols-outlined text-4xl text-[#007F7B]" aria-hidden="true">cloud_upload</span>
+                      <p className="font-semibold text-sm text-[#102F43]">Kéo thả ảnh vào đây hoặc nhấn để chọn từ máy tính</p>
                       <p className="text-[11px] text-[#64748B]">Hỗ trợ JPG, JPEG, PNG, WebP · Tối đa 10 MB · Tự động xóa metadata riêng tư & tạo thumbnail</p>
                     </div>
                   )}
@@ -760,8 +760,8 @@ export default function MediaReplaceModal({
                           onClick={() => setAspectKey(a.key)}
                           className={`px-2.5 py-1 rounded-lg border font-semibold ${
                             aspectKey === a.key
-                              ? 'border-[#087F73] bg-[#103D35] text-white'
-                              : 'border-[#E2E8F0] bg-white text-[#142D29]'
+                              ? 'border-[#007F7B] bg-[#0B253B] text-white'
+                              : 'border-[#E2E8F0] bg-white text-[#102F43]'
                           }`}
                         >
                           {a.label}
@@ -771,7 +771,7 @@ export default function MediaReplaceModal({
                     <button
                       type="button"
                       onClick={() => setRotation(r => (r + 90) % 360)}
-                      className="px-3 py-1 rounded-lg border border-[#E2E8F0] bg-white font-semibold hover:border-[#087F73]"
+                      className="px-3 py-1 rounded-lg border border-[#E2E8F0] bg-white font-semibold hover:border-[#007F7B]"
                     >
                       ↻ Xoay 90°
                     </button>
@@ -785,14 +785,14 @@ export default function MediaReplaceModal({
                       <span className="font-mono">{uploadProgress}%</span>
                     </div>
                     <div className="h-2 w-full rounded-full bg-[#E2E8F0] overflow-hidden">
-                      <div className="h-full bg-[#087F73] transition-all" style={{ width: `${uploadProgress}%` }} />
+                      <div className="h-full bg-[#007F7B] transition-all" style={{ width: `${uploadProgress}%` }} />
                     </div>
                   </div>
                 )}
               </div>
 
               <div className="lg:col-span-5 flex flex-col gap-3">
-                <label className="inline-flex items-center gap-2 font-semibold text-[#142D29]">
+                <label className="inline-flex items-center gap-2 font-semibold text-[#102F43]">
                   <input type="checkbox" checked={setAsCover} onChange={e => setSetAsCover(e.target.checked)} />
                   <span>Đặt làm ảnh bìa ngay sau khi tải lên</span>
                 </label>
@@ -833,7 +833,7 @@ export default function MediaReplaceModal({
                 <button
                   type="submit"
                   disabled={wikiSearching}
-                  className="px-5 py-2.5 rounded-xl bg-[#103D35] hover:bg-[#087F73] text-white font-semibold disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-xl bg-[#0B253B] hover:bg-[#007F7B] text-white font-semibold disabled:opacity-50"
                 >
                   {wikiSearching ? 'Đang tìm…' : 'Tìm ảnh ứng viên'}
                 </button>
@@ -860,7 +860,7 @@ export default function MediaReplaceModal({
                     key={c.commonsTitle}
                     className={`rounded-xl border overflow-hidden flex flex-col ${
                       selectedCandidate?.commonsTitle === c.commonsTitle
-                        ? 'border-2 border-[#087F73] bg-[#DCEDE5]/20'
+                        ? 'border-2 border-[#007F7B] bg-[#E6F7F7]/20'
                         : 'border-[#E2E8F0] bg-white'
                     }`}
                   >
@@ -871,14 +871,14 @@ export default function MediaReplaceModal({
                       <img src={c.previewUrl} alt={c.commonsTitle} className="w-full h-full object-cover" loading="lazy" />
                     </div>
                     <div className="p-3 flex flex-col gap-1 flex-1">
-                      <strong className="line-clamp-1 text-[#142D29]" title={c.commonsTitle}>{c.commonsTitle.replace('File:', '')}</strong>
+                      <strong className="line-clamp-1 text-[#102F43]" title={c.commonsTitle}>{c.commonsTitle.replace('File:', '')}</strong>
                       <span className="text-[11px] text-[#64748B] truncate">Tác giả: {c.author}</span>
-                      <span className="text-[11px] text-[#087F73] font-semibold">{c.license} · {c.width}×{c.height}</span>
+                      <span className="text-[11px] text-[#007F7B] font-semibold">{c.license} · {c.width}×{c.height}</span>
                       <div className="mt-auto pt-2 flex flex-wrap gap-1.5">
                         <button
                           type="button"
                           onClick={() => setSelectedCandidate(c)}
-                          className="px-2.5 py-1 rounded-lg bg-[#103D35] text-white text-[11px] font-semibold"
+                          className="px-2.5 py-1 rounded-lg bg-[#0B253B] text-white text-[11px] font-semibold"
                         >
                           Chọn làm bìa
                         </button>
@@ -886,7 +886,7 @@ export default function MediaReplaceModal({
                           type="button"
                           disabled={busy}
                           onClick={() => handleSaveWikimedia(c, false)}
-                          className="px-2.5 py-1 rounded-lg border border-[#E2E8F0] bg-[#F8F7F3] text-[#142D29] text-[11px] font-semibold"
+                          className="px-2.5 py-1 rounded-lg border border-[#E2E8F0] bg-[#F8F7F3] text-[#102F43] text-[11px] font-semibold"
                         >
                           + Thư viện
                         </button>
@@ -921,7 +921,7 @@ export default function MediaReplaceModal({
                         key={item.id}
                         onClick={() => setSelectedLibraryItem(item)}
                         className={`text-left rounded-xl border overflow-hidden flex flex-col ${
-                          selectedLibraryItem?.id === item.id ? 'border-2 border-[#087F73] bg-[#DCEDE5]/20' : 'border-[#E2E8F0] bg-white'
+                          selectedLibraryItem?.id === item.id ? 'border-2 border-[#007F7B] bg-[#E6F7F7]/20' : 'border-[#E2E8F0] bg-white'
                         }`}
                       >
                         <div className="aspect-[4/3] bg-slate-100 relative overflow-hidden">
@@ -933,7 +933,7 @@ export default function MediaReplaceModal({
                           )}
                         </div>
                         <div className="p-2 flex flex-col gap-0.5">
-                          <span className="font-semibold text-[#142D29] truncate">#{item.id} · {item.altText || `Địa điểm #${item.destinationId}`}</span>
+                          <span className="font-semibold text-[#102F43] truncate">#{item.id} · {item.altText || `Địa điểm #${item.destinationId}`}</span>
                           <span className="text-[10px] text-[#64748B] truncate">{getImageSourceLabel(item.sourceType, item.imageUrl)}</span>
                         </div>
                       </button>
@@ -948,7 +948,7 @@ export default function MediaReplaceModal({
           {tab === 'gallery' && (
             <div className="flex flex-col gap-5 text-xs">
               <div className="flex flex-col gap-2">
-                <h3 className="font-headline font-bold text-sm text-[#142D29]">Ảnh đang hoạt động ({activeImages.length})</h3>
+                <h3 className="font-headline font-bold text-sm text-[#102F43]">Ảnh đang hoạt động ({activeImages.length})</h3>
                 {activeImages.length === 0 ? (
                   <p className="text-[#64748B]">Chưa có ảnh nào trong thư viện địa điểm này.</p>
                 ) : (
@@ -962,9 +962,9 @@ export default function MediaReplaceModal({
                         />
                         <div className="flex-1 min-w-[180px]">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <strong className="text-[#142D29]">#{img.id} · {img.altText || 'Không có alt text'}</strong>
+                            <strong className="text-[#102F43]">#{img.id} · {img.altText || 'Không có alt text'}</strong>
                             {img.cover && (
-                              <span className="px-2 py-0.5 rounded-full bg-[#103D35] text-white text-[10px] font-semibold">Ảnh bìa</span>
+                              <span className="px-2 py-0.5 rounded-full bg-[#0B253B] text-white text-[10px] font-semibold">Ảnh bìa</span>
                             )}
                             <span className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold ${STATUS_BADGE[img.verificationStatus] || 'bg-slate-100'}`}>
                               {getImageStatusLabel(img.verificationStatus)}
@@ -978,9 +978,9 @@ export default function MediaReplaceModal({
                           <button type="button" disabled={idx === 0 || busy} onClick={() => handleMoveOrder(idx, -1)} className="px-2 py-1 rounded border border-[#E2E8F0] bg-white disabled:opacity-30" title="Đưa lên">↑</button>
                           <button type="button" disabled={idx === activeImages.length - 1 || busy} onClick={() => handleMoveOrder(idx, 1)} className="px-2 py-1 rounded border border-[#E2E8F0] bg-white disabled:opacity-30" title="Đưa xuống">↓</button>
                           {!img.cover && (
-                            <button type="button" disabled={busy} onClick={() => handleSetCover(img.id)} className="px-2.5 py-1 rounded bg-[#103D35] text-white font-semibold">Đặt làm bìa</button>
+                            <button type="button" disabled={busy} onClick={() => handleSetCover(img.id)} className="px-2.5 py-1 rounded bg-[#0B253B] text-white font-semibold">Đặt làm bìa</button>
                           )}
-                          <button type="button" disabled={busy} onClick={() => handleVerify(img.id, 'VERIFIED')} className="px-2.5 py-1 rounded border border-[#087F73]/40 text-[#087F73] bg-white font-semibold">Duyệt</button>
+                          <button type="button" disabled={busy} onClick={() => handleVerify(img.id, 'VERIFIED')} className="px-2.5 py-1 rounded border border-[#007F7B]/40 text-[#007F7B] bg-white font-semibold">Duyệt</button>
                           <button type="button" disabled={busy} onClick={() => setEditingMetaImg({ ...img })} className="px-2.5 py-1 rounded border border-[#E2E8F0] bg-white font-semibold">Sửa</button>
                           <button type="button" disabled={busy} onClick={() => handleDelete(img)} className="px-2.5 py-1 rounded border border-red-200 text-red-700 bg-white font-semibold">Xóa</button>
                         </div>
@@ -991,8 +991,8 @@ export default function MediaReplaceModal({
               </div>
 
               {editingMetaImg && (
-                <form onSubmit={handleSaveMetaEdit} className="rounded-xl border border-[#087F73]/40 bg-[#DCEDE5]/25 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <h4 className="sm:col-span-2 font-bold text-[#103D35]">Chỉnh sửa metadata ảnh #{editingMetaImg.id}</h4>
+                <form onSubmit={handleSaveMetaEdit} className="rounded-xl border border-[#007F7B]/40 bg-[#E6F7F7]/25 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <h4 className="sm:col-span-2 font-bold text-[#0B253B]">Chỉnh sửa metadata ảnh #{editingMetaImg.id}</h4>
                   <input value={editingMetaImg.altText || ''} onChange={e => setEditingMetaImg(m => ({ ...m, altText: e.target.value }))} placeholder="Alt text" className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-2" />
                   <input value={editingMetaImg.author || ''} onChange={e => setEditingMetaImg(m => ({ ...m, author: e.target.value }))} placeholder="Tác giả" className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-2" />
                   <input value={editingMetaImg.license || ''} onChange={e => setEditingMetaImg(m => ({ ...m, license: e.target.value }))} placeholder="Giấy phép" className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-2" />
@@ -1004,7 +1004,7 @@ export default function MediaReplaceModal({
                   <textarea rows={2} value={editingMetaImg.description || ''} onChange={e => setEditingMetaImg(m => ({ ...m, description: e.target.value }))} placeholder="Mô tả ảnh" className="sm:col-span-2 rounded-lg border border-[#E2E8F0] bg-white px-3 py-2" />
                   <div className="sm:col-span-2 flex justify-end gap-2">
                     <button type="button" onClick={() => setEditingMetaImg(null)} className="px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white">Hủy</button>
-                    <button type="submit" disabled={busy} className="px-4 py-1.5 rounded-lg bg-[#103D35] text-white font-semibold">Lưu thông tin</button>
+                    <button type="submit" disabled={busy} className="px-4 py-1.5 rounded-lg bg-[#0B253B] text-white font-semibold">Lưu thông tin</button>
                   </div>
                 </form>
               )}
@@ -1016,11 +1016,11 @@ export default function MediaReplaceModal({
                     <div key={img.id} className="rounded-xl border border-dashed border-[#CBD5E1] bg-slate-50 p-3 flex flex-wrap items-center gap-3 opacity-85">
                       <img src={img.thumbnailUrl || img.imageUrl} alt="" className="w-16 h-12 rounded-lg object-cover grayscale" />
                       <div className="flex-1 min-w-[160px]">
-                        <p className="font-semibold text-[#142D29]">#{img.id} · {img.altText || 'Đã lưu trữ'}</p>
+                        <p className="font-semibold text-[#102F43]">#{img.id} · {img.altText || 'Đã lưu trữ'}</p>
                         <p className="text-[11px] text-[#64748B] truncate">{img.imageUrl}</p>
                       </div>
                       <button type="button" disabled={busy} onClick={() => handleRestore(img.id, false)} className="px-3 py-1 rounded-lg border border-[#E2E8F0] bg-white font-semibold">Khôi phục</button>
-                      <button type="button" disabled={busy} onClick={() => handleRestore(img.id, true)} className="px-3 py-1 rounded-lg bg-[#087F73] text-white font-semibold">Khôi phục làm bìa</button>
+                      <button type="button" disabled={busy} onClick={() => handleRestore(img.id, true)} className="px-3 py-1 rounded-lg bg-[#007F7B] text-white font-semibold">Khôi phục làm bìa</button>
                     </div>
                   ))}
                 </div>
@@ -1028,11 +1028,11 @@ export default function MediaReplaceModal({
 
               {history.length > 0 && (
                 <div className="flex flex-col gap-2">
-                  <h3 className="font-headline font-bold text-sm text-[#142D29]">Lịch sử thay đổi gần đây</h3>
+                  <h3 className="font-headline font-bold text-sm text-[#102F43]">Lịch sử thay đổi gần đây</h3>
                   <div className="rounded-xl border border-[#E2E8F0] divide-y divide-[#E2E8F0] bg-white">
                     {history.slice(0, 12).map(h => (
                       <div key={h.id} className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                        <span className="font-semibold text-[#103D35]">{ACTION_LABELS[h.actionType] || h.actionType}</span>
+                        <span className="font-semibold text-[#0B253B]">{ACTION_LABELS[h.actionType] || h.actionType}</span>
                         <span className="text-[#64748B] truncate max-w-[420px]">{h.note}</span>
                         <span className="font-mono text-[#64748B]">{h.createdAt ? new Date(h.createdAt).toLocaleString('vi-VN') : ''}</span>
                       </div>
@@ -1052,7 +1052,7 @@ export default function MediaReplaceModal({
               if (xhrRef.current) xhrRef.current.abort();
               onClose();
             }}
-            className="px-4 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#142D29] font-semibold"
+            className="px-4 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#102F43] font-semibold"
           >
             {uploading ? 'Hủy tải lên' : 'Đóng'}
           </button>
@@ -1063,7 +1063,7 @@ export default function MediaReplaceModal({
                 type="button"
                 disabled={busy || !selectedFile}
                 onClick={() => handleUploadSubmit(false)}
-                className="px-5 py-2 rounded-xl bg-[#103D35] hover:bg-[#087F73] text-white font-semibold disabled:opacity-45"
+                className="px-5 py-2 rounded-xl bg-[#0B253B] hover:bg-[#007F7B] text-white font-semibold disabled:opacity-45"
               >
                 {busy ? 'Đang tải lên…' : 'Lưu thay đổi'}
               </button>
@@ -1073,7 +1073,7 @@ export default function MediaReplaceModal({
                 type="button"
                 disabled={busy}
                 onClick={() => handleSaveWikimedia(selectedCandidate, true)}
-                className="px-5 py-2 rounded-xl bg-[#103D35] hover:bg-[#087F73] text-white font-semibold disabled:opacity-45"
+                className="px-5 py-2 rounded-xl bg-[#0B253B] hover:bg-[#007F7B] text-white font-semibold disabled:opacity-45"
               >
                 {busy ? 'Đang lưu…' : 'Lưu ảnh bìa đã chọn'}
               </button>
@@ -1083,7 +1083,7 @@ export default function MediaReplaceModal({
                 type="button"
                 disabled={busy}
                 onClick={() => handleReuseLibraryImage(selectedLibraryItem, true)}
-                className="px-5 py-2 rounded-xl bg-[#103D35] hover:bg-[#087F73] text-white font-semibold disabled:opacity-45"
+                className="px-5 py-2 rounded-xl bg-[#0B253B] hover:bg-[#007F7B] text-white font-semibold disabled:opacity-45"
               >
                 {busy ? 'Đang lưu…' : 'Lưu ảnh đã chọn'}
               </button>
@@ -1102,7 +1102,7 @@ export default function MediaReplaceModal({
             <img src={zoomedCand.previewUrl} alt={zoomedCand.commonsTitle} className="w-full max-h-[75vh] object-contain bg-black" />
             <div className="p-3 flex items-center justify-between text-xs">
               <span className="font-semibold truncate">{zoomedCand.commonsTitle.replace('File:', '')} — {zoomedCand.license}</span>
-              <button type="button" onClick={() => setZoomedCand(null)} className="px-3 py-1 rounded-lg bg-[#103D35] text-white">Đóng</button>
+              <button type="button" onClick={() => setZoomedCand(null)} className="px-3 py-1 rounded-lg bg-[#0B253B] text-white">Đóng</button>
             </div>
           </div>
         </div>

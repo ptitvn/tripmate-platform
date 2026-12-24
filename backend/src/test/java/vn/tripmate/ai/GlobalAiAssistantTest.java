@@ -193,7 +193,12 @@ class GlobalAiAssistantTest {
 
         // Cross-account access rejected
         assertThrows(ResourceNotFoundException.class, () -> assistantService.getConversation(other.id(), created.conversationId()));
+        assertThrows(ResourceNotFoundException.class, () -> assistantService.renameConversation(other.id(), created.conversationId(), new RenameConversationRequest("Hack title")));
         assertThrows(ResourceNotFoundException.class, () -> assistantService.deleteConversation(other.id(), created.conversationId()));
+
+        // Owner rename persists and workspace returns previewText
+        ConversationSummaryDto renamed = assistantService.renameConversation(owner.id(), created.conversationId(), new RenameConversationRequest("Tiếng Nhật giao tiếp"));
+        assertEquals("Tiếng Nhật giao tiếp", renamed.title());
 
         // Idempotent send with same requestId -> 1 LLM call only
         String reqId = UUID.randomUUID().toString();

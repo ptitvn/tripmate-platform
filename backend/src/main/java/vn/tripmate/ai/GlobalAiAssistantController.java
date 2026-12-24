@@ -70,6 +70,16 @@ public class GlobalAiAssistantController {
         return ApiResponse.ok("Chi tiết cuộc trò chuyện.", assistantService.getConversation(currentUserId(p), conversationId));
     }
 
+    /** Đã đăng nhập (0 Credit): đổi tên cuộc trò chuyện của chính mình */
+    @PatchMapping("/conversations/{conversationId}")
+    public ApiResponse<ConversationSummaryDto> renameConversation(
+        Principal p,
+        @PathVariable String conversationId,
+        @Valid @RequestBody RenameConversationRequest req
+    ) {
+        return ApiResponse.ok("Đã đổi tên cuộc trò chuyện.", assistantService.renameConversation(currentUserId(p), conversationId, req));
+    }
+
     /** Đã đăng nhập (0 Credit): xóa cuộc trò chuyện của chính mình */
     @DeleteMapping("/conversations/{conversationId}")
     public ApiResponse<Void> deleteConversation(

@@ -1,0 +1,159 @@
+/* TripMate AI — Voyage Motion System (integrated from TripMate-Motion-JSX) */
+@property --voyage-radius {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+.voyageVeil {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .voyageVeil {
+    display: grid;
+    place-items: center;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    color: #ffffff;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, #095963 0%, #062333 68%);
+    mask-image: radial-gradient(
+      circle at 56px 50px,
+      transparent var(--voyage-radius),
+      black calc(var(--voyage-radius) + 1px)
+    );
+    -webkit-mask-image: radial-gradient(
+      circle at 56px 50px,
+      transparent var(--voyage-radius),
+      black calc(var(--voyage-radius) + 1px)
+    );
+    animation:
+      vOpen 0.66s 0.6s cubic-bezier(0.62, 0, 0.22, 1) forwards,
+      vHide 0.14s 1.18s forwards;
+  }
+
+  .voyage:focus-within .voyageVeil {
+    display: none;
+  }
+
+  .voyageVeilLogo {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    background: #a7f3e8;
+    border-radius: 18px;
+    color: #053c46;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    animation: vFly 0.72s cubic-bezier(0.65, 0, 0.25, 1) both;
+  }
+
+  /* On mobile (no left sidebar logo), use a gentle circular fade-in from center */
+  @media (max-width: 1023px) {
+    .voyageVeil {
+      mask-image: none;
+      -webkit-mask-image: none;
+      animation: vHide 0.45s 0.4s ease-out forwards;
+    }
+    .voyageVeilLogo {
+      animation: vMobilePop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+  }
+
+  .voyagePage {
+    animation: vIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .voyagePage [data-reveal] {
+    animation: vIn 0.46s cubic-bezier(0.2, 0.7, 0.25, 1) both;
+    animation-delay: calc(var(--step, 0) * 60ms);
+  }
+
+  .voyage.intro .voyagePage {
+    animation-delay: 0.68s;
+  }
+
+  .voyage.intro .voyagePage [data-reveal] {
+    animation-delay: calc(0.8s + var(--step, 0) * 68ms);
+  }
+
+  .voyagePage:focus-within,
+  .voyagePage [data-reveal]:focus-within {
+    animation: none;
+  }
+
+  .voyagePage [data-progress] {
+    transform-origin: left;
+    animation: vFill 0.78s 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .voyage.intro [data-progress] {
+    animation-delay: 1.08s;
+  }
+
+  @keyframes vFill {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  @keyframes vOpen {
+    to {
+      --voyage-radius: 155vmax;
+    }
+  }
+
+  @keyframes vHide {
+    to {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+
+  @keyframes vFly {
+    0% {
+      opacity: 0;
+      transform: scale(0.55) rotate(-42deg);
+    }
+    30%,
+    46% {
+      opacity: 1;
+      transform: scale(1.18);
+    }
+    100% {
+      opacity: 0.92;
+      transform: translate(calc(56px - 50vw), calc(50px - 50vh)) scale(0.7);
+    }
+  }
+
+  @keyframes vMobilePop {
+    0% {
+      opacity: 0;
+      transform: scale(0.65);
+    }
+    55% {
+      opacity: 1;
+      transform: scale(1.06);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+  }
+
+  @keyframes vIn {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}

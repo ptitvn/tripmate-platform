@@ -70,9 +70,9 @@ function AiHistoryContent() {
 
   return (
     <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6 tm-tab-panel">
-      <section className="rounded-[24px] bg-[#103D35] text-white p-6 sm:p-8 shadow-[0_14px_38px_-16px_rgba(16,61,53,0.4)] flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <section className="rounded-[24px] bg-[#0B253B] text-white p-6 sm:p-8 shadow-[0_14px_38px_-16px_rgba(11,37,59,0.4)] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#E5C992]">
+          <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#A7F3E8]">
             Mở lại miễn phí • 0 AI Credit
           </span>
           <h1 className="font-headline text-2xl sm:text-3xl font-extrabold text-white mt-1">Lịch sử AI Travel Planner</h1>
@@ -89,7 +89,7 @@ function AiHistoryContent() {
           </Link>
           <Link
             href="/app/ai-planner"
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#087F73] hover:bg-[#06665D] text-white text-xs font-label font-semibold shadow-sm transition-colors"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#007F7B] hover:bg-[#006C69] text-white text-xs font-label font-semibold shadow-sm transition-colors"
           >
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
             <span>Tạo lịch trình mới</span>
@@ -98,7 +98,7 @@ function AiHistoryContent() {
       </section>
 
       {banner && (
-        <div role="status" className="rounded-xl border border-[#087F73]/30 bg-[#DCEDE5]/60 p-3.5 text-xs text-[#103D35] font-medium">
+        <div role="status" className="rounded-xl border border-[#007F7B]/30 bg-[#E6F7F7]/60 p-3.5 text-xs text-[#0B253B] font-medium">
           {banner}
         </div>
       )}
@@ -117,8 +117,8 @@ function AiHistoryContent() {
               onClick={() => setType(k)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-label font-semibold border transition-colors ${
                 type === k
-                  ? 'border-[#103D35] bg-[#103D35] text-white'
-                  : 'border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#087F73] hover:text-[#142D29]'
+                  ? 'border-[#0B253B] bg-[#0B253B] text-white'
+                  : 'border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#007F7B] hover:text-[#102F43]'
               }`}
             >
               {label}
@@ -130,7 +130,7 @@ function AiHistoryContent() {
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder="Tìm theo tên hoặc điểm đến…"
-          className="rounded-full border border-[#E2E8F0] bg-white px-4 py-2 text-xs text-[#142D29] w-full lg:w-64 focus:border-[#087F73]"
+          className="rounded-full border border-[#E2E8F0] bg-white px-4 py-2 text-xs text-[#102F43] w-full lg:w-64 focus:border-[#007F7B]"
         />
       </section>
 
@@ -145,7 +145,7 @@ function AiHistoryContent() {
           <span className="w-12 h-12 rounded-2xl bg-[#F8F7F3] text-[#64748B] flex items-center justify-center">
             <span className="material-symbols-outlined text-[26px]">history</span>
           </span>
-          <p className="font-headline text-sm font-bold text-[#142D29]">Chưa có bản ghi lịch sử AI nào trong mục này</p>
+          <p className="font-headline text-sm font-bold text-[#102F43]">Chưa có bản ghi lịch sử AI nào trong mục này</p>
           <p className="text-xs text-[#64748B]">Bắt đầu một hành trình mới với TripMate AI để kết quả tự động lưu tại đây.</p>
         </div>
       ) : (
@@ -153,29 +153,29 @@ function AiHistoryContent() {
           {items.map(item => (
             <article
               key={`${item.operationType}-${item.id}`}
-              className="rounded-[20px] border border-[#E2E8F0] bg-white p-5 shadow-[0_6px_22px_-12px_rgba(16,61,53,0.08)] hover:border-[#087F73]/50 transition-all flex flex-col md:flex-row md:items-center justify-between gap-4"
+              className="rounded-[20px] border border-[#E2E8F0] bg-white p-5 shadow-[0_6px_22px_-12px_rgba(11,37,59,0.08)] hover:border-[#007F7B]/50 transition-all flex flex-col md:flex-row md:items-center justify-between gap-4"
             >
               <div className="flex flex-col gap-1.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#DCEDE5] text-[#103D35] font-label font-semibold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#E6F7F7] text-[#0B253B] font-label font-semibold">
                     {TYPE_LABELS[item.operationType] || item.operationType}
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full bg-[#F8F7F3] border border-[#E2E8F0] text-[#64748B] font-label">
                     {STATUS_LABELS[item.status] || item.status}
                   </span>
-                  <span className="tm-num text-[#087F73] font-bold">{item.creditCost} Credits</span>
+                  <span className="tm-num text-[#007F7B] font-bold">{item.creditCost} Credits</span>
                   <span className="text-[#64748B] tm-num">
                     {item.createdAt ? new Date(item.createdAt).toLocaleString('vi-VN') : ''}
                   </span>
                 </div>
-                <h2 className="font-headline text-base font-bold text-[#142D29]">{item.title}</h2>
+                <h2 className="font-headline text-base font-bold text-[#102F43]">{item.title}</h2>
                 <p className="text-xs text-[#64748B] line-clamp-2">{item.summary}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0 text-xs">
                 {item.itineraryId && (
                   <Link
                     href={`/app/ai-planner?itineraryId=${encodeURIComponent(item.itineraryId)}`}
-                    className="px-4 py-2 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white font-label font-semibold transition-colors"
+                    className="px-4 py-2 rounded-full bg-[#0B253B] hover:bg-[#007F7B] text-white font-label font-semibold transition-colors"
                   >
                     Mở lịch trình AI (0 Cr)
                   </Link>
@@ -183,7 +183,7 @@ function AiHistoryContent() {
                 {!item.itineraryId && item.generationId && (
                   <Link
                     href={`/app/ai-planner?generationId=${encodeURIComponent(item.generationId)}`}
-                    className="px-4 py-2 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white font-label font-semibold transition-colors"
+                    className="px-4 py-2 rounded-full bg-[#0B253B] hover:bg-[#007F7B] text-white font-label font-semibold transition-colors"
                   >
                     Xem 3 phương án (0 Cr)
                   </Link>
@@ -191,7 +191,7 @@ function AiHistoryContent() {
                 {item.linkedTripId && (
                   <Link
                     href={`/app/trips/${item.linkedTripId}`}
-                    className="px-4 py-2 rounded-full border border-[#087F73] text-[#087F73] hover:bg-[#DCEDE5]/40 font-label font-semibold transition-colors"
+                    className="px-4 py-2 rounded-full border border-[#007F7B] text-[#007F7B] hover:bg-[#E6F7F7]/40 font-label font-semibold transition-colors"
                   >
                     Mở Chuyến đi
                   </Link>

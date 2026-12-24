@@ -1,13 +1,16 @@
 'use client';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import { ApiError, errorText, money } from '@/lib/api';
+import { money } from '@/lib/api';
+import { formatAssistantError, getRouteContextSuggestions } from '@/lib/assistant-context';
 import AiActionCard from './AiActionCard';
+import AssistantHistoryPanel from './AssistantHistoryPanel';
+import AssistantMarkdown from './AssistantMarkdown';
 import {
   applyOptionChatProposal,
   askPublicAssistantGuide,
   clearOptionChatHistory,
-  createGlobalAssistantConversation,
   deleteGlobalAssistantConversation,
   discardOptionChatProposal,
   getGlobalAssistantConversation,
@@ -15,16 +18,19 @@ import {
   listAssistantContextTrips,
   loadGlobalAssistantWorkspace,
   loadOptionChatWorkspace,
+  renameGlobalAssistantConversation,
   sendGlobalAssistantMessage,
   sendOptionChatMessage,
   undoOptionChatApply,
 } from '@/services/ai-planner.service';
-import './TripMateChat.css';
+import styles from './GlobalAiAssistant.module.css';
 
 function createRequestId() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
   return `chat-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
+
+const emptySubscribe = () => () => {};
 
 const EMPTY_THREAD = {
   history: [],
@@ -36,156 +42,68 @@ const EMPTY_THREAD = {
   error: null,
 };
 
-function getPageAwareStarter(pathname, isGuest, currentTripId) {
-  if (isGuest) {
-    return {
-      role: 'assistant',
-      reply:
-        'Xin chào! Mình là Trợ lý TripMate AI. Bạn có thể xem hướng dẫn sử dụng website ngay tại đây (miễn phí). Để trò chuyện tự do với Gemini AI, dịch ngoại ngữ hoặc lưu lịch sử trò chuyện, hãy đăng nhập tài khoản nhé.',
-      suggestions: [
-        'Mời bạn vào nhóm ở đâu?',
-        'Cách lập lịch trình bằng AI Travel Planner?',
-        'Cách tìm chỗ ở theo ngân sách?',
-      ],
-    };
-  }
-  if (pathname?.startsWith('/app/map') || pathname === '/map') {
-    return {
-      role: 'assistant',
-      reply: 'Mình đang đồng hành cùng bạn tại Bản đồ du lịch. Bạn muốn hỏi cách thêm điểm vào lịch trình, lên ý tưởng đi chơi cuối tuần hay hỏi bất kỳ điều gì khác?',
-      suggestions: [
-        'Cách thêm điểm từ Bản đồ vào lịch trình?',
-        'Mình muốn đi chơi cuối tuần, thích chỗ yên tĩnh',
-        'Dịch câu cảm ơn sang tiếng Nhật',
-      ],
-    };
-  }
-  if (pathname?.startsWith('/app/stays') || pathname === '/stays') {
-    return {
-      role: 'assistant',
-      reply: 'Mình đang đồng hành cùng bạn tại trang Tìm chỗ ở. Bạn cần hướng dẫn tìm phòng theo ngân sách hay hỏi thêm mẹo chọn lưu trú?',
-      suggestions: [
-        'Cách tìm chỗ ở theo ngân sách?',
-        'Mẹo chọn homestay yên tĩnh khi đi nhóm nhỏ',
-        'Mời bạn vào nhóm ở đâu?',
-      ],
-    };
-  }
-  if (currentTripId) {
-    return {
-      role: 'assistant',
-      reply: 'Mình đang đọc ngữ cảnh chuyến đi hiện tại. Bạn có thể hỏi ngay số tiền còn lại, lịch trình ngày mai, checklist còn thiếu, công nợ hoặc nhờ phân tích chi tiêu (bạn cũng có thể chuyển sang "Hỏi chung" bất cứ lúc nào).',
-      suggestions: [
-        'Còn bao nhiêu tiền?',
-        'Ngày mai có lịch gì?',
-        'Checklist còn thiếu gì?',
-        'Phân tích chi tiêu chuyến này',
-      ],
-    };
-  }
-  if (pathname?.startsWith('/app/budget') || pathname?.startsWith('/app/split')) {
-    return {
-      role: 'assistant',
-      reply: 'Bạn cần hướng dẫn chia tiền nhóm, quản lý ngân sách hay hỏi thêm câu hỏi du lịch nào khác?',
-      suggestions: [
-        'Chia tiền nhóm và quản lý ngân sách ở đâu?',
-        'Mẹo tối ưu chi phí cho chuyến đi nhóm 4 người',
-        'Mời bạn vào nhóm ở đâu?',
-      ],
-    };
-  }
-  return {
-    role: 'assistant',
-    reply: 'Chào bạn! Mình là Trợ lý TripMate AI. Bạn có thể hỏi cách dùng website, lên ý tưởng du lịch, dịch câu ngoại ngữ hoặc hỏi kiến thức phổ thông ngay tại đây.',
-    suggestions: [
-      'Mình muốn đi chơi cuối tuần, thích chỗ yên tĩnh',
-      'Dịch câu cảm ơn sang tiếng Nhật',
-      'Mời bạn vào nhóm ở đâu?',
-    ],
-  };
-}
-
-function buildPlannerWelcome(scope, generation) {
-  const options = [...(generation?.options || []), ...(generation?.customOptions || [])];
-  if (scope === 'all') {
-    return {
-      role: 'assistant',
-      reply: `Mình đang xem cả 3 phương án cho chuyến đi ${generation?.destination || ''} (${generation?.durationDays || ''} ngày, ${generation?.travelerCount || ''} người). Bạn muốn so sánh nhanh, ghép điểm hay của các phương án, hay nhờ mình gợi ý một hướng khác?`,
-      suggestions: [
-        'Phương án nào ít phải di chuyển nhất?',
-        'So sánh tổng chi phí của 3 phương án',
-        'Ghép ngày đầu của phương án 1 với ngày sau của phương án 3',
-        'Mình thích không gian yên tĩnh, gợi ý hướng khác ít đông hơn',
-      ],
-    };
-  }
-  const idx = (generation?.options || []).findIndex(o => o.optionId === scope);
-  const opt = options.find(o => o.optionId === scope);
-  const label = idx >= 0 ? `Phương án ${idx + 1}: ${opt?.title || scope}` : opt?.title || scope;
-  return {
-    role: 'assistant',
-    reply: `Mình đang hỗ trợ riêng cho "${label}". Bạn muốn giảm chi phí, đổi giờ xuất phát, giữ điểm tham quan nào hay thay đổi nhịp độ nghỉ ngơi? Thay đổi chỉ được lưu khi bạn bấm "Áp dụng".`,
-    suggestions: [
-      'Giảm chi phí giúp mình',
-      'Giữ chỗ ở, bỏ lịch trước 9h',
-      'Giữ các điểm tham quan chính, tăng thời gian nghỉ ngơi',
-    ],
-  };
+function SparklesIcon({ size = 20 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
+      <path d="M20 3v4" />
+      <path d="M22 5h-4" />
+    </svg>
+  );
 }
 
 function ProposalPreview({ proposal, busy, onApply, onDiscard }) {
   const delta = proposal.deltaVnd;
   return (
-    <div className="tc-preview" role="region" aria-label="Bản xem trước thay đổi">
-      <div className="tc-title">
-        <span className="material-symbols-outlined text-[18px] text-[#087F73]" aria-hidden="true">auto_awesome</span>
+    <div className={styles.previewBox} role="region" aria-label="Bản xem trước thay đổi">
+      <div className={styles.previewTitle}>
+        <SparklesIcon size={16} />
         <span>Bản xem trước · {proposal.title}</span>
       </div>
-      {proposal.reasoning && <p className="tc-preview-reason">{proposal.reasoning}</p>}
+      {proposal.reasoning && <p className="m-0 text-[#334155]">{proposal.reasoning}</p>}
 
       {(proposal.changes || []).map((c, i) => (
-        <div className="tc-change" key={i}>
+        <div className={styles.previewChange} key={i}>
           <b>{c.label}</b>
-          {c.before && <del>{c.before}</del>}
+          {c.before && <del className="text-[#94a3b8]">{c.before}</del>}
           <span>{c.after}</span>
         </div>
       ))}
 
       {proposal.preserved?.length > 0 && (
-        <div className="tc-preserved">
+        <div className="text-xs text-[#475569]">
           <strong>Giữ nguyên:</strong> {proposal.preserved.join(' • ')}
         </div>
       )}
 
       {proposal.warnings?.length > 0 && (
-        <div className="tc-warn">
+        <div className="text-xs text-amber-800">
           {proposal.warnings.map((w, i) => (
             <div key={i}>• {w}</div>
           ))}
         </div>
       )}
 
-      <div className="tc-total">
+      <div className={styles.previewTotal}>
         <span>Dự toán tham khảo</span>
         <div className="flex items-center gap-2 flex-wrap">
           {proposal.beforeTotalVnd != null && proposal.beforeTotalVnd !== proposal.afterTotalVnd && (
-            <del className="tm-num">{money(proposal.beforeTotalVnd)}</del>
+            <del className="tm-num text-[#94a3b8]">{money(proposal.beforeTotalVnd)}</del>
           )}
           <strong className="tm-num">{money(proposal.afterTotalVnd)}</strong>
           {delta != null && delta !== 0 && (
-            <span className={`tc-delta tm-num ${delta < 0 ? 'tc-delta-save' : 'tc-delta-up'}`}>
+            <span className={`tm-num font-semibold ${delta < 0 ? 'text-emerald-600' : 'text-amber-600'}`}>
               {delta < 0 ? `${money(delta)}` : `+${money(delta)}`}
             </span>
           )}
         </div>
       </div>
 
-      <div className="tc-actions">
-        <button type="button" disabled={busy} onClick={onDiscard}>
-          Bỏ bản nháp
+      <div className={styles.previewActions}>
+        <button type="button" className={styles.previewBtn} disabled={busy} onClick={onDiscard}>
+          Hủy
         </button>
-        <button type="button" className="tc-apply" disabled={busy} onClick={onApply}>
-          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
+        <button type="button" className={`${styles.previewBtn} ${styles.previewBtnApply}`} disabled={busy} onClick={onApply}>
           <span>{proposal.scope === 'all' ? 'Lưu bản riêng' : 'Áp dụng'}</span>
         </button>
       </div>
@@ -194,27 +112,30 @@ function ProposalPreview({ proposal, busy, onApply, onDiscard }) {
 }
 
 function DataCardView({ card }) {
-  const toneClass = card.tone === 'danger' ? 'tc-tone-danger' : card.tone === 'warning' ? 'tc-tone-warning' : '';
+  const toneCls =
+    card.tone === 'danger'
+      ? styles.dataCardDanger
+      : card.tone === 'warning'
+        ? styles.dataCardWarning
+        : '';
   return (
-    <div className={`tc-datacard ${toneClass}`}>
-      <div className="tc-datacard-head">
+    <div className={`${styles.dataCard} ${toneCls}`}>
+      <div className={styles.dataCardHead}>
         <strong>{card.title}</strong>
         {card.subtitle && <span>{card.subtitle}</span>}
       </div>
       {card.metrics?.length > 0 && (
-        <div className="tc-metrics">
+        <div className={styles.metricsGrid}>
           {card.metrics.map((m, i) => (
-            <div className="tc-metric" key={i}>
-              <span className="tc-metric-label">{m.label}</span>
-              <span className={`tc-metric-val tm-num ${m.emphasis ? `tc-emph-${m.emphasis}` : ''}`}>
-                {m.value}
-              </span>
+            <div className={styles.metricItem} key={i}>
+              <span className={styles.metricLabel}>{m.label}</span>
+              <span className={`${styles.metricVal} tm-num`}>{m.value}</span>
             </div>
           ))}
         </div>
       )}
       {card.items?.length > 0 && (
-        <ul className="tc-datacard-list">
+        <ul className="mt-1.5 mb-0 pl-4 text-xs text-[#334155] list-disc">
           {card.items.map((it, i) => (
             <li key={i}>{it}</li>
           ))}
@@ -226,7 +147,7 @@ function DataCardView({ card }) {
 
 /**
  * Single unified TripMate AI Assistant panel across the entire website.
- * Keyed by user + sessionEpoch so switching accounts or logging out cleanly resets all state.
+ * Isolated via GlobalAiAssistant.module.css and rendered in document.body via React Portal.
  */
 export default function TripMateChat({
   open,
@@ -237,7 +158,7 @@ export default function TripMateChat({
   pathname = '/',
   currentTripId = null,
   tripContext = null,
-  mode = 'general', // 'general' | 'planner'
+  mode = 'general',
   onModeChange,
   plannerScope = 'all',
   onPlannerScopeChange,
@@ -250,21 +171,26 @@ export default function TripMateChat({
   const generation = plannerContext?.generation || null;
   const generationId = generation?.generationId || null;
 
-  // Stable thread map keyed by deterministic conversation key:
-  // - Planner: `planner:${generationId}:${scope}`
-  // - General / Trip: `conv:${conversationId}` or `draft:general` / `draft:trip:${tripId}`
+  const portalMounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [threads, setThreads] = useState({});
   const [conversations, setConversations] = useState([]);
   const [accessibleTrips, setAccessibleTrips] = useState([]);
   const [activeConvId, setActiveConvId] = useState(null);
-  const [globalScope, setGlobalScope] = useState('general'); // 'general' | `trip:${tripId}`
+  const [globalScope, setGlobalScope] = useState('general');
+  const [dismissedRouteTripId, setDismissedRouteTripId] = useState(null);
+  const [showTripPicker, setShowTripPicker] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState(null);
   const [confirmSend, setConfirmSend] = useState(null);
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
+  const [copiedKey, setCopiedKey] = useState(null);
   const [meta, setMeta] = useState({
     chatEnabled: true,
     chatCreditCost: 0,
     chatDailyUsed: 0,
     chatDailyLimit: 10,
+    creditsRemaining: null,
     optionsVersion: generation?.optionsVersion || 1,
   });
 
@@ -274,7 +200,13 @@ export default function TripMateChat({
   const nearBottomRef = useRef(true);
   const frameRef = useRef(null);
   const inputRef = useRef(null);
-  const [copiedKey, setCopiedKey] = useState(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   function handleCopyReply(key, text) {
     if (!text) return;
@@ -283,13 +215,6 @@ export default function TripMateChat({
       setTimeout(() => setCopiedKey(prev => (prev === key ? null : prev)), 1800);
     }).catch(() => {});
   }
-
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
 
   // Load workspace config/history once when mounted (0 LLM call, 0 Credit)
   useEffect(() => {
@@ -304,11 +229,19 @@ export default function TripMateChat({
             chatEnabled: enabled,
             chatCreditCost: Number(info.chatCreditCost || 0),
             chatDailyLimit: Number(info.chatDailyLimit || 25),
+            creditsRemaining: null,
           }));
           onAvailabilityChange?.(enabled);
         })
         .catch(() => {});
     } else {
+      let cancelled = false;
+      const t = setTimeout(() => {
+        if (!cancelled) {
+          setHistoryLoading(true);
+          setHistoryError(null);
+        }
+      }, 0);
       Promise.all([loadGlobalAssistantWorkspace(), listAssistantContextTrips().catch(() => [])])
         .then(([ws, trips]) => {
           if (!active || !ws) return;
@@ -319,22 +252,46 @@ export default function TripMateChat({
             chatCreditCost: Number(ws.chatCreditCost || 0),
             chatDailyUsed: Number(ws.chatDailyUsed || 0),
             chatDailyLimit: Number(ws.chatDailyLimit || 10),
+            creditsRemaining: ws.creditsRemaining ?? prev.creditsRemaining,
           }));
           onAvailabilityChange?.(enabled);
-          const list = Array.isArray(ws.conversations) ? ws.conversations : [];
-          setConversations(list);
+          setConversations(Array.isArray(ws.conversations) ? ws.conversations : []);
           setAccessibleTrips(Array.isArray(trips) ? trips : []);
-          const latestGeneral = list.find(c => c.scopeType === 'GENERAL');
-          if (latestGeneral) {
-            setActiveConvId(prev => prev || latestGeneral.conversationId);
-          }
+          setHistoryLoading(false);
+          setHistoryError(null);
         })
-        .catch(() => {});
+        .catch(() => {
+          if (!active) return;
+          setHistoryLoading(false);
+          setHistoryError('Không thể tải danh sách cuộc trò chuyện. Vui lòng thử lại.');
+        });
+      return () => {
+        cancelled = true;
+        clearTimeout(t);
+        active = false;
+      };
     }
     return () => {
       active = false;
     };
   }, [isGuest, onAvailabilityChange]);
+
+  function reloadHistoryWorkspace() {
+    if (isGuest) return;
+    setHistoryLoading(true);
+    setHistoryError(null);
+    loadGlobalAssistantWorkspace()
+      .then(ws => {
+        if (!mountedRef.current || !ws) return;
+        setConversations(Array.isArray(ws.conversations) ? ws.conversations : []);
+        setHistoryLoading(false);
+      })
+      .catch(() => {
+        if (!mountedRef.current) return;
+        setHistoryLoading(false);
+        setHistoryError('Không thể tải danh sách cuộc trò chuyện. Vui lòng thử lại.');
+      });
+  }
 
   // Load messages for selected global conversation when opened
   useEffect(() => {
@@ -426,72 +383,66 @@ export default function TripMateChat({
   }, [mode, generationId, plannerScope, isGuest, activeConvId, globalScope]);
 
   const state = threads[activeThreadKey] || EMPTY_THREAD;
-  const starter = useMemo(() => {
-    if (mode === 'planner' && generation) {
-      return buildPlannerWelcome(plannerScope, generation);
-    }
-    return getPageAwareStarter(pathname, isGuest, globalScope.startsWith('trip:') ? currentTripId : null);
-  }, [mode, generation, plannerScope, pathname, isGuest, globalScope, currentTripId]);
-
-  const lastAssistant = [...state.history].reverse().find(m => m.role === 'assistant') || starter;
   const busy = state.working !== null;
   const currentOptionsVersion = generation?.optionsVersion || meta.optionsVersion || 1;
-
-  // Auto-align scope when user navigates to a specific trip page (preserving general thread in background)
   const effectiveRouteTripId = tripContext?.tripId || currentTripId;
+
+  // Only bind trip scope automatically when the user is actually on a trip route (never on Notifications/Dashboard/Settings/etc.)
   useEffect(() => {
-    if (isGuest || !effectiveRouteTripId) return undefined;
+    if (isGuest) return undefined;
+    if (!effectiveRouteTripId) {
+      return undefined;
+    }
+    if (dismissedRouteTripId === String(effectiveRouteTripId)) {
+      return undefined;
+    }
+    if (activeConvId || state.history.length > 0 || state.input.trim()) {
+      return undefined;
+    }
     const t = setTimeout(() => {
-      const targetScope = `trip:${effectiveRouteTripId}`;
-      setGlobalScope(targetScope);
-      const existingTripConv = conversations.find(
-        c => c.scopeType === 'TRIP' && String(c.scopeId) === String(effectiveRouteTripId)
-      );
-      setActiveConvId(existingTripConv ? existingTripConv.conversationId : null);
+      setGlobalScope(`trip:${effectiveRouteTripId}`);
     }, 0);
     return () => clearTimeout(t);
-  }, [isGuest, effectiveRouteTripId, conversations]);
+  }, [isGuest, effectiveRouteTripId, dismissedRouteTripId, activeConvId, state.history.length, state.input]);
 
-  // Build unified scope selector choices
-  const scopeChoices = useMemo(() => {
-    const list = [{ id: 'global:general', label: 'Hỏi chung · Trợ lý TripMate' }];
-    if (!isGuest) {
-      const seenTripIds = new Set();
-      if (effectiveRouteTripId) {
-        const labelTitle = tripContext?.title
-          ? `Chuyến đi: ${tripContext.title}${tripContext.activeDayNumber ? ` (Ngày ${tripContext.activeDayNumber})` : ''}`
-          : `Chuyến đi hiện tại (#${effectiveRouteTripId})`;
-        list.push({ id: `global:trip:${effectiveRouteTripId}`, label: labelTitle });
-        seenTripIds.add(String(effectiveRouteTripId));
-      }
-      accessibleTrips.forEach(t => {
-        if (!seenTripIds.has(String(t.tripId))) {
-          list.push({ id: `global:trip:${t.tripId}`, label: `Chuyến đi: ${t.title}` });
-          seenTripIds.add(String(t.tripId));
-        }
-      });
+  const activeTripLabel = useMemo(() => {
+    if (!globalScope.startsWith('trip:')) return null;
+    const tId = globalScope.slice('trip:'.length);
+    if (tripContext && String(tripContext.tripId) === String(tId) && tripContext.title) {
+      return `Chuyến đi: ${tripContext.title}`;
     }
-    if (!isGuest && generation) {
-      list.push({ id: 'planner:all', label: `3 Phương án: ${generation.destination}` });
-      (generation.options || []).forEach((o, idx) => {
-        list.push({ id: `planner:${o.optionId}`, label: `Phương án ${idx + 1}: ${o.title}` });
-      });
-      (generation.customOptions || []).forEach((o, idx) => {
-        list.push({ id: `planner:${o.optionId}`, label: `Bản riêng ${idx + 1}: ${o.title}` });
-      });
-    }
-    return list;
-  }, [isGuest, effectiveRouteTripId, tripContext, accessibleTrips, generation]);
+    const matched = accessibleTrips.find(t => String(t.tripId) === String(tId));
+    return matched ? `Chuyến đi: ${matched.title}` : `Chuyến đi #${tId}`;
+  }, [globalScope, tripContext, accessibleTrips]);
 
-  const selectedScopeValue =
-    mode === 'planner' && generation
-      ? `planner:${plannerScope}`
-      : globalScope.startsWith('trip:')
-        ? `global:${globalScope}`
-        : 'global:general';
+  const welcomeSuggestions = useMemo(
+    () =>
+      getRouteContextSuggestions({
+        pathname,
+        isGuest,
+        mode,
+        plannerScope,
+        generation,
+        currentTripId: globalScope.startsWith('trip:') ? globalScope.slice('trip:'.length) : null,
+        globalScope,
+      }),
+    [pathname, isGuest, mode, plannerScope, generation, globalScope]
+  );
+
+  const lastAssistant = [...state.history].reverse().find(m => m.role === 'assistant');
+
+  const plannerOptionLabel = useMemo(() => {
+    if (mode !== 'planner' || !generation) return null;
+    if (plannerScope === 'all') return 'Đang trao đổi về cả 3 phương án';
+    const idx = (generation.options || []).findIndex(o => o.optionId === plannerScope);
+    if (idx >= 0) return `Đang trao đổi về phương án ${idx + 1}`;
+    const custom = (generation.customOptions || []).find(o => o.optionId === plannerScope);
+    return custom ? `Đang trao đổi về ${custom.title}` : 'Đang trao đổi về phương án đã chọn';
+  }, [mode, generation, plannerScope]);
 
   function handleScopeSelectChange(val) {
     setConfirmSend(null);
+    setShowTripPicker(false);
     if (val.startsWith('planner:')) {
       const sc = val.slice('planner:'.length);
       onModeChange?.('planner');
@@ -501,13 +452,16 @@ export default function TripMateChat({
     onModeChange?.('general');
     if (val.startsWith('global:trip:')) {
       const tId = val.slice('global:trip:'.length);
+      setDismissedRouteTripId(null);
       setGlobalScope(`trip:${tId}`);
-      const existingTripConv = conversations.find(c => c.scopeType === 'TRIP' && c.scopeId === tId);
+      const existingTripConv = conversations.find(c => c.scopeType === 'TRIP' && String(c.scopeId) === String(tId));
       setActiveConvId(existingTripConv ? existingTripConv.conversationId : null);
     } else {
+      if (effectiveRouteTripId) {
+        setDismissedRouteTripId(String(effectiveRouteTripId));
+      }
       setGlobalScope('general');
-      const existingGenConv = conversations.find(c => c.scopeType === 'GENERAL');
-      setActiveConvId(existingGenConv ? existingGenConv.conversationId : null);
+      setActiveConvId(null);
     }
   }
 
@@ -520,13 +474,21 @@ export default function TripMateChat({
     });
   }
 
+  // Auto-resize textarea up to 5 lines (~120px)
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+  }, [state.input, open, activeThreadKey, showHistory]);
+
   // Focus & Escape/Tab accessibility management
   useEffect(() => {
     if (!open) return undefined;
     const prevFocus = document.activeElement;
-    const mq = window.matchMedia('(max-width: 760px)');
+    const mq = window.matchMedia('(max-width: 767px)');
     const syncModal = () => {
-      frameRef.current?.setAttribute('aria-modal', String(mq.matches));
+      frameRef.current?.setAttribute('aria-modal', String(mq.matches || expanded));
     };
     syncModal();
     mq.addEventListener('change', syncModal);
@@ -537,9 +499,9 @@ export default function TripMateChat({
         prevFocus.focus({ preventScroll: true });
       }
     };
-  }, [open]);
+  }, [open, expanded]);
 
-  // Consume prefilled prompt from AI Planner conversational entry without auto-sending (0 Credit)
+  // Consume prefilled prompt without auto-sending (0 Credit)
   useEffect(() => {
     if (!open || !prefillPrompt || !onConsumePrefill) return;
     const t = setTimeout(() => {
@@ -550,12 +512,20 @@ export default function TripMateChat({
     return () => clearTimeout(t);
   }, [open, prefillPrompt, activeThreadKey, onConsumePrefill]);
 
-  // Smart auto-scroll: only scroll when user is near the bottom (never interrupt reading old messages)
+  // Smart auto-scroll
   useEffect(() => {
-    if (open && scrollRef.current && nearBottomRef.current) {
+    if (open && !showHistory && scrollRef.current && nearBottomRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [open, activeThreadKey, state.history.length, state.pending?.proposalId, state.working, state.error]);
+  }, [open, showHistory, activeThreadKey, state.history.length, state.pending?.proposalId, state.working, state.error]);
+
+  function fillSuggestionIntoInput(text) {
+    if (!text) return;
+    patchThread(activeThreadKey, { input: text });
+    setTimeout(() => {
+      inputRef.current?.focus();
+    }, 0);
+  }
 
   async function executeSend(targetKey, targetMode, targetScope, targetConvId, text, reqId) {
     if (inflightByKey.current[targetKey]) return;
@@ -564,7 +534,6 @@ export default function TripMateChat({
     patchThread(targetKey, { working: 'send', error: null });
 
     try {
-      // 1. Guest mode: public verified guide (0 LLM call)
       if (isGuest) {
         const res = await askPublicAssistantGuide({ message: text, pagePath: pathname });
         patchThread(targetKey, cur => ({
@@ -586,7 +555,6 @@ export default function TripMateChat({
         return;
       }
 
-      // 2. Planner 3-option refinement mode
       if (targetMode === 'planner' && generationId) {
         const currentPending = threads[targetKey]?.pending;
         const res = await sendOptionChatMessage(generationId, {
@@ -626,7 +594,6 @@ export default function TripMateChat({
         return;
       }
 
-      // 3. Global general / trip conversation mode
       const isTrip = targetScope.startsWith('trip:');
       const targetTripId = isTrip ? targetScope.slice('trip:'.length) : null;
       const res = await sendGlobalAssistantMessage({
@@ -687,37 +654,31 @@ export default function TripMateChat({
               title: res.conversationTitle,
               lastPagePath: pathname,
               updatedAt: new Date().toISOString(),
+              previewText: res.reply ? String(res.reply).replace(/\s+/g, ' ').slice(0, 110) : '',
             },
             ...filtered,
           ];
         });
         setMeta(prev => ({
           ...prev,
+          creditsRemaining: res.creditsRemaining ?? prev.creditsRemaining,
           chatDailyUsed: res.chatDailyUsed ?? prev.chatDailyUsed,
           chatDailyLimit: res.chatDailyLimit ?? prev.chatDailyLimit,
         }));
       }
-      if (!window.matchMedia('(max-width: 760px)').matches) {
+      if (!window.matchMedia('(max-width: 767px)').matches) {
         inputRef.current?.focus();
       }
     } catch (err) {
-      const status = err instanceof ApiError ? err.status : null;
-      const isConflict = status === 409 || err?.code === 'VERSION_CONFLICT';
-      const isAuth = status === 401;
-      const message = isConflict
-        ? 'Phương án đã thay đổi ở tab khác. Hãy tải lại dữ liệu trước khi tiếp tục.'
-        : isAuth
-          ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại (tin nhắn của bạn vẫn được giữ).'
-          : errorText(err);
+      const formatted = formatAssistantError(err);
       patchThread(targetKey, {
         working: null,
         error: {
-          message,
-          isConflict,
-          retry:
-            isConflict || isAuth
-              ? null
-              : () => executeSend(targetKey, targetMode, targetScope, targetConvId, text, reqId),
+          message: formatted.message,
+          isConflict: Boolean(formatted.isConflict),
+          retry: formatted.retryable
+            ? () => executeSend(targetKey, targetMode, targetScope, targetConvId, text, reqId)
+            : null,
         },
       });
     } finally {
@@ -746,34 +707,39 @@ export default function TripMateChat({
     executeSend(activeThreadKey, mode, targetScope, activeConvId, text, reqId);
   }
 
-  async function handleNewConversation() {
-    if (isGuest || busy) return;
-    setShowHistory(false);
-    onModeChange?.('general');
-    const isTrip = globalScope.startsWith('trip:');
-    try {
-      const created = await createGlobalAssistantConversation({
-        scopeType: isTrip ? 'TRIP' : 'GENERAL',
-        scopeId: isTrip ? globalScope.slice('trip:'.length) : null,
-        title: isTrip ? 'Hỏi về chuyến đi' : 'Cuộc trò chuyện mới',
-        pagePath: pathname,
-      });
-      setConversations(prev => [
-        {
-          conversationId: created.conversationId,
-          scopeType: created.scopeType,
-          scopeId: created.scopeId,
-          title: created.title,
-          lastPagePath: pathname,
-          updatedAt: created.updatedAt,
-        },
-        ...prev,
-      ]);
-      setActiveConvId(created.conversationId);
-      patchThread(`conv:${created.conversationId}`, { ...EMPTY_THREAD, loadedFromServer: true });
-    } catch (err) {
-      patchThread(activeThreadKey, { error: { message: errorText(err), retry: null } });
+  function handleRegenerate(msgIdx) {
+    if (busy) return;
+    for (let j = msgIdx - 1; j >= 0; j -= 1) {
+      if (state.history[j]?.role === 'user' && state.history[j]?.reply) {
+        requestSend(state.history[j].reply);
+        return;
+      }
     }
+  }
+
+  function handleStartNewDraft() {
+    if (busy) return;
+    setShowHistory(false);
+    setConfirmSend(null);
+    setShowTripPicker(false);
+    if (mode === 'planner') {
+      onModeChange?.('general');
+    }
+    setActiveConvId(null);
+    if (!effectiveRouteTripId) {
+      setGlobalScope('general');
+    }
+    const draftKey = globalScope.startsWith('trip:') && effectiveRouteTripId ? `draft:trip:${effectiveRouteTripId}` : 'draft:general';
+    patchThread(draftKey, { ...EMPTY_THREAD });
+    setTimeout(() => inputRef.current?.focus(), 0);
+  }
+
+  async function handleRenameConversation(convId, newTitle) {
+    if (isGuest) return;
+    const updated = await renameGlobalAssistantConversation(convId, newTitle);
+    setConversations(prev =>
+      prev.map(c => (c.conversationId === convId ? { ...c, title: updated?.title || newTitle } : c))
+    );
   }
 
   async function handleDeleteConversation(convId) {
@@ -783,7 +749,7 @@ export default function TripMateChat({
       setConversations(prev => {
         const next = prev.filter(c => c.conversationId !== convId);
         if (activeConvId === convId) {
-          setActiveConvId(next[0]?.conversationId || null);
+          setActiveConvId(null);
         }
         return next;
       });
@@ -793,7 +759,7 @@ export default function TripMateChat({
         return next;
       });
     } catch (err) {
-      patchThread(activeThreadKey, { error: { message: errorText(err), retry: null } });
+      patchThread(activeThreadKey, { error: { message: formatAssistantError(err).message, retry: null } });
     }
   }
 
@@ -820,15 +786,15 @@ export default function TripMateChat({
         history: [...cur.history, { role: 'assistant', reply, suggestions: [] }],
       }));
     } catch (err) {
-      const isConflict = (err instanceof ApiError && err.status === 409) || err?.code === 'VERSION_CONFLICT';
+      const formatted = formatAssistantError(err);
       patchThread(targetKey, {
         working: null,
         error: {
-          message: isConflict ? 'Phương án đã thay đổi ở nơi khác. Hãy tải lại dữ liệu trước khi áp dụng.' : errorText(err),
-          isConflict,
-          retry: isConflict ? null : () => handleApply(targetKey, targetScope, proposal, idempotencyKey),
+          message: formatted.message,
+          isConflict: Boolean(formatted.isConflict),
+          retry: formatted.isConflict ? null : () => handleApply(targetKey, targetScope, proposal, idempotencyKey),
         },
-        ...(isConflict ? { pending: null } : {}),
+        ...(formatted.isConflict ? { pending: null } : {}),
       });
     } finally {
       delete inflightByKey.current[targetKey];
@@ -847,11 +813,14 @@ export default function TripMateChat({
         error: null,
         history: [
           ...cur.history,
-          { role: 'assistant', reply: 'Đã bỏ bản nháp. Mình vẫn giữ nguyên phương án trước đó.', suggestions: starter.suggestions },
+          { role: 'assistant', reply: 'Đã bỏ bản nháp. Mình vẫn giữ nguyên phương án trước đó.', suggestions: [] },
         ],
       }));
     } catch (err) {
-      patchThread(targetKey, { working: null, error: { message: errorText(err), retry: () => handleDiscard(targetKey, proposal) } });
+      patchThread(targetKey, {
+        working: null,
+        error: { message: formatAssistantError(err).message, retry: () => handleDiscard(targetKey, proposal) },
+      });
     } finally {
       delete inflightByKey.current[targetKey];
     }
@@ -877,17 +846,17 @@ export default function TripMateChat({
         error: null,
         history: [
           ...cur.history,
-          { role: 'assistant', reply: 'Đã hoàn tác thay đổi vừa áp dụng. Phương án đã quay về phiên bản trước đó.', suggestions: starter.suggestions },
+          { role: 'assistant', reply: 'Đã hoàn tác thay đổi vừa áp dụng. Phương án đã quay về phiên bản trước đó.', suggestions: [] },
         ],
       }));
     } catch (err) {
-      const isConflict = (err instanceof ApiError && err.status === 409) || err?.code === 'VERSION_CONFLICT';
+      const formatted = formatAssistantError(err);
       patchThread(targetKey, {
         working: null,
         error: {
-          message: isConflict ? 'Phương án đã thay đổi. Hãy tải lại dữ liệu.' : errorText(err),
-          isConflict,
-          retry: isConflict ? null : () => handleUndo(targetKey, targetScope, undoToken, idempotencyKey),
+          message: formatted.message,
+          isConflict: Boolean(formatted.isConflict),
+          retry: formatted.isConflict ? null : () => handleUndo(targetKey, targetScope, undoToken, idempotencyKey),
         },
       });
     } finally {
@@ -907,18 +876,24 @@ export default function TripMateChat({
         return next;
       });
     } catch (err) {
-      patchThread(activeThreadKey, { error: { message: errorText(err), retry: null } });
+      patchThread(activeThreadKey, { error: { message: formatAssistantError(err).message, retry: null } });
     }
   }
 
   function handleKeyDown(e) {
     if (e.key === 'Escape') {
       e.preventDefault();
-      onClose();
+      if (showHistory) {
+        setShowHistory(false);
+      } else if (showTripPicker) {
+        setShowTripPicker(false);
+      } else {
+        onClose();
+      }
       return;
     }
-    if (e.key !== 'Tab' || !window.matchMedia('(max-width: 760px)').matches) return;
-    const focusables = [...frameRef.current.querySelectorAll('select:enabled,textarea:enabled,button:enabled,a[href]')];
+    if (e.key !== 'Tab' || !window.matchMedia('(max-width: 767px)').matches) return;
+    const focusables = [...frameRef.current.querySelectorAll('select:enabled,textarea:enabled,button:enabled,a[href],input:enabled')];
     if (!focusables.length) return;
     if (e.shiftKey && (document.activeElement === focusables[0] || document.activeElement === frameRef.current)) {
       e.preventDefault();
@@ -929,328 +904,441 @@ export default function TripMateChat({
     }
   }
 
-  if (!open || !meta.chatEnabled) return null;
+  if (!portalMounted || !open || !meta.chatEnabled) return null;
 
-  const subtitle =
-    mode === 'planner' && generation
-      ? `${generation.destination} • ${generation.durationDays} ngày • ${generation.travelerCount} người`
-      : isGuest
-        ? 'Hướng dẫn công khai • TripMate AI'
-        : globalScope.startsWith('trip:')
-          ? 'Hội thoại gắn chuyến đi'
-          : 'Hỏi chung trên toàn website';
-
+  const displayName = user?.fullName || user?.name || '';
   const loginNextHref = `/login?next=${encodeURIComponent(pathname || '/')}`;
+  const remainingToday = Math.max(0, Number(meta.chatDailyLimit || 0) - Number(meta.chatDailyUsed || 0));
+  const showContextBar = Boolean(plannerOptionLabel || activeTripLabel || state.activeConstraints?.length > 0);
+  const isHistoryView = !isGuest && mode === 'general' && showHistory;
 
-  return (
+  return createPortal(
     <>
-      <div className="tc-backdrop md:hidden" onClick={onClose} aria-hidden="true" />
-      <aside
+      {expanded && (
+        <div className={`${styles.backdrop} hidden md:block`} onClick={onToggleExpand} aria-hidden="true" />
+      )}
+      <section
         ref={frameRef}
         tabIndex={-1}
-        className={`tc-chat ${expanded ? 'tc-expanded' : ''}`}
+        className={`${styles.aiPanel} ${expanded ? styles.aiPanelExpanded : ''}`}
         onKeyDown={handleKeyDown}
         role="dialog"
         aria-label="Trợ lý TripMate AI"
       >
-        <header className="tc-head">
-          <button
-            type="button"
-            className="tc-icon md:hidden"
-            aria-label="Quay lại trang"
-            onClick={onClose}
-          >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
-          </button>
-          <div className="tc-spark">
-            <span className="material-symbols-outlined text-[22px]" aria-hidden="true">auto_awesome</span>
-          </div>
-          <div className="tc-head-text">
-            <h2>Trợ lý TripMate</h2>
-            <p className="tm-num">{subtitle}</p>
-          </div>
-
-          {!isGuest && mode === 'general' && (
-            <button
-              type="button"
-              className="tc-icon"
-              title="Lịch sử trò chuyện"
-              aria-label="Lịch sử trò chuyện"
-              aria-expanded={showHistory}
-              onClick={() => setShowHistory(v => !v)}
-            >
-              <span className="material-symbols-outlined text-[19px]" aria-hidden="true">history</span>
-            </button>
-          )}
-          {!isGuest && mode === 'planner' && generationId && (
-            <button
-              type="button"
-              className="tc-icon"
-              title="Xóa lịch sử hội thoại 3 phương án"
-              aria-label="Xóa lịch sử hội thoại 3 phương án"
-              onClick={handleClearPlannerHistory}
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">delete_sweep</span>
-            </button>
-          )}
-          {onToggleExpand && (
-            <button
-              type="button"
-              className="tc-icon hidden md:inline-flex"
-              title={expanded ? 'Thu gọn khung chat' : 'Mở rộng khung chat'}
-              aria-label={expanded ? 'Thu gọn khung chat' : 'Mở rộng khung chat'}
-              onClick={onToggleExpand}
-            >
-              <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
-                {expanded ? 'close_fullscreen' : 'open_in_full'}
-              </span>
-            </button>
-          )}
-          <button type="button" className="tc-icon" aria-label="Đóng trò chuyện" onClick={onClose}>
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
-          </button>
-        </header>
-
-        {/* Conversation History Switcher (Global mode, authenticated users) */}
-        {!isGuest && mode === 'general' && showHistory && (
-          <div className="tc-history-drawer" role="region" aria-label="Lịch sử trò chuyện">
-            <div className="tc-history-head">
-              <span>Cuộc trò chuyện của bạn ({conversations.length})</span>
-              <button type="button" className="tc-history-new" onClick={handleNewConversation}>
-                + Trò chuyện mới
-              </button>
-            </div>
-            {conversations.length === 0 ? (
-              <p className="text-xs text-[#64748B] m-0">Chưa có lịch sử trò chuyện nào.</p>
-            ) : (
-              conversations.map(c => (
-                <div
-                  key={c.conversationId}
-                  className={`tc-history-item ${activeConvId === c.conversationId ? 'tc-active' : ''}`}
+        {isHistoryView ? (
+          <AssistantHistoryPanel
+            conversations={conversations}
+            activeConvId={activeConvId}
+            loading={historyLoading}
+            error={historyError}
+            onRetry={reloadHistoryWorkspace}
+            onSelect={c => {
+              setActiveConvId(c.conversationId);
+              setGlobalScope(c.scopeType === 'TRIP' && c.scopeId ? `trip:${c.scopeId}` : 'general');
+              setShowHistory(false);
+            }}
+            onNewConversation={handleStartNewDraft}
+            onRename={handleRenameConversation}
+            onDelete={handleDeleteConversation}
+            onBack={() => setShowHistory(false)}
+            onClosePanel={onClose}
+          />
+        ) : (
+          <>
+            {/* 03 – White Header */}
+            <header className={styles.header}>
+              <div className={styles.logoCircle} aria-hidden="true">
+                <SparklesIcon size={23} />
+              </div>
+              <div className={styles.headerText}>
+                <h2 className={styles.headerTitle}>Trợ lý TripMate AI</h2>
+                <p className={styles.headerSubtitle}>Đồng hành cùng bạn trên mọi hành trình</p>
+              </div>
+              <div className={styles.headerActions}>
+                {!isGuest && mode === 'general' && (
+                  <button
+                    type="button"
+                    className={styles.iconBtn}
+                    title="Lịch sử trò chuyện"
+                    aria-label="Lịch sử trò chuyện"
+                    aria-expanded={false}
+                    onClick={() => setShowHistory(true)}
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                      <path d="M3 3v5h5" />
+                      <path d="M12 7v5l4 2" />
+                    </svg>
+                  </button>
+                )}
+                {!isGuest && mode === 'planner' && generationId && (
+                  <button
+                    type="button"
+                    className={styles.iconBtn}
+                    title="Xóa lịch sử phương án"
+                    aria-label="Xóa lịch sử phương án"
+                    onClick={handleClearPlannerHistory}
+                  >
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M3 6h18" />
+                      <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                      <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                    </svg>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={styles.iconBtn}
+                  title="Cuộc trò chuyện mới"
+                  aria-label="Cuộc trò chuyện mới"
+                  onClick={handleStartNewDraft}
                 >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M5 12h14" />
+                    <path d="M12 5v14" />
+                  </svg>
+                </button>
+                {onToggleExpand && (
                   <button
                     type="button"
-                    className="tc-history-item-btn"
-                    onClick={() => {
-                      setActiveConvId(c.conversationId);
-                      setGlobalScope(c.scopeType === 'TRIP' && c.scopeId ? `trip:${c.scopeId}` : 'general');
-                      setShowHistory(false);
-                    }}
+                    className={`${styles.iconBtn} hidden md:inline-flex`}
+                    title={expanded ? 'Thu nhỏ' : 'Phóng to'}
+                    aria-label={expanded ? 'Thu nhỏ' : 'Phóng to'}
+                    onClick={onToggleExpand}
                   >
-                    {c.title}
+                    {expanded ? (
+                      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <polyline points="4 14 10 14 10 20" />
+                        <polyline points="20 10 14 10 14 4" />
+                        <line x1="14" x2="21" y1="10" y2="3" />
+                        <line x1="3" x2="10" y1="21" y2="14" />
+                      </svg>
+                    ) : (
+                      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <polyline points="15 3 21 3 21 9" />
+                        <polyline points="9 21 3 21 3 15" />
+                        <line x1="21" x2="14" y1="3" y2="10" />
+                        <line x1="3" x2="10" y1="21" y2="14" />
+                      </svg>
+                    )}
                   </button>
-                  <button
-                    type="button"
-                    className="tc-history-del"
-                    aria-label={`Xóa cuộc trò chuyện ${c.title}`}
-                    onClick={() => handleDeleteConversation(c.conversationId)}
-                  >
-                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
-                  </button>
-                </div>
-              ))
+                )}
+                <button
+                  type="button"
+                  className={styles.iconBtn}
+                  title="Đóng"
+                  aria-label="Đóng"
+                  onClick={onClose}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                  </svg>
+                </button>
+              </div>
+            </header>
+
+            {/* 04 – Removable Context Chip Bar */}
+            {showContextBar && (
+              <div className={styles.contextBar}>
+                {plannerOptionLabel && (
+                  <span className={styles.contextChip}>
+                    <span>{plannerOptionLabel}</span>
+                    <button
+                      type="button"
+                      className={styles.contextChipClose}
+                      aria-label="Chuyển sang hỏi chung"
+                      title="Chuyển sang hỏi chung"
+                      onClick={() => handleScopeSelectChange('global:general')}
+                    >
+                      ×
+                    </button>
+                  </span>
+                )}
+                {!plannerOptionLabel && activeTripLabel && (
+                  <span className={styles.contextChip}>
+                    <span>{activeTripLabel}</span>
+                    <button
+                      type="button"
+                      className={styles.contextChipClose}
+                      aria-label="Bỏ ngữ cảnh chuyến đi"
+                      title="Bỏ ngữ cảnh chuyến đi"
+                      onClick={() => handleScopeSelectChange('global:general')}
+                    >
+                      ×
+                    </button>
+                  </span>
+                )}
+                {state.activeConstraints?.slice(0, 3).map((c, idx) => (
+                  <span key={idx} className={styles.constraintChip} title={c}>
+                    ✓ {c}
+                  </span>
+                ))}
+              </div>
             )}
-          </div>
-        )}
 
-        <div className="tc-context-wrap">
-          <div className="tc-context">
-            <span className="material-symbols-outlined tc-context-icon" aria-hidden="true">forum</span>
-            <select
-              aria-label="Phạm vi trò chuyện"
-              value={selectedScopeValue}
-              onChange={e => handleScopeSelectChange(e.target.value)}
+            <div className={styles.bodyWrap}>
+            <div
+              className={styles.messageBody}
+              ref={scrollRef}
+              onScroll={e => {
+                const el = e.currentTarget;
+                const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+                nearBottomRef.current = nearBottom;
+                setShowScrollBottom(!nearBottom && state.history.length > 0);
+              }}
             >
-              {scopeChoices.map(c => (
-                <option key={c.id} value={c.id}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-            <span className="material-symbols-outlined tc-context-chevron" aria-hidden="true">expand_more</span>
-          </div>
+              {state.history.length === 0 ? (
+                /* 05 & 06 – Welcome Screen + 3 Suggestion Cards */
+                <div className={styles.welcome}>
+                  <h3 className={styles.welcomeTitle}>
+                    {isGuest
+                      ? 'Xin chào! Mình là TripMate AI.'
+                      : `Xin chào${displayName ? ` ${displayName}` : ''}! 👋`}
+                  </h3>
+                  <p className={styles.welcomeSubtitle}>
+                    {isGuest
+                      ? 'Hỏi mình về cách sử dụng TripMate AI hoặc đăng nhập để trò chuyện với Gemini AI.'
+                      : 'Hỏi mình về điểm đến, lịch trình hay chi phí chuyến đi.'}
+                  </p>
 
-          {state.activeConstraints?.length > 0 && (
-            <div className="tc-constraints" aria-label="Ràng buộc đang ghi nhớ">
-              {state.activeConstraints.slice(0, 4).map((c, idx) => (
-                <span key={idx} className="tc-constraint-chip" title={c}>
-                  ✓ {c}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div
-          className="tc-scroll"
-          ref={scrollRef}
-          onScroll={e => {
-            const el = e.currentTarget;
-            nearBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 140;
-          }}
-        >
-          <div className="tc-log" role="log" aria-live="polite" aria-relevant="additions">
-            {[starter, ...state.history].map((item, idx) => {
-              const msgKey = `${activeThreadKey}-${idx}`;
-              return (
-              <div key={msgKey} className={item.role === 'user' ? 'tc-user' : 'tc-bot'}>
-                <span className="tc-sr">{item.role === 'user' ? 'Bạn' : 'Trợ lý'}</span>
-                <div>{item.reply}</div>
-                {item.role !== 'user' && item.reply && idx > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => handleCopyReply(msgKey, item.reply)}
-                    aria-label="Sao chép câu trả lời"
-                    className="mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-label font-medium text-[#64748B] hover:bg-[#F8F7F3] hover:text-[#103D35] transition-colors"
-                  >
-                    <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
-                      {copiedKey === msgKey ? 'check' : 'content_copy'}
-                    </span>
-                    <span>{copiedKey === msgKey ? 'Đã chép' : 'Sao chép'}</span>
-                  </button>
-                )}
-                {item.dataCards?.length > 0 &&
-                  item.dataCards.map((card, cIdx) => <DataCardView key={cIdx} card={card} />)}
-                {item.actionProposal && (
-                  <AiActionCard
-                    proposal={item.actionProposal}
-                    onRequestRefine={prop => {
-                      const hint =
-                        prop.actionType === 'ADD_TRIP_ACTIVITY'
-                          ? 'Muộn hơn 1 tiếng đi'
-                          : 'Thêm ';
-                      patchThread(activeThreadKey, { input: hint });
-                      inputRef.current?.focus();
-                    }}
-                  />
-                )}
-                {item.tripChoices?.length > 0 && (
-                  <div className="tc-trip-choices">
-                    {item.tripChoices.map(tc => (
+                  <div className={styles.welcomeSectionLabel}>Gợi ý dành cho bạn</div>
+                  <div className={styles.suggestionList}>
+                    {welcomeSuggestions.slice(0, 3).map(s => (
                       <button
-                        key={tc.tripId}
+                        key={s}
                         type="button"
-                        className="tc-trip-choice-btn"
-                        onClick={() => handleScopeSelectChange(`global:trip:${tc.tripId}`)}
+                        className={styles.suggestionCard}
+                        onClick={() => fillSuggestionIntoInput(s)}
                       >
-                        Chuyển sang: {tc.title}
+                        <span className={styles.suggestionIconCircle}>
+                          <SparklesIcon size={18} />
+                        </span>
+                        <span className={styles.suggestionText}>{s}</span>
+                        <svg className={styles.suggestionChevron} width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="m9 18 6-6-6-6" />
+                        </svg>
                       </button>
                     ))}
                   </div>
-                )}
-                {item.navActions?.length > 0 && (
-                  <div className="tc-nav-actions">
-                    {item.navActions.map((act, aIdx) => (
-                      <Link key={aIdx} href={act.href} className="tc-nav-link">
-                        <span>{act.label}</span>
-                        <span className="material-symbols-outlined text-[14px]" aria-hidden="true">arrow_forward</span>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-                {item.requiresAuth && (
-                  <div>
-                    <Link href={loginNextHref} className="tc-auth-cta" onClick={onClose}>
-                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">login</span>
-                      <span>Đăng nhập để trò chuyện với AI</span>
-                    </Link>
-                  </div>
-                )}
-              </div>
-              );
-            })}
+                </div>
+              ) : (
+                <div className={styles.log} role="log" aria-live="polite" aria-relevant="additions">
+                  {state.history.map((item, idx) => {
+                    const msgKey = `${activeThreadKey}-${idx}`;
+                    const isUser = item.role === 'user';
+                    return (
+                      <div key={msgKey} className={`${styles.msgRow} ${isUser ? styles.msgRowUser : styles.msgRowBot}`}>
+                        {!isUser && (
+                          <div className={styles.botAvatar} aria-hidden="true">
+                            <SparklesIcon size={15} />
+                          </div>
+                        )}
+                        <div className={isUser ? styles.userBubble : styles.botBubble}>
+                          <span className={styles.srOnly}>{isUser ? 'Bạn' : 'Trợ lý'}</span>
+                          {isUser ? (
+                            <div className="whitespace-pre-wrap">{item.reply}</div>
+                          ) : (
+                            <AssistantMarkdown content={item.reply} />
+                          )}
 
-            {mode === 'planner' && state.pending && (
-              <ProposalPreview
-                proposal={state.pending}
-                busy={busy}
-                onApply={() => handleApply(activeThreadKey, plannerScope, state.pending)}
-                onDiscard={() => handleDiscard(activeThreadKey, state.pending)}
-              />
-            )}
+                          {item.dataCards?.length > 0 &&
+                            item.dataCards.map((card, cIdx) => <DataCardView key={cIdx} card={card} />)}
 
-            {mode === 'planner' && state.undoToken && !state.pending && (
+                          {item.actionProposal && (
+                            <AiActionCard
+                              proposal={item.actionProposal}
+                              onRequestRefine={prop => {
+                                const hint =
+                                  prop.actionType === 'ADD_TRIP_ACTIVITY' ? 'Muộn hơn 1 tiếng đi' : 'Thêm ';
+                                patchThread(activeThreadKey, { input: hint });
+                                inputRef.current?.focus();
+                              }}
+                            />
+                          )}
+
+                          {item.tripChoices?.length > 0 && (
+                            <div className={styles.navActionRow}>
+                              {item.tripChoices.map(tc => (
+                                <button
+                                  key={tc.tripId}
+                                  type="button"
+                                  className={styles.navActionLink}
+                                  onClick={() => handleScopeSelectChange(`global:trip:${tc.tripId}`)}
+                                >
+                                  Chuyển sang: {tc.title}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+
+                          {item.navActions?.length > 0 && (
+                            <div className={styles.navActionRow}>
+                              {item.navActions.map((act, aIdx) => (
+                                <Link key={aIdx} href={act.href} className={styles.navActionLink}>
+                                  <span>{act.label}</span>
+                                  <span aria-hidden="true">→</span>
+                                </Link>
+                              ))}
+                            </div>
+                          )}
+
+                          {item.requiresAuth && (
+                            <div>
+                              <Link href={loginNextHref} className={styles.authCta} onClick={onClose}>
+                                <span>Đăng nhập để trò chuyện với AI</span>
+                              </Link>
+                            </div>
+                          )}
+
+                          {!isUser && item.reply && (
+                            <div className={styles.msgActions}>
+                              <button
+                                type="button"
+                                className={styles.msgActionBtn}
+                                onClick={() => handleCopyReply(msgKey, item.reply)}
+                                aria-label="Sao chép câu trả lời"
+                              >
+                                {copiedKey === msgKey ? 'Đã chép' : 'Sao chép'}
+                              </button>
+                              {idx === state.history.length - 1 && !busy && (
+                                <button
+                                  type="button"
+                                  className={styles.msgActionBtn}
+                                  onClick={() => handleRegenerate(idx)}
+                                  title={
+                                    meta.chatCreditCost > 0
+                                      ? `Tạo lại câu trả lời (${meta.chatCreditCost} Credit)`
+                                      : 'Tạo lại câu trả lời'
+                                  }
+                                >
+                                  {meta.chatCreditCost > 0
+                                    ? `Tạo lại (${meta.chatCreditCost} Credit)`
+                                    : 'Tạo lại'}
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {mode === 'planner' && state.pending && (
+                    <ProposalPreview
+                      proposal={state.pending}
+                      busy={busy}
+                      onApply={() => handleApply(activeThreadKey, plannerScope, state.pending)}
+                      onDiscard={() => handleDiscard(activeThreadKey, state.pending)}
+                    />
+                  )}
+
+                  {mode === 'planner' && state.undoToken && !state.pending && (
+                    <button
+                      type="button"
+                      className={styles.undoBtn}
+                      disabled={busy}
+                      onClick={() => handleUndo(activeThreadKey, plannerScope, state.undoToken)}
+                    >
+                      <span>Hoàn tác thay đổi vừa áp dụng</span>
+                    </button>
+                  )}
+
+                  {!busy && !state.error && lastAssistant?.suggestions?.length > 0 && (
+                    <div className={styles.followupRow}>
+                      {lastAssistant.suggestions.slice(0, 3).map(s => (
+                        <button
+                          key={s}
+                          type="button"
+                          className={styles.followupChip}
+                          onClick={() => fillSuggestionIntoInput(s)}
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {state.working && (
+                <div role="status" className={styles.waitRow}>
+                  <div className={styles.botAvatar} aria-hidden="true">
+                    <SparklesIcon size={15} />
+                  </div>
+                  <div className={styles.typingBubble}>
+                    {state.working === 'send' ? (
+                      <span className={styles.dots} aria-label="Trợ lý AI đang trả lời">
+                        <span />
+                        <span />
+                        <span />
+                      </span>
+                    ) : (
+                      <span>
+                        {state.working === 'apply'
+                          ? 'Đang áp dụng bản xem trước…'
+                          : state.working === 'undo'
+                            ? 'Đang hoàn tác…'
+                            : 'Đang hủy bản nháp…'}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {state.error && (
+                <div className={styles.errorBox} role="alert">
+                  <span className="flex-1">{state.error.message}</span>
+                  {state.error.retry && (
+                    <button type="button" className={styles.errorRetryBtn} onClick={state.error.retry}>
+                      Thử lại
+                    </button>
+                  )}
+                  {state.error.isConflict && plannerContext?.onReloadGeneration && (
+                    <button
+                      type="button"
+                      className={styles.errorRetryBtn}
+                      onClick={() => {
+                        patchThread(activeThreadKey, { error: null });
+                        plannerContext.onReloadGeneration();
+                      }}
+                    >
+                      Tải lại dữ liệu
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {showScrollBottom && (
               <button
                 type="button"
-                className="tc-undo"
-                disabled={busy}
-                onClick={() => handleUndo(activeThreadKey, plannerScope, state.undoToken)}
+                className={styles.scrollDownBtn}
+                onClick={() => {
+                  if (scrollRef.current) {
+                    scrollRef.current.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
+                    nearBottomRef.current = true;
+                    setShowScrollBottom(false);
+                  }
+                }}
               >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">undo</span>
-                <span>Hoàn tác thay đổi vừa áp dụng</span>
+                ↓ Xuống tin nhắn mới
               </button>
-            )}
-
-            {state.working && (
-              <p role="status" className="tc-wait">
-                <span className="material-symbols-outlined text-[17px] tc-spin text-[#087F73]" aria-hidden="true">
-                  progress_activity
-                </span>
-                <span>
-                  {state.working === 'send'
-                    ? 'Trợ lý AI đang trả lời…'
-                    : state.working === 'apply'
-                      ? 'Đang áp dụng bản xem trước…'
-                      : state.working === 'undo'
-                        ? 'Đang hoàn tác…'
-                        : 'Đang bỏ bản nháp…'}
-                </span>
-              </p>
-            )}
-
-            {state.error && (
-              <div className="tc-error" role="alert">
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">error</span>
-                <span className="flex-1">{state.error.message}</span>
-                {state.error.retry && (
-                  <button type="button" onClick={state.error.retry}>
-                    Thử lại
-                  </button>
-                )}
-                {state.error.isConflict && plannerContext?.onReloadGeneration && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      patchThread(activeThreadKey, { error: null });
-                      plannerContext.onReloadGeneration();
-                    }}
-                  >
-                    Tải lại dữ liệu
-                  </button>
-                )}
-              </div>
             )}
           </div>
 
-          {!busy && !state.error && lastAssistant?.suggestions?.length > 0 && (
-            <div className="tc-ideas">
-              {state.history.length === 0 && (
-                <div className="tc-ideas-label">
-                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">lightbulb</span>
-                  <span>Gợi ý hỏi nhanh</span>
-                </div>
-              )}
-              {lastAssistant.suggestions.map(s => (
-                <button key={s} type="button" onClick={() => requestSend(s)}>
-                  {s}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
         {confirmSend && (
-          <div className="tc-confirm-bar" role="alertdialog" aria-label="Xác nhận sử dụng AI Credit">
+          <div className={styles.confirmBar} role="alertdialog" aria-label="Xác nhận sử dụng AI Credit">
             <div>
               Lượt hỏi AI này tốn <strong className="tm-num">{meta.chatCreditCost} AI Credit</strong>. Bạn xác nhận gửi?
             </div>
-            <div className="tc-confirm-actions">
-              <button type="button" onClick={() => setConfirmSend(null)}>
+            <div className={styles.confirmActions}>
+              <button type="button" className={styles.confirmCancelBtn} onClick={() => setConfirmSend(null)}>
                 Hủy
               </button>
               <button
                 type="button"
-                className="tc-confirm-ok"
+                className={styles.confirmOkBtn}
                 onClick={() =>
                   executeSend(
                     confirmSend.key,
@@ -1268,68 +1356,94 @@ export default function TripMateChat({
           </div>
         )}
 
-        <div className="tc-end">
-          <div className="tc-price tm-num">
-            <span>
-              {isGuest
-                ? 'Hướng dẫn công khai: Miễn phí (0 Credit)'
-                : meta.chatCreditCost > 0
-                  ? `Phí hỏi AI: ${meta.chatCreditCost} Credit/lượt • Hướng dẫn: 0 Credit`
-                  : 'Hỏi AI: Miễn phí • Hướng dẫn: 0 Credit'}
-            </span>
-            {!isGuest && (
-              <span>
-                {meta.chatDailyUsed}/{meta.chatDailyLimit} lượt
-              </span>
+        {/* 07, 08, 09 – Fixed Composer */}
+          <footer className={styles.composer}>
+            {showTripPicker && !isGuest && accessibleTrips.length > 0 && (
+              <div className={styles.tripPopover} role="listbox" aria-label="Chọn chuyến đi làm ngữ cảnh">
+                {accessibleTrips.map(t => (
+                  <button
+                    key={t.tripId}
+                    type="button"
+                    className={styles.tripPopoverItem}
+                    onClick={() => handleScopeSelectChange(`global:trip:${t.tripId}`)}
+                  >
+                    Chuyến đi: {t.title}
+                  </button>
+                ))}
+              </div>
             )}
-          </div>
-          <form
-            onSubmit={e => {
-              e.preventDefault();
-              requestSend(state.input);
-            }}
-          >
-            <textarea
-              ref={inputRef}
-              aria-label="Nhập câu hỏi cho trợ lý TripMate"
-              placeholder={
-                mode === 'planner' && state.pending
-                  ? 'Bạn muốn chỉnh thêm gì trên bản nháp này?'
-                  : 'Hỏi TripMate về cách dùng web, du lịch, dịch câu…'
-              }
-              rows={2}
-              maxLength={1200}
-              readOnly={busy}
-              value={state.input}
-              onChange={e => patchThread(activeThreadKey, { input: e.target.value })}
-              onKeyDown={e => {
-                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  requestSend(state.input);
-                }
+
+            <form
+              className={styles.composerBox}
+              onSubmit={e => {
+                e.preventDefault();
+                requestSend(state.input);
               }}
-            />
-            <button
-              type="submit"
-              className="tc-send"
-              disabled={busy || !state.input.trim()}
-              aria-label="Gửi tin nhắn"
             >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">send</span>
-            </button>
-          </form>
-          <div className="tc-note flex items-center justify-between gap-2">
-            <span className="truncate">
-              {mode === 'planner'
-                ? 'Chi phí là ước tính tham khảo. Đóng cửa sổ sẽ không áp dụng bản nháp.'
-                : 'Enter gửi • Shift + Enter xuống dòng'}
-            </span>
-            <span className={`tm-num shrink-0 ${state.input.length >= 1100 ? 'text-error font-semibold' : ''}`}>
-              {state.input.length}/1200
-            </span>
-          </div>
-        </div>
-      </aside>
-    </>
+              <textarea
+                ref={inputRef}
+                className={styles.composerTextarea}
+                aria-label="Nhập câu hỏi cho trợ lý TripMate"
+                placeholder="Hỏi TripMate bất cứ điều gì..."
+                rows={1}
+                maxLength={1200}
+                readOnly={busy}
+                value={state.input}
+                onChange={e => patchThread(activeThreadKey, { input: e.target.value })}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    requestSend(state.input);
+                  }
+                }}
+              />
+              <button
+                type="submit"
+                className={styles.sendBtn}
+                disabled={busy || !state.input.trim()}
+                aria-label="Gửi tin nhắn"
+                title="Gửi tin nhắn"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="m5 12 7-7 7 7" />
+                  <path d="M12 19V5" />
+                </svg>
+              </button>
+            </form>
+
+            <div className={`${styles.composerMeta} tm-num`}>
+              <div className={styles.metaLeft}>
+                <span>
+                  {isGuest
+                    ? 'Hướng dẫn miễn phí'
+                    : `Còn ${remainingToday}/${meta.chatDailyLimit} lượt hỏi hôm nay`}
+                </span>
+                {!isGuest && meta.creditsRemaining !== null && (
+                  <span
+                    className={styles.creditBadge}
+                    title={`Số dư tài khoản: ${meta.creditsRemaining} AI Credit`}
+                  >
+                    {meta.creditsRemaining} Credit
+                  </span>
+                )}
+                {!isGuest && mode === 'general' && accessibleTrips.length > 0 && !activeTripLabel && (
+                  <button
+                    type="button"
+                    className={styles.tripPickBtn}
+                    onClick={() => setShowTripPicker(v => !v)}
+                    aria-expanded={showTripPicker}
+                  >
+                    + Chuyến đi
+                  </button>
+                )}
+              </div>
+              <span className={styles.metaRight}>Enter để gửi</span>
+            </div>
+          </footer>
+          </>
+        )}
+      </section>
+    </>,
+    document.body
   );
 }

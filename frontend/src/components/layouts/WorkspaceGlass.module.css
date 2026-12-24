@@ -1,0 +1,132 @@
+/* Isolated to the two dashboard aliases. Fixed decoration stays outside scrollable widgets. */
+.scene {
+  --line:1px solid rgb(255 255 255 / .66);
+  --halo:0 8px 25px #07365216,inset 0 1px 1px #ffffff63;
+  --pane:linear-gradient(135deg,#ffffffee,#f3fbffcc);
+  position:relative;isolation:isolate;background:#e6f5f7;
+  padding:16px;gap:20px;
+}
+.scene::before {
+  content:"";position:fixed;inset:-12px;filter:blur(8px);z-index:-1;pointer-events:none;
+  background:linear-gradient(160deg,#eefaffef 0%,#b5ebeee0 46%,#d7ebf3c2 88%),url('/images/destinations/ha-long/vinh-ha-long.webp') center 63% / cover;
+}
+.scene>aside,.scene>div>header,.stats>a,.feature>aside,.actions>div:last-child>a,.updates>div {
+ background:var(--pane);border:var(--line);box-shadow:var(--halo);backdrop-filter:blur(20px) saturate(120%);border-radius:22px;
+}
+.scene>aside {
+ top:16px;height:calc(100dvh - 32px);z-index:25;
+ background:linear-gradient(155deg,#0b253bf7,#0d4350f2 65%,#092c3dfa);
+ border-radius:25px;
+}
+.scene>aside>div:first-child,.scene>aside>div:last-child {border-color:#ffffff36}
+.scene>aside>div:first-child :is(span,button),.scene>aside nav :is(button,a),.scene>aside>div:last-child>button p,.scene>aside>div:last-child>button>span:last-child{color:#f5ffff}
+.scene>aside>div:first-child a>span,.scene>aside>div:nth-child(2)>a{background:#ffffff20;border:1px solid #ffffff4d}
+.scene>aside>div:nth-child(2)>a:hover,.scene>aside nav a:hover,.scene>aside button:hover {background:#ffffff26}
+.scene>aside nav a[aria-current] {background:#f6ffff;color:#113747}
+.scene>aside nav a[aria-current] span:first-child{background:transparent}
+.scene>aside nav a[aria-current] span:nth-child(2){color:#017b75}
+.scene>aside nav button span {color:#aff3e9}
+.scene>aside nav {scrollbar-color:#ffffff50 transparent}
+.scene>div>header{top:12px;border-radius:24px;background:#f8ffffeb;padding-inline:20px}
+.scene>div>header input {background:#ffffff96}
+.board {gap:18px;padding:6px 0 20px}
+.welcome {padding:14px 6px 3px}
+.welcome>div:first-child>span{color:#006C69}
+.welcome p,.actions>div:first-child>span{color:#30495b}
+.welcome h1 {letter-spacing:-.04em;color:#09283b}
+.welcome a,.feature a:not(aside a){min-height:44px}
+.welcome a:first-child {background:#006d69}
+.feature,.stats,.updates{gap:14px}
+.feature>article,.feature>div {border:var(--line);box-shadow:var(--halo);min-height:280px}
+.scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,#07344afa,#07545eab 44%,#06445604 84%),linear-gradient(0deg,#051e32bc,transparent 81%)}
+.feature h2{letter-spacing:-.035em;overflow-wrap:anywhere}
+.feature h2+p,.feature article p {color:#efffff}
+.feature article>div:last-child>div:last-child>a:first-child,.feature>div>div:last-child>div:last-child>a:first-child{background:#f6ffff;color:#083e4f}
+.feature aside{padding:20px;gap:12px}
+.stats>a{padding:16px 19px;min-width:0}
+.stats>a>div:first-child{flex-direction:row-reverse}
+.stats>a>div:first-child>span:first-child{color:#284858;font-weight:600}
+.stats>a>div:first-child>span:last-child{background:white;color:#04766e;border-radius:50%}
+.stats>a>div:last-child>span{color:#0c3449}
+.stats>a:last-child{background:linear-gradient(120deg,#065353,#087972)}
+.stats>a:last-child>div:first-child>span:first-child,.stats>a:last-child>div:last-child>span {color:white}
+.actions>div:last-child{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
+.actions>div:last-child>a{border-radius:17px;flex-direction:row;align-items:center;padding:10px;gap:10px;min-width:0}
+.actions>div:last-child>a>span{background:#fff;color:#057971;flex-shrink:0}
+.actions>div:last-child>a:hover,.stats>a:not(:last-child):hover{background:#fff}
+.board section>div>h2,.board section>div>div>h2:not(.feature h2){color:#10334a}
+.board section:not(.feature) :is(h2+ p){color:#425862}
+.scene :focus-visible {outline:3px solid #008878;outline-offset:2px}
+@media(max-width:1150px){
+ .scene {padding:10px;gap:12px}
+ .stats>a{padding:12px}
+ .feature aside{padding:14px}
+ .actions>div:last-child{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:767px){
+ .scene{padding:10px 12px}
+ .scene>div>header{top:8px;padding-inline:10px;height:56px;gap:4px}
+ .board{gap:14px;padding-top:0}
+ .welcome{gap:12px;padding-inline:2px}
+ .welcome>div:last-child{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:6px}
+ .welcome a{padding-inline:6px;justify-content:center}
+ .actions>div:first-child>span{display:none}
+ .actions>div:last-child{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stats{gap:10px}
+ .stats>a>div:first-child{gap:4px}
+ .stats>a>div:first-child>span:last-child{width:26px;height:26px}
+ .stats>a>div:first-child>span:first-child{font-size:11px}
+ .feature>article{min-height:296px}
+ .feature aside{padding:18px}
+ .stats>a,.actions>div:last-child>a{backdrop-filter:none}
+}
+@supports not (backdrop-filter:blur(10px)){
+ .scene{--pane:#f5fcff}
+ .scene>aside{background:#0c3448}
+}
+@media(prefers-reduced-transparency:reduce){.scene{--pane:#f6ffff}.scene>aside{background:#0c3448}}
+.feature>article>div:nth-child(3)>a {display:inline-flex;align-items:center;background:#082536aa}
+.feature>article>div:nth-child(3)>a:hover {background:#082536}
+.scene>aside>div:last-child>button>span:first-child{color:#103B50}
+@media(min-width:1024px){.updates>div:last-child>div:first-child{padding-right:52px}}
+@media(max-width:430px){.actions>div:last-child>a{gap:6px;padding:9px 7px}}
+
+.scene>aside>div:nth-child(2)>a span:first-child,.welcome a:first-child span:first-child,.feature>div>div:last-child>span:first-child{color:#b2fff1}
+.stats>a>div:first-child>span:last-child,.actions>div:last-child>a>span{background:#def5f1}
+.stats>a:last-child>div:first-child>span:last-child{background:#ffffff25;color:white}
+.welcome a:first-child:hover{background:#005653}
+.feature>article>div:nth-child(3)>div>span:not(:first-child){background:#0b3148b8;color:#f0ffff}
+.scene>aside nav a:focus-visible{outline-color:#9cebdd}
+
+/* Soft Ocean Mist shell for data-heavy Workspace pages (maps, finance, tables, trips, settings) */
+.workspaceScene {
+  --line:1px solid rgb(255 255 255 / .66);
+  --halo:0 8px 25px #07365210,inset 0 1px 1px #ffffff63;
+  --pane:linear-gradient(135deg,#ffffffee,#f3fbffd9);
+  position:relative;isolation:isolate;
+  background:radial-gradient(circle at 12% 8%,#def5f1 0%,#e6f5f7 48%,#f1f8fa 100%);
+  padding:16px;gap:20px;
+}
+.workspaceScene>aside,.workspaceScene>div>header{
+  background:var(--pane);border:var(--line);box-shadow:var(--halo);backdrop-filter:blur(16px) saturate(115%);border-radius:22px;
+}
+.workspaceScene>aside{
+  top:16px;height:calc(100dvh - 32px);z-index:25;
+  background:linear-gradient(155deg,#0b253bf7,#0d4350f2 65%,#092c3dfa);
+  border-radius:25px;
+}
+.workspaceScene>aside>div:first-child,.workspaceScene>aside>div:last-child{border-color:#ffffff36}
+.workspaceScene>aside>div:first-child :is(span,button),.workspaceScene>aside nav :is(button,a),.workspaceScene>aside>div:last-child>button p,.workspaceScene>aside>div:last-child>button>span:last-child{color:#f5ffff}
+.workspaceScene>aside>div:first-child a>span,.workspaceScene>aside>div:nth-child(2)>a{background:#ffffff20;border:1px solid #ffffff4d}
+.workspaceScene>aside>div:nth-child(2)>a:hover,.workspaceScene>aside nav a:hover,.workspaceScene>aside button:hover{background:#ffffff26}
+.workspaceScene>aside nav a[aria-current]{background:#f6ffff;color:#113747}
+.workspaceScene>aside nav a[aria-current] span:first-child{background:transparent}
+.workspaceScene>aside nav a[aria-current] span:nth-child(2){color:#017b75}
+.workspaceScene>aside nav button span{color:#aff3e9}
+.workspaceScene>aside nav{scrollbar-color:#ffffff50 transparent}
+.workspaceScene>aside>div:last-child>button>span:first-child{color:#103B50}
+.workspaceScene>aside>div:nth-child(2)>a span:first-child{color:#b2fff1}
+.workspaceScene>div>header{top:12px;border-radius:24px;background:#f8ffffeb;padding-inline:20px}
+.workspaceScene>div>header input{background:#ffffffb8}
+@media(max-width:1150px){.workspaceScene{padding:10px;gap:12px}}
+@media(max-width:767px){.workspaceScene{padding:10px 12px}.workspaceScene>div>header{top:8px;padding-inline:10px;height:56px;gap:4px}}

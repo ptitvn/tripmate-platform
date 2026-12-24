@@ -1,6 +1,9 @@
 package vn.tripmate.ai.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
+import vn.tripmate.utilities.service.DomainNotificationEvent;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -51,6 +54,13 @@ public class AiUsageService {
     private final UserRepository userRepo;
     private final boolean requireEmailVerification;
     private final TransactionTemplate requiresNewTx;
+
+    @Autowired(required = false)
+    private ApplicationEventPublisher eventPublisher;
+
+    private void emitNotif(DomainNotificationEvent ev) {
+        if (eventPublisher != null) eventPublisher.publishEvent(ev);
+    }
 
     public AiUsageService(
         AiUserQuotaRepository quotaRepo,
@@ -176,7 +186,25 @@ public class AiUsageService {
             before, quota.getCreditsRemaining(),
             "Sử dụng " + cost + " AI Credit cho tác vụ AI", null
         ));
-        return quota.getCreditsRemaining();
+        int remaining = quota.getCreditsRemaining();
+        if (remaining == 0) {
+            emitNotif(new DomainNotificationEvent(
+                userId, null, "OUT_OF_AI_CREDITS", "AI", "HIGH",
+                "Bạn đã hết AI Credit",
+                "Số dư AI Credit hiện tại là 0. Bạn vẫn có thể xem lại các lịch trình đã lưu hoặc chỉnh sửa thủ công.",
+                "AI_QUOTA", String.valueOf(userId), "/app/billing/credits",
+                "OUT_CR:" + userId + ":" + java.time.LocalDate.now(), null
+            ));
+        } else if (remaining <= 2) {
+            emitNotif(new DomainNotificationEvent(
+                userId, null, "LOW_AI_CREDITS", "AI", "NORMAL",
+                "Số dư AI Credit thấp",
+                "Bạn chỉ còn " + remaining + " AI Credit.",
+                "AI_QUOTA", String.valueOf(userId), "/app/billing/credits",
+                "LOW_CR:" + userId + ":" + java.time.LocalDate.now(), null
+            ));
+        }
+        return remaining;
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -198,6 +226,13 @@ public class AiUsageService {
                 UUID.randomUUID().toString(), userId, null, "REFUND", cost,
                 before, quota.getCreditsRemaining(),
                 "Hoàn lại " + cost + " AI Credit do nhà cung cấp AI lỗi", null
+            ));
+            emitNotif(new DomainNotificationEvent(
+                userId, null, "CREDIT_REFUNDED", "AI", "NORMAL",
+                "Đã hoàn " + cost + " AI Credit",
+                "Bạn đã được hoàn " + cost + " AI Credit do quá trình tạo lịch trình không thành công.",
+                "AI_QUOTA", String.valueOf(userId), "/app/billing/credits",
+                null, null
             ));
         });
     }
@@ -303,14 +338,18 @@ public class AiUsageService {
             return existing.get();
         }
         try {
-            if (TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
-                return requiresNewTx.execute(status ->
-                    quotaRepo.findById(userId).orElseGet(() -> createWalletWithGrant(userId))
-                );
-            }
-            return createWalletWithGrant(userId);
+            return requiresNewTx.execute(status ->
+                quotaRepo.findById(userId).orElseGet(() -> createWalletWithGrant(userId))
+            );
         } catch (DataIntegrityViolationException race) {
-            return quotaRepo.findById(userId).orElseThrow(() -> race);
+            Optional<AiUserQuota> afterRace = quotaRepo.findById(userId);
+            if (afterRace.isPresent()) {
+                return afterRace.get();
+            }
+            if (!TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
+                return createWalletWithGrant(userId);
+            }
+            throw race;
         }
     }
 

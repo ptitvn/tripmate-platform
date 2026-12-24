@@ -10,7 +10,7 @@ import Link from 'next/link';
 
 const BUTTON_VARIANTS = {
   primary: 'bg-[var(--tm-primary)] text-white hover:bg-[var(--tm-primary-hover)] active:bg-[var(--tm-primary-dark)] border border-transparent shadow-xs',
-  secondary: 'bg-[#E5F5EF] text-[var(--tm-primary-dark)] hover:bg-[#DCEDE5] border border-transparent',
+  secondary: 'bg-[#E5F5EF] text-[var(--tm-primary-dark)] hover:bg-[#E6F7F7] border border-transparent',
   outline: 'bg-[var(--tm-surface)] text-[var(--tm-text)] border border-[var(--tm-border)] hover:border-[var(--tm-primary)] hover:text-[var(--tm-primary)]',
   ghost: 'bg-transparent text-[var(--tm-text-secondary)] hover:bg-[var(--tm-bg)] hover:text-[var(--tm-text)] border border-transparent',
   danger: 'bg-[var(--tm-danger)] text-white hover:bg-red-700 border border-transparent',

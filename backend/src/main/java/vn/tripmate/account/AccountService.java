@@ -2,8 +2,11 @@ package vn.tripmate.account;
 
 import java.util.Locale;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
+import vn.tripmate.utilities.service.DomainNotificationEvent;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +24,9 @@ public class AccountService {
     private final PasswordPolicyValidator passwordPolicy;
     private final EmailVerificationService emailVerification;
     private final boolean requireEmailVerification;
+
+    @Autowired(required = false)
+    private ApplicationEventPublisher eventPublisher;
 
     public AccountService(
         UserRepository users,
@@ -124,5 +130,21 @@ public class AccountService {
         passwordPolicy.validate(newPassword, user.getEmail(), user.getName());
         user.changePasswordHash(passwords.encode(newPassword));
         users.saveAndFlush(user);
+        if (eventPublisher != null) {
+            eventPublisher.publishEvent(new DomainNotificationEvent(
+                user.getId(),
+                user.getId(),
+                "SECURITY_PASSWORD_CHANGED",
+                "SECURITY",
+                "HIGH",
+                "Mật khẩu tài khoản đã được thay đổi",
+                "Mật khẩu đăng nhập của bạn vừa được cập nhật thành công. Nếu không phải bạn thực hiện, hãy khôi phục tài khoản ngay.",
+                "USER",
+                String.valueOf(user.getId()),
+                "/app/settings",
+                null,
+                null
+            ));
+        }
     }
 }

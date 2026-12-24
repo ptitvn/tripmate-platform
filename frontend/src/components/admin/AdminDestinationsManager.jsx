@@ -9,7 +9,7 @@ import { adminService } from '@/services/admin.service';
 const REGION_OPTIONS = ['Miền Bắc', 'Miền Trung', 'Miền Nam', 'Tây Nguyên'];
 
 const STATUS_BADGE = {
-  ACTIVE: 'bg-[#DCEDE5] text-[#103D35] border-[#087F73]/25',
+  ACTIVE: 'bg-[#E6F7F7] text-[#0B253B] border-[#007F7B]/25',
   HIDDEN: 'bg-amber-50 text-amber-800 border-amber-200',
   ARCHIVED: 'bg-slate-100 text-slate-600 border-slate-200',
 };
@@ -502,8 +502,8 @@ export default function AdminDestinationsManager() {
             onClick={() => setSubtab('destinations')}
             className={`px-4 py-2 rounded-lg text-xs font-label font-semibold transition-colors ${
               subtab === 'destinations'
-                ? 'bg-[#103D35] text-white'
-                : 'text-[#64748B] hover:text-[#142D29]'
+                ? 'bg-[#0B253B] text-white'
+                : 'text-[#64748B] hover:text-[#102F43]'
             }`}
           >
             Địa điểm ({stats ? stats.totalDestinations : totalItems})
@@ -513,8 +513,8 @@ export default function AdminDestinationsManager() {
             onClick={() => setSubtab('categories')}
             className={`px-4 py-2 rounded-lg text-xs font-label font-semibold transition-colors ${
               subtab === 'categories'
-                ? 'bg-[#103D35] text-white'
-                : 'text-[#64748B] hover:text-[#142D29]'
+                ? 'bg-[#0B253B] text-white'
+                : 'text-[#64748B] hover:text-[#102F43]'
             }`}
           >
             Danh mục ({categories.length})
@@ -525,7 +525,7 @@ export default function AdminDestinationsManager() {
           <button
             type="button"
             onClick={loadData}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-label font-semibold text-[#142D29] hover:border-[#087F73]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-label font-semibold text-[#102F43] hover:border-[#007F7B]"
           >
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">refresh</span>
             <span>Làm mới</span>
@@ -534,7 +534,7 @@ export default function AdminDestinationsManager() {
             <button
               type="button"
               onClick={openCreateDestination}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#103D35] hover:bg-[#087F73] px-4 py-2 text-xs font-label font-semibold text-white"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B253B] hover:bg-[#007F7B] px-4 py-2 text-xs font-label font-semibold text-white"
             >
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">add_location_alt</span>
               <span>Thêm địa điểm</span>
@@ -543,7 +543,7 @@ export default function AdminDestinationsManager() {
             <button
               type="button"
               onClick={openCreateCategory}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#103D35] hover:bg-[#087F73] px-4 py-2 text-xs font-label font-semibold text-white"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B253B] hover:bg-[#007F7B] px-4 py-2 text-xs font-label font-semibold text-white"
             >
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
               <span>Thêm danh mục</span>
@@ -555,12 +555,12 @@ export default function AdminDestinationsManager() {
       {/* Real KPI Summary */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {[
-          { label: 'Tổng địa điểm', val: stats ? stats.totalDestinations : '—', tone: 'text-[#142D29]' },
-          { label: 'Đang hiển thị', val: stats ? stats.activeDestinations : '—', tone: 'text-[#087F73]' },
+          { label: 'Tổng địa điểm', val: stats ? stats.totalDestinations : '—', tone: 'text-[#102F43]' },
+          { label: 'Đang hiển thị', val: stats ? stats.activeDestinations : '—', tone: 'text-[#007F7B]' },
           { label: 'Đang ẩn', val: stats ? stats.hiddenDestinations : '—', tone: stats?.hiddenDestinations > 0 ? 'text-amber-700' : 'text-[#64748B]' },
           { label: 'Lưu trữ', val: stats ? stats.archivedDestinations : '—', tone: 'text-[#64748B]' },
           { label: 'Đã xác minh', val: stats ? stats.verifiedDestinations : '—', tone: 'text-emerald-700' },
-          { label: 'Danh mục đang bật', val: categories.filter((c) => c.active).length, tone: 'text-[#103D35]' },
+          { label: 'Danh mục đang bật', val: categories.filter((c) => c.active).length, tone: 'text-[#0B253B]' },
         ].map((kpi) => (
           <div key={kpi.label} className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 shadow-xs">
             <p className="text-[11px] font-label text-[#64748B]">{kpi.label}</p>
@@ -570,7 +570,7 @@ export default function AdminDestinationsManager() {
       </div>
 
       {notice && (
-        <div role="status" className="rounded-xl border border-[#087F73]/30 bg-[#DCEDE5]/60 px-4 py-2.5 text-xs text-[#103D35] flex items-center justify-between gap-2">
+        <div role="status" className="rounded-xl border border-[#007F7B]/30 bg-[#E6F7F7]/60 px-4 py-2.5 text-xs text-[#0B253B] flex items-center justify-between gap-2">
           <span>{notice}</span>
           <button type="button" onClick={() => setNotice('')} className="font-bold">×</button>
         </div>
@@ -646,12 +646,12 @@ export default function AdminDestinationsManager() {
           <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#64748B]">
               <span className="tm-num">
-                Tìm thấy <strong className="text-[#142D29]">{totalItems}</strong> địa điểm · Trang {page + 1}/{totalPages}
+                Tìm thấy <strong className="text-[#102F43]">{totalItems}</strong> địa điểm · Trang {page + 1}/{totalPages}
               </span>
               <select
                 value={sort}
                 onChange={(e) => { setSort(e.target.value); setPage(0); }}
-                className="rounded-lg border border-[#E2E8F0] bg-[#F8F7F3] px-2.5 py-1.5 text-xs text-[#142D29]"
+                className="rounded-lg border border-[#E2E8F0] bg-[#F8F7F3] px-2.5 py-1.5 text-xs text-[#102F43]"
                 aria-label="Sắp xếp địa điểm"
               >
                 <option value="id_desc">Mới thêm nhất</option>
@@ -701,17 +701,17 @@ export default function AdminDestinationsManager() {
                                   />
                                 </div>
                                 <div className="min-w-0">
-                                  <p className="font-semibold text-[#142D29] truncate">{d.name}</p>
+                                  <p className="font-semibold text-[#102F43] truncate">{d.name}</p>
                                   <p className="text-[11px] text-[#64748B] truncate font-mono">/{d.slug}</p>
                                 </div>
                               </div>
                             </td>
                             <td className="py-3 pr-3 whitespace-nowrap">
-                              <p className="font-medium text-[#142D29]">{d.province}</p>
+                              <p className="font-medium text-[#102F43]">{d.province}</p>
                               <p className="text-[11px] text-[#64748B]">{d.region}</p>
                             </td>
                             <td className="py-3 pr-3 whitespace-nowrap">
-                              <span className="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#F8F7F3] px-2.5 py-0.5 text-[11px] font-medium text-[#142D29]">
+                              <span className="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#F8F7F3] px-2.5 py-0.5 text-[11px] font-medium text-[#102F43]">
                                 {d.category}
                               </span>
                             </td>
@@ -737,7 +737,7 @@ export default function AdminDestinationsManager() {
                                     href={`/explore/${d.slug}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="px-2.5 py-1 rounded-lg border border-[#E2E8F0] bg-white hover:border-[#087F73] text-[#142D29] font-medium"
+                                    className="px-2.5 py-1 rounded-lg border border-[#E2E8F0] bg-white hover:border-[#007F7B] text-[#102F43] font-medium"
                                   >
                                     Xem
                                   </Link>
@@ -745,13 +745,13 @@ export default function AdminDestinationsManager() {
                                 <button
                                   type="button"
                                   onClick={() => openEditDestination(d)}
-                                  className="px-2.5 py-1 rounded-lg border border-[#E2E8F0] bg-white hover:border-[#087F73] text-[#142D29] font-medium"
+                                  className="px-2.5 py-1 rounded-lg border border-[#E2E8F0] bg-white hover:border-[#007F7B] text-[#102F43] font-medium"
                                 >
                                   Sửa
                                 </button>
                                 <Link
                                   href={imageHref}
-                                  className="px-2.5 py-1 rounded-lg border border-[#087F73]/30 bg-[#DCEDE5]/50 hover:bg-[#DCEDE5] text-[#103D35] font-semibold"
+                                  className="px-2.5 py-1 rounded-lg border border-[#007F7B]/30 bg-[#E6F7F7]/50 hover:bg-[#E6F7F7] text-[#0B253B] font-semibold"
                                 >
                                   Quản lý ảnh
                                 </Link>
@@ -803,7 +803,7 @@ export default function AdminDestinationsManager() {
                             <TravelImage src={d.coverImageUrl} alt={d.name} className="w-full h-full object-cover" />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="font-semibold text-sm text-[#142D29] truncate">{d.name}</p>
+                            <p className="font-semibold text-sm text-[#102F43] truncate">{d.name}</p>
                             <p className="text-[11px] text-[#64748B] truncate">{d.province} · {d.category}</p>
                             <div className="flex flex-wrap gap-1.5 mt-1.5">
                               <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${STATUS_BADGE[d.status] || STATUS_BADGE.ARCHIVED}`}>
@@ -824,7 +824,7 @@ export default function AdminDestinationsManager() {
                           <button type="button" onClick={() => openEditDestination(d)} className="px-2.5 py-1 rounded-lg border border-[#E2E8F0] bg-white font-medium">
                             Sửa
                           </button>
-                          <Link href={imageHref} className="px-2.5 py-1 rounded-lg border border-[#087F73]/30 bg-[#DCEDE5]/60 text-[#103D35] font-semibold">
+                          <Link href={imageHref} className="px-2.5 py-1 rounded-lg border border-[#007F7B]/30 bg-[#E6F7F7]/60 text-[#0B253B] font-semibold">
                             Quản lý ảnh
                           </Link>
                           <button
@@ -875,7 +875,7 @@ export default function AdminDestinationsManager() {
         <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#64748B]">
             <p>
-              Khi ẩn danh mục, bộ lọc Explore sẽ không hiển thị danh mục đó nhưng <strong className="text-[#142D29]">toàn bộ địa điểm cũ vẫn được giữ nguyên</strong>. Khi đổi tên danh mục, hệ thống tự động đồng bộ các địa điểm liên kết.
+              Khi ẩn danh mục, bộ lọc Explore sẽ không hiển thị danh mục đó nhưng <strong className="text-[#102F43]">toàn bộ địa điểm cũ vẫn được giữ nguyên</strong>. Khi đổi tên danh mục, hệ thống tự động đồng bộ các địa điểm liên kết.
             </p>
           </div>
           <div className="overflow-x-auto">
@@ -893,13 +893,13 @@ export default function AdminDestinationsManager() {
                 {categories.map((cat) => (
                   <tr key={cat.id} className="hover:bg-[#F8F7F3]/60">
                     <td className="py-3 pr-3 tm-num font-semibold text-[#64748B]">{cat.displayOrder}</td>
-                    <td className="py-3 pr-3 font-semibold text-[#142D29]">{cat.name}</td>
+                    <td className="py-3 pr-3 font-semibold text-[#102F43]">{cat.name}</td>
                     <td className="py-3 pr-3 tm-num">{cat.destinationCount ?? 0}</td>
                     <td className="py-3 pr-3">
                       <span
                         className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
                           cat.active
-                            ? 'bg-[#DCEDE5] text-[#103D35] border-[#087F73]/25'
+                            ? 'bg-[#E6F7F7] text-[#0B253B] border-[#007F7B]/25'
                             : 'bg-slate-100 text-slate-600 border-slate-200'
                         }`}
                       >
@@ -911,7 +911,7 @@ export default function AdminDestinationsManager() {
                         <button
                           type="button"
                           onClick={() => openEditCategory(cat)}
-                          className="px-2.5 py-1 rounded-lg border border-[#E2E8F0] bg-white hover:border-[#087F73] font-medium"
+                          className="px-2.5 py-1 rounded-lg border border-[#E2E8F0] bg-white hover:border-[#007F7B] font-medium"
                         >
                           Sửa
                         </button>
@@ -943,7 +943,7 @@ export default function AdminDestinationsManager() {
           <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-xl">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="font-headline text-lg font-extrabold text-[#142D29]">
+                <h2 className="font-headline text-lg font-extrabold text-[#102F43]">
                   {editingDest ? `Chỉnh sửa: ${editingDest.name}` : 'Thêm địa điểm du lịch mới'}
                 </h2>
                 <p className="text-xs text-[#64748B] mt-0.5">
@@ -970,7 +970,7 @@ export default function AdminDestinationsManager() {
             <form onSubmit={handleSaveDestination} className="space-y-3 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-[#142D29] mb-1">Tên địa điểm *</label>
+                  <label className="block font-semibold text-[#102F43] mb-1">Tên địa điểm *</label>
                   <input
                     required
                     value={destForm.name}
@@ -980,7 +980,7 @@ export default function AdminDestinationsManager() {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#142D29] mb-1">
+                  <label className="block font-semibold text-[#102F43] mb-1">
                     Slug {editingDest ? '(cố định)' : '(tùy chọn)'}
                   </label>
                   <input
@@ -992,7 +992,7 @@ export default function AdminDestinationsManager() {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#142D29] mb-1">Tỉnh / Thành phố *</label>
+                  <label className="block font-semibold text-[#102F43] mb-1">Tỉnh / Thành phố *</label>
                   <input
                     required
                     value={destForm.province}
@@ -1002,7 +1002,7 @@ export default function AdminDestinationsManager() {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#142D29] mb-1">Vùng miền *</label>
+                  <label className="block font-semibold text-[#102F43] mb-1">Vùng miền *</label>
                   <select
                     value={destForm.region}
                     onChange={(e) => setDestForm((f) => ({ ...f, region: e.target.value }))}
@@ -1017,7 +1017,7 @@ export default function AdminDestinationsManager() {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#142D29] mb-1">Danh mục *</label>
+                  <label className="block font-semibold text-[#102F43] mb-1">Danh mục *</label>
                   <select
                     required
                     value={destForm.category}
@@ -1032,7 +1032,7 @@ export default function AdminDestinationsManager() {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#142D29] mb-1">Thời lượng gợi ý (phút)</label>
+                  <label className="block font-semibold text-[#102F43] mb-1">Thời lượng gợi ý (phút)</label>
                   <input
                     type="number"
                     min={15}
@@ -1045,7 +1045,7 @@ export default function AdminDestinationsManager() {
               </div>
 
               <div>
-                <label className="block font-semibold text-[#142D29] mb-1">Mô tả ngắn</label>
+                <label className="block font-semibold text-[#102F43] mb-1">Mô tả ngắn</label>
                 <input
                   value={destForm.shortDescription}
                   onChange={(e) => setDestForm((f) => ({ ...f, shortDescription: e.target.value }))}
@@ -1055,7 +1055,7 @@ export default function AdminDestinationsManager() {
               </div>
 
               <div>
-                <label className="block font-semibold text-[#142D29] mb-1">Mô tả chi tiết</label>
+                <label className="block font-semibold text-[#102F43] mb-1">Mô tả chi tiết</label>
                 <textarea
                   rows={3}
                   value={destForm.description}
@@ -1066,7 +1066,7 @@ export default function AdminDestinationsManager() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-[#142D29] mb-1">Địa chỉ</label>
+                  <label className="block font-semibold text-[#102F43] mb-1">Địa chỉ</label>
                   <input
                     value={destForm.address}
                     onChange={(e) => setDestForm((f) => ({ ...f, address: e.target.value }))}
@@ -1074,7 +1074,7 @@ export default function AdminDestinationsManager() {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#142D29] mb-1">Thẻ (phân tách dấu phẩy)</label>
+                  <label className="block font-semibold text-[#102F43] mb-1">Thẻ (phân tách dấu phẩy)</label>
                   <input
                     value={destForm.tagsCsv}
                     onChange={(e) => setDestForm((f) => ({ ...f, tagsCsv: e.target.value }))}
@@ -1083,7 +1083,7 @@ export default function AdminDestinationsManager() {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#142D29] mb-1">Vĩ độ (Latitude -90..90)</label>
+                  <label className="block font-semibold text-[#102F43] mb-1">Vĩ độ (Latitude -90..90)</label>
                   <input
                     type="number"
                     step="any"
@@ -1094,7 +1094,7 @@ export default function AdminDestinationsManager() {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#142D29] mb-1">Kinh độ (Longitude -180..180)</label>
+                  <label className="block font-semibold text-[#102F43] mb-1">Kinh độ (Longitude -180..180)</label>
                   <input
                     type="number"
                     step="any"
@@ -1105,7 +1105,7 @@ export default function AdminDestinationsManager() {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#142D29] mb-1">Chi phí tối thiểu (VND)</label>
+                  <label className="block font-semibold text-[#102F43] mb-1">Chi phí tối thiểu (VND)</label>
                   <input
                     type="number"
                     min={0}
@@ -1115,7 +1115,7 @@ export default function AdminDestinationsManager() {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#142D29] mb-1">Chi phí tối đa (VND)</label>
+                  <label className="block font-semibold text-[#102F43] mb-1">Chi phí tối đa (VND)</label>
                   <input
                     type="number"
                     min={0}
@@ -1128,7 +1128,7 @@ export default function AdminDestinationsManager() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-semibold text-[#142D29] mb-1">Ảnh bìa URL</label>
+                  <label className="block font-semibold text-[#102F43] mb-1">Ảnh bìa URL</label>
                   <input
                     value={destForm.coverImageUrl}
                     onChange={(e) => setDestForm((f) => ({ ...f, coverImageUrl: e.target.value }))}
@@ -1137,7 +1137,7 @@ export default function AdminDestinationsManager() {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#142D29] mb-1">Website URL</label>
+                  <label className="block font-semibold text-[#102F43] mb-1">Website URL</label>
                   <input
                     value={destForm.websiteUrl}
                     onChange={(e) => setDestForm((f) => ({ ...f, websiteUrl: e.target.value }))}
@@ -1145,7 +1145,7 @@ export default function AdminDestinationsManager() {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#142D29] mb-1">Nguồn xác minh (Source URL)</label>
+                  <label className="block font-semibold text-[#102F43] mb-1">Nguồn xác minh (Source URL)</label>
                   <input
                     value={destForm.sourceUrl}
                     onChange={(e) => setDestForm((f) => ({ ...f, sourceUrl: e.target.value }))}
@@ -1158,14 +1158,14 @@ export default function AdminDestinationsManager() {
                 <button
                   type="button"
                   onClick={() => setDestModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-[#E2E8F0] bg-white font-semibold text-[#142D29]"
+                  className="px-4 py-2 rounded-xl border border-[#E2E8F0] bg-white font-semibold text-[#102F43]"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
                   disabled={savingDest}
-                  className="px-4 py-2 rounded-xl bg-[#103D35] hover:bg-[#087F73] text-white font-semibold disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-[#0B253B] hover:bg-[#007F7B] text-white font-semibold disabled:opacity-50"
                 >
                   {savingDest ? 'Đang lưu...' : editingDest ? 'Lưu thay đổi' : 'Tạo địa điểm'}
                 </button>
@@ -1179,11 +1179,11 @@ export default function AdminDestinationsManager() {
       {verifyModalDest && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <form onSubmit={handleSaveVerification} className="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 text-xs shadow-xl">
-            <h3 className="font-headline text-base font-extrabold text-[#142D29]">
+            <h3 className="font-headline text-base font-extrabold text-[#102F43]">
               Xác minh: {verifyModalDest.name}
             </h3>
             <div>
-              <label className="block font-semibold text-[#142D29] mb-1">Mức xác minh</label>
+              <label className="block font-semibold text-[#102F43] mb-1">Mức xác minh</label>
               <select
                 value={verifyStatus}
                 onChange={(e) => setVerifyStatus(e.target.value)}
@@ -1195,7 +1195,7 @@ export default function AdminDestinationsManager() {
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-[#142D29] mb-1">Nguồn xác minh (bắt buộc nếu VERIFIED)</label>
+              <label className="block font-semibold text-[#102F43] mb-1">Nguồn xác minh (bắt buộc nếu VERIFIED)</label>
               <input
                 value={verifySourceUrl}
                 onChange={(e) => setVerifySourceUrl(e.target.value)}
@@ -1204,7 +1204,7 @@ export default function AdminDestinationsManager() {
               />
             </div>
             <div>
-              <label className="block font-semibold text-[#142D29] mb-1">Ghi chú Audit Log</label>
+              <label className="block font-semibold text-[#102F43] mb-1">Ghi chú Audit Log</label>
               <input
                 value={verifyReason}
                 onChange={(e) => setVerifyReason(e.target.value)}
@@ -1223,7 +1223,7 @@ export default function AdminDestinationsManager() {
               <button
                 type="submit"
                 disabled={savingVerify}
-                className="px-4 py-2 rounded-xl bg-[#103D35] text-white font-semibold disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-[#0B253B] text-white font-semibold disabled:opacity-50"
               >
                 {savingVerify ? 'Đang lưu...' : 'Lưu xác minh'}
               </button>
@@ -1236,7 +1236,7 @@ export default function AdminDestinationsManager() {
       {catModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <form onSubmit={handleSaveCategory} className="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 text-xs shadow-xl">
-            <h3 className="font-headline text-base font-extrabold text-[#142D29]">
+            <h3 className="font-headline text-base font-extrabold text-[#102F43]">
               {editingCat ? `Sửa danh mục: ${editingCat.name}` : 'Thêm danh mục mới'}
             </h3>
             {editingCat && (
@@ -1250,7 +1250,7 @@ export default function AdminDestinationsManager() {
               </div>
             )}
             <div>
-              <label className="block font-semibold text-[#142D29] mb-1">Tên danh mục *</label>
+              <label className="block font-semibold text-[#102F43] mb-1">Tên danh mục *</label>
               <input
                 required
                 value={catForm.name}
@@ -1260,7 +1260,7 @@ export default function AdminDestinationsManager() {
               />
             </div>
             <div>
-              <label className="block font-semibold text-[#142D29] mb-1">Thứ tự hiển thị</label>
+              <label className="block font-semibold text-[#102F43] mb-1">Thứ tự hiển thị</label>
               <input
                 type="number"
                 min={0}
@@ -1269,7 +1269,7 @@ export default function AdminDestinationsManager() {
                 className="w-full rounded-xl border border-[#E2E8F0] px-3 py-2"
               />
             </div>
-            <label className="inline-flex items-center gap-2 font-medium text-[#142D29] cursor-pointer">
+            <label className="inline-flex items-center gap-2 font-medium text-[#102F43] cursor-pointer">
               <input
                 type="checkbox"
                 checked={catForm.active}
@@ -1288,7 +1288,7 @@ export default function AdminDestinationsManager() {
               <button
                 type="submit"
                 disabled={savingCat}
-                className="px-4 py-2 rounded-xl bg-[#103D35] text-white font-semibold disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-[#0B253B] text-white font-semibold disabled:opacity-50"
               >
                 {savingCat ? 'Đang lưu...' : editingCat ? 'Lưu danh mục' : 'Tạo danh mục'}
               </button>

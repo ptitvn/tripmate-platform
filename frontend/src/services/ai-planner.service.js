@@ -249,6 +249,14 @@ export async function getGlobalAssistantConversation(conversationId) {
   return res?.data ?? res;
 }
 
+export async function renameGlobalAssistantConversation(conversationId, title) {
+  const res = await api(`/ai/assistant/conversations/${encodeURIComponent(conversationId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ title }),
+  });
+  return res?.data ?? res;
+}
+
 export async function deleteGlobalAssistantConversation(conversationId) {
   const res = await api(`/ai/assistant/conversations/${encodeURIComponent(conversationId)}`, {
     method: 'DELETE',

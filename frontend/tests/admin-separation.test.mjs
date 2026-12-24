@@ -44,8 +44,8 @@ test('Phase 17.1B regression: all 8 admin tabs have distinct titles and descript
   assert.equal(descs.size, tabs.length);
 });
 
-test('Phase 17.1B regression: AdminSidebar active state highlights exact single item among all 10 menus', () => {
-  assert.equal(FLAT_ADMIN_ITEMS.length, 10);
+test('Phase 17.1B regression: AdminSidebar active state highlights exact single item among all 11 menus', () => {
+  assert.equal(FLAT_ADMIN_ITEMS.length, 11);
 
   const activeForCredits = FLAT_ADMIN_ITEMS.filter((it) => isAdminNavItemActive('/admin', 'credits', it));
   assert.equal(activeForCredits.length, 1);

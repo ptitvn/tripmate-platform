@@ -116,11 +116,18 @@ public class GlobalAiAssistantService {
 
     @Transactional(readOnly = true)
     public AssistantWorkspaceDto loadWorkspace(Long userId) {
-        List<ConversationSummaryDto> convs = conversationRepo
-            .findTop20ByUserIdAndDeletedByUserFalseOrderByUpdatedAtDesc(userId)
-            .stream()
+        List<AiAssistantConversation> rawConvs = conversationRepo
+            .findTop20ByUserIdAndDeletedByUserFalseOrderByUpdatedAtDesc(userId);
+        Map<String, String> previewByConvId = new HashMap<>();
+        if (!rawConvs.isEmpty()) {
+            List<String> ids = rawConvs.stream().map(AiAssistantConversation::getId).toList();
+            for (AiAssistantMessage m : messageRepo.findByConversationIdInOrderByCreatedAtDesc(ids)) {
+                previewByConvId.putIfAbsent(m.getConversationId(), truncate(m.getContent() != null ? m.getContent().replaceAll("\\s+", " ").trim() : "", 110));
+            }
+        }
+        List<ConversationSummaryDto> convs = rawConvs.stream()
             .map(c -> new ConversationSummaryDto(
-                c.getId(), c.getScopeType(), c.getScopeId(), c.getTitle(), c.getLastPagePath(), c.getUpdatedAt()
+                c.getId(), c.getScopeType(), c.getScopeId(), c.getTitle(), c.getLastPagePath(), c.getUpdatedAt(), previewByConvId.get(c.getId())
             ))
             .toList();
 
@@ -158,6 +165,17 @@ public class GlobalAiAssistantService {
             .map(this::toMessageDto)
             .toList();
         return toDetailDto(conv, msgs);
+    }
+
+    @Transactional
+    public ConversationSummaryDto renameConversation(Long userId, String conversationId, RenameConversationRequest req) {
+        AiAssistantConversation conv = requireConversation(userId, conversationId);
+        String nextTitle = truncate(req.title().strip(), 180);
+        conv.updateMemory(nextTitle, conv.getSummaryText(), conv.getConstraintsJson(), conv.getLastPagePath());
+        conversationRepo.saveAndFlush(conv);
+        return new ConversationSummaryDto(
+            conv.getId(), conv.getScopeType(), conv.getScopeId(), conv.getTitle(), conv.getLastPagePath(), conv.getUpdatedAt()
+        );
     }
 
     @Transactional

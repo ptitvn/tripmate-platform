@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import AuthSplitShell from '@/components/auth/AuthSplitShell';
 import GoogleSignInButton from '@/components/auth/GoogleSignInButton';
+import { markPlayLoginIntro } from '@/components/motion/Motion';
 import { useAuth } from '@/context/AuthContext';
 import { errorText, linkGoogleAccount } from '@/lib/api';
 import { trackEvent } from '@/lib/analytics';
@@ -68,6 +69,7 @@ function LoginFormContent() {
     setBusy(true);
     try {
       const loggedIn = await loginUser(email, password, rememberMe);
+      markPlayLoginIntro();
       trackEvent('login', { method: 'password' });
       const target = resolveSafeNext(nextParam, loggedIn);
       setSuccess(
@@ -97,6 +99,7 @@ function LoginFormContent() {
     try {
       await linkGoogleAccount(oauthLinkToken, password);
       const refreshed = await refreshUser();
+      markPlayLoginIntro();
       trackEvent('login', { method: 'google_linked' });
       setSuccess('Liên kết tài khoản Google thành công. Đang chuyển hướng…');
       router.push(resolveSafeNext(nextParam, refreshed));
@@ -109,6 +112,7 @@ function LoginFormContent() {
 
   return (
     <AuthSplitShell
+      immersive
       imageSrc="/images/auth/login-hagiang.webp"
       imageAlt="Hẻm Tu Sản và sông Nho Quế tại Hà Giang, Việt Nam"
       locationLabel="Hẻm Tu Sản, Hà Giang"
@@ -195,10 +199,10 @@ function LoginFormContent() {
               Chào mừng trở lại
             </span>
             <h1 className="font-headline text-2xl font-extrabold tracking-tight text-on-surface">
-              Đăng nhập TripMate AI
+              Chào mừng bạn trở lại
             </h1>
             <p className="text-sm text-on-surface-muted">
-              Tiếp tục lịch trình, bản đồ điểm đến và ngân sách chuyến đi của bạn.
+              Đăng nhập để tiếp tục hành trình của bạn.
             </p>
           </div>
 

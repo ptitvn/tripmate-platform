@@ -3,17 +3,17 @@ import { PUBLIC_FOOTER_LINKS } from '@/config/navigation';
 
 export default function PublicFooter() {
   return (
-    <footer className="no-print bg-[#103D35] text-white/85 mt-auto">
+    <footer className="no-print bg-[#0B253B] text-white/85 mt-auto">
       <div className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-10 py-16 grid grid-cols-1 md:grid-cols-12 gap-10">
         <div className="md:col-span-5 flex flex-col gap-4">
           <Link href="/" className="flex items-center gap-3 w-fit group">
-            <span className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center group-hover:bg-[#087F73] transition-colors">
+            <span className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center group-hover:bg-[#007F7B] transition-colors">
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                 explore
               </span>
             </span>
             <span className="font-headline text-xl font-bold tracking-tight text-white">
-              TripMate <span className="text-[#C5A46D]">AI</span>
+              TripMate <span className="text-[#007F7B]">AI</span>
             </span>
           </Link>
           <p className="text-sm text-white/70 max-w-sm leading-relaxed">
@@ -22,7 +22,7 @@ export default function PublicFooter() {
         </div>
 
         <div className="md:col-span-3 flex flex-col gap-3">
-          <h2 className="font-label text-xs font-semibold uppercase tracking-[0.14em] text-[#C5A46D]">
+          <h2 className="font-label text-xs font-semibold uppercase tracking-[0.14em] text-[#007F7B]">
             Sản phẩm
           </h2>
           <ul className="flex flex-col gap-2.5 text-sm text-white/75">
@@ -37,7 +37,7 @@ export default function PublicFooter() {
         </div>
 
         <div className="md:col-span-2 flex flex-col gap-3">
-          <h2 className="font-label text-xs font-semibold uppercase tracking-[0.14em] text-[#C5A46D]">
+          <h2 className="font-label text-xs font-semibold uppercase tracking-[0.14em] text-[#007F7B]">
             Hỗ trợ
           </h2>
           <ul className="flex flex-col gap-2.5 text-sm text-white/75">
@@ -52,7 +52,7 @@ export default function PublicFooter() {
         </div>
 
         <div className="md:col-span-2 flex flex-col gap-3">
-          <h2 className="font-label text-xs font-semibold uppercase tracking-[0.14em] text-[#C5A46D]">
+          <h2 className="font-label text-xs font-semibold uppercase tracking-[0.14em] text-[#007F7B]">
             Pháp lý
           </h2>
           <ul className="flex flex-col gap-2.5 text-sm text-white/75">

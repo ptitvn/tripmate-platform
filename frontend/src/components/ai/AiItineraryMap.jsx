@@ -33,14 +33,14 @@ export default function AiItineraryMap({ activity, destination, searchQuery = ''
     : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(queryText)}`;
 
   return (
-    <div className="rounded-[22px] border border-[#E2E8F0] bg-white overflow-hidden flex flex-col shadow-[0_8px_28px_-14px_rgba(16,61,53,0.1)]">
+    <div className="rounded-[22px] border border-[#E2E8F0] bg-white overflow-hidden flex flex-col shadow-[0_8px_28px_-14px_rgba(11,37,59,0.1)]">
       <div className="px-4 py-3.5 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 bg-[#F8F7F3]">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="w-8 h-8 rounded-xl bg-[#DCEDE5] text-[#103D35] flex items-center justify-center shrink-0">
+          <span className="w-8 h-8 rounded-xl bg-[#E6F7F7] text-[#0B253B] flex items-center justify-center shrink-0">
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">location_on</span>
           </span>
           <div className="min-w-0">
-            <p className="font-headline text-sm font-bold text-[#142D29] truncate">
+            <p className="font-headline text-sm font-bold text-[#102F43] truncate">
               {activity ? activity.placeName || activity.title : searchQuery?.trim() || destination || 'Bản đồ Việt Nam'}
             </p>
             <p className="text-[11px] text-[#64748B] truncate">
@@ -55,7 +55,7 @@ export default function AiItineraryMap({ activity, destination, searchQuery = ''
             href={directionsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#E2E8F0] bg-white hover:border-[#087F73] text-xs font-label font-semibold text-[#142D29] transition-colors"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#E2E8F0] bg-white hover:border-[#007F7B] text-xs font-label font-semibold text-[#102F43] transition-colors"
           >
             <span className="material-symbols-outlined text-[14px]" aria-hidden="true">directions</span>
             <span>Chỉ đường</span>
@@ -64,14 +64,14 @@ export default function AiItineraryMap({ activity, destination, searchQuery = ''
             href={mapSearchUrl(queryText)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#103D35] hover:bg-[#087F73] text-xs font-label font-semibold text-white transition-colors"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#0B253B] hover:bg-[#007F7B] text-xs font-label font-semibold text-white transition-colors"
           >
             <span>Google Maps ↗</span>
           </a>
         </div>
       </div>
 
-      <div className={`w-full ${heightClass} bg-[#DCEDE5]/40 relative`}>
+      <div className={`w-full ${heightClass} bg-[#E6F7F7]/40 relative`}>
         <iframe
           key={embedUrl}
           title={`Bản đồ ${queryText}`}

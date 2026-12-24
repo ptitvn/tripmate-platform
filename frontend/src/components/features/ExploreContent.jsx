@@ -240,18 +240,18 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
   return (
     <main className="w-full max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 flex flex-col gap-6 tm-tab-panel">
       {/* Editorial Hero Banner (UI-501) */}
-      <section className="relative rounded-[26px] overflow-hidden bg-[#103D35] text-white shadow-[0_16px_42px_-16px_rgba(16,61,53,0.4)]">
+      <section className="relative rounded-[26px] overflow-hidden bg-[#0B253B] text-white shadow-[0_16px_42px_-16px_rgba(11,37,59,0.4)]">
         <img
           src="/images/destinations/ha-long/vinh-ha-long.webp"
           alt="Vịnh Hạ Long — Khám phá Việt Nam"
           className="absolute inset-0 w-full h-full object-cover opacity-35"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#103D35]/95 via-[#103D35]/80 to-[#087F73]/55" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0B253B]/95 via-[#0B253B]/80 to-[#007F7B]/55" />
 
         <div className="relative z-10 p-6 sm:p-8 lg:p-10 flex flex-col gap-6">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#E5C992]">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#A7F3E8]">
                 Khám phá Việt Nam • Ảnh địa danh xác minh
               </span>
               <h1 className="font-headline text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight mt-2.5">
@@ -271,7 +271,7 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
               </Link>
               <Link
                 href={plannerBase}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#087F73] hover:bg-[#06665D] text-white text-xs font-label font-bold shadow-md transition-colors"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#007F7B] hover:bg-[#006C69] text-white text-xs font-label font-bold shadow-md transition-colors"
               >
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
                 <span>Lập lịch trình bằng AI</span>
@@ -280,9 +280,9 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
           </div>
 
           {/* Integrated Large Search Bar */}
-          <div className="rounded-2xl bg-white p-2 sm:p-2.5 shadow-lg flex flex-col md:flex-row items-stretch md:items-center gap-2 text-[#142D29]">
+          <div className="rounded-2xl bg-white p-2 sm:p-2.5 shadow-lg flex flex-col md:flex-row items-stretch md:items-center gap-2 text-[#102F43]">
             <div className="relative flex-1 flex items-center">
-              <span className="material-symbols-outlined text-[20px] text-[#087F73] absolute left-3.5" aria-hidden="true">
+              <span className="material-symbols-outlined text-[20px] text-[#007F7B] absolute left-3.5" aria-hidden="true">
                 search
               </span>
               <input
@@ -291,14 +291,14 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
                 onChange={e => setQuery(e.target.value)}
                 placeholder="Tìm địa danh, tỉnh thành (ví dụ: Đà Lạt, Phố cổ Hội An, Vịnh Hạ Long)…"
                 aria-label="Tìm kiếm địa điểm du lịch"
-                className="w-full border-0 bg-transparent pl-11 pr-9 py-2.5 text-sm text-[#142D29] placeholder:text-[#64748B] focus:ring-0"
+                className="w-full border-0 bg-transparent pl-11 pr-9 py-2.5 text-sm text-[#102F43] placeholder:text-[#64748B] focus:ring-0"
               />
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery('')}
                   aria-label="Xóa từ khóa"
-                  className="absolute right-2.5 text-[#64748B] hover:text-[#142D29]"
+                  className="absolute right-2.5 text-[#64748B] hover:text-[#102F43]"
                 >
                   <span className="material-symbols-outlined text-[18px]">close</span>
                 </button>
@@ -309,7 +309,7 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
               value={province}
               onChange={e => { setProvince(e.target.value); setPage(0); }}
               aria-label="Lọc theo tỉnh thành"
-              className="border-0 bg-[#F8F7F3] md:bg-transparent rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium text-[#142D29] focus:ring-0 md:w-48"
+              className="border-0 bg-[#F8F7F3] md:bg-transparent rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium text-[#102F43] focus:ring-0 md:w-48"
             >
               <option value="ALL">Tất cả tỉnh / thành</option>
               {provinces.map(p => (
@@ -321,7 +321,7 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
               value={maxBudget}
               onChange={e => { setMaxBudget(e.target.value); setPage(0); }}
               aria-label="Lọc theo chi phí tham khảo"
-              className="border-0 bg-[#F8F7F3] md:bg-transparent rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium text-[#142D29] focus:ring-0 md:w-44"
+              className="border-0 bg-[#F8F7F3] md:bg-transparent rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium text-[#102F43] focus:ring-0 md:w-44"
             >
               {BUDGET_PRESETS.map(([val, label]) => (
                 <option key={val || 'all'} value={val}>{label}</option>
@@ -346,8 +346,8 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
             onClick={() => { setCategory('ALL'); setPage(0); }}
             className={`px-4 py-2 rounded-full text-xs font-label font-semibold shrink-0 border transition-all ${
               category === 'ALL'
-                ? 'bg-[#103D35] text-white border-[#103D35] shadow-xs'
-                : 'bg-white text-[#64748B] border-[#E2E8F0] hover:border-[#087F73] hover:text-[#142D29]'
+                ? 'bg-[#0B253B] text-white border-[#0B253B] shadow-xs'
+                : 'bg-white text-[#64748B] border-[#E2E8F0] hover:border-[#007F7B] hover:text-[#102F43]'
             }`}
           >
             Tất cả trải nghiệm
@@ -359,8 +359,8 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
               onClick={() => { setCategory(c); setPage(0); }}
               className={`px-4 py-2 rounded-full text-xs font-label font-semibold shrink-0 border transition-all ${
                 category === c
-                  ? 'bg-[#103D35] text-white border-[#103D35] shadow-xs'
-                  : 'bg-white text-[#64748B] border-[#E2E8F0] hover:border-[#087F73] hover:text-[#142D29]'
+                  ? 'bg-[#0B253B] text-white border-[#0B253B] shadow-xs'
+                  : 'bg-white text-[#64748B] border-[#E2E8F0] hover:border-[#007F7B] hover:text-[#102F43]'
               }`}
             >
               {c}
@@ -372,13 +372,13 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#64748B]">
             <span>
-              Hiển thị <strong className="text-[#142D29] tm-num">{result.totalItems}</strong> địa điểm thực tế
+              Hiển thị <strong className="text-[#102F43] tm-num">{result.totalItems}</strong> địa điểm thực tế
             </span>
             {hasFilters && (
               <button
                 type="button"
                 onClick={clearFilters}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#DCEDE5] text-[#103D35] font-label font-semibold hover:bg-[#087F73] hover:text-white transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E6F7F7] text-[#0B253B] font-label font-semibold hover:bg-[#007F7B] hover:text-white transition-colors"
               >
                 <span>Xóa bộ lọc</span>
                 <span aria-hidden="true">×</span>
@@ -391,7 +391,7 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
               value={region}
               onChange={e => { setRegion(e.target.value); setPage(0); }}
               aria-label="Lọc theo vùng miền"
-              className="rounded-full border border-[#E2E8F0] bg-white px-3.5 py-1.5 text-xs text-[#142D29] font-medium"
+              className="rounded-full border border-[#E2E8F0] bg-white px-3.5 py-1.5 text-xs text-[#102F43] font-medium"
             >
               <option value="ALL">Cả nước</option>
               <option value="Miền Bắc">Miền Bắc</option>
@@ -402,7 +402,7 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
               value={sort}
               onChange={e => setSort(e.target.value)}
               aria-label="Sắp xếp kết quả"
-              className="rounded-full border border-[#E2E8F0] bg-white px-3.5 py-1.5 text-xs text-[#142D29] font-medium"
+              className="rounded-full border border-[#E2E8F0] bg-white px-3.5 py-1.5 text-xs text-[#102F43] font-medium"
             >
               <option value="name">Sắp xếp: Tên A–Z</option>
               <option value="cost_asc">Chi phí tham khảo tăng dần</option>
@@ -414,7 +414,7 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
                 type="button"
                 onClick={() => setViewMode('grid')}
                 className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-label font-semibold transition-all ${
-                  viewMode === 'grid' ? 'bg-[#103D35] text-white' : 'text-[#64748B] hover:text-[#142D29]'
+                  viewMode === 'grid' ? 'bg-[#0B253B] text-white' : 'text-[#64748B] hover:text-[#102F43]'
                 }`}
               >
                 <span className="material-symbols-outlined text-[14px]" aria-hidden="true">grid_view</span>
@@ -424,7 +424,7 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
                 type="button"
                 onClick={() => setViewMode('list')}
                 className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-label font-semibold transition-all ${
-                  viewMode === 'list' ? 'bg-[#103D35] text-white' : 'text-[#64748B] hover:text-[#142D29]'
+                  viewMode === 'list' ? 'bg-[#0B253B] text-white' : 'text-[#64748B] hover:text-[#102F43]'
                 }`}
               >
                 <span className="material-symbols-outlined text-[14px]" aria-hidden="true">view_list</span>
@@ -432,7 +432,7 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
               </button>
               <Link
                 href={`${mapHref}${debouncedQuery.trim() || (category && category !== 'ALL') ? `?${new URLSearchParams({ ...(debouncedQuery.trim() ? { q: debouncedQuery.trim() } : {}), ...(category && category !== 'ALL' ? { category } : {}) }).toString()}` : ''}`}
-                className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-label font-semibold text-[#64748B] hover:text-[#103D35] transition-all"
+                className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-label font-semibold text-[#64748B] hover:text-[#0B253B] transition-all"
               >
                 <span className="material-symbols-outlined text-[14px]" aria-hidden="true">map</span>
                 <span>Bản đồ</span>
@@ -447,7 +447,7 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1, 2, 3, 4, 5, 6].map(i => (
             <div key={i} className="rounded-[22px] border border-[#E2E8F0] bg-white overflow-hidden">
-              <div className="aspect-[16/10] bg-[#DCEDE5]/60 animate-pulse" />
+              <div className="aspect-[16/10] bg-[#E6F7F7]/60 animate-pulse" />
               <div className="p-5 flex flex-col gap-2.5">
                 <div className="h-4 w-1/3 rounded bg-[#E2E8F0]/70 animate-pulse" />
                 <div className="h-5 w-3/4 rounded bg-[#E2E8F0] animate-pulse" />
@@ -461,7 +461,7 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
           <span className="w-12 h-12 rounded-2xl bg-[#F8F7F3] text-[#64748B] flex items-center justify-center">
             <span className="material-symbols-outlined text-[26px]">explore_off</span>
           </span>
-          <p className="font-headline text-base font-bold text-[#142D29]">Không tìm thấy địa điểm phù hợp</p>
+          <p className="font-headline text-base font-bold text-[#102F43]">Không tìm thấy địa điểm phù hợp</p>
           <p className="text-xs text-[#64748B] max-w-md">
             Thử đổi từ khóa hoặc xóa bớt bộ lọc, hoặc chuyển sang Bản đồ để tìm trực tiếp bất kỳ địa danh nào trên toàn quốc.
           </p>
@@ -470,14 +470,14 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="px-4 py-2 rounded-full bg-[#103D35] text-white text-xs font-label font-semibold"
+                className="px-4 py-2 rounded-full bg-[#0B253B] text-white text-xs font-label font-semibold"
               >
                 Đặt lại bộ lọc
               </button>
             )}
             <Link
               href={mapHref}
-              className="px-4 py-2 rounded-full border border-[#E2E8F0] bg-white text-xs font-label font-semibold text-[#142D29] hover:border-[#087F73]"
+              className="px-4 py-2 rounded-full border border-[#E2E8F0] bg-white text-xs font-label font-semibold text-[#102F43] hover:border-[#007F7B]"
             >
               Tìm trên Bản đồ
             </Link>
@@ -496,7 +496,7 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
               <article
                 key={d.id}
                 style={{ animationDelay: `${Math.min(idx, 6) * 45}ms` }}
-                className={`group rounded-[22px] border border-[#E2E8F0] bg-white overflow-hidden shadow-[0_8px_24px_-14px_rgba(16,61,53,0.1)] hover:border-[#087F73]/60 tm-card-hover tm-slide-up flex ${
+                className={`group rounded-[22px] border border-[#E2E8F0] bg-white overflow-hidden shadow-[0_8px_24px_-14px_rgba(11,37,59,0.1)] hover:border-[#007F7B]/60 tm-card-hover tm-slide-up flex ${
                   viewMode === 'list' ? 'flex-col sm:flex-row' : 'flex-col justify-between'
                 }`}
               >
@@ -510,10 +510,10 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
                       aspectClass={viewMode === 'list' ? 'aspect-[16/10] sm:h-full sm:aspect-auto' : 'aspect-[16/10]'}
                     >
                       <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/15" />
-                      <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-sm text-[#103D35] text-[11px] font-label font-bold shadow-xs">
+                      <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-sm text-[#0B253B] text-[11px] font-label font-bold shadow-xs">
                         {d.province}
                       </span>
-                      <span className="absolute bottom-3 left-3 px-2.5 py-0.5 rounded-full bg-[#103D35]/85 backdrop-blur-sm text-[#E5C992] text-[10px] font-label font-semibold">
+                      <span className="absolute bottom-3 left-3 px-2.5 py-0.5 rounded-full bg-[#0B253B]/85 backdrop-blur-sm text-[#A7F3E8] text-[10px] font-label font-semibold">
                         {d.category}
                       </span>
                     </TravelImage>
@@ -525,7 +525,7 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
                     className={`absolute top-3 right-3 w-8 h-8 rounded-full backdrop-blur-md flex items-center justify-center transition-all shadow-xs ${
                       isFav
                         ? 'bg-rose-500 text-white'
-                        : 'bg-white/90 text-[#142D29] hover:bg-white hover:text-rose-500'
+                        : 'bg-white/90 text-[#102F43] hover:bg-white hover:text-rose-500'
                     }`}
                   >
                     <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
@@ -539,7 +539,7 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
                     <Link
                       href={detailHref}
                       onClick={rememberExploreScroll}
-                      className="font-headline text-lg font-bold text-[#142D29] group-hover:text-[#087F73] transition-colors leading-snug"
+                      className="font-headline text-lg font-bold text-[#102F43] group-hover:text-[#007F7B] transition-colors leading-snug"
                     >
                       {d.name}
                     </Link>
@@ -548,11 +548,11 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
                     </p>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#64748B] pt-1">
                       <span className="inline-flex items-center gap-1 tm-num">
-                        <span className="material-symbols-outlined text-[14px] text-[#087F73]" aria-hidden="true">schedule</span>
+                        <span className="material-symbols-outlined text-[14px] text-[#007F7B]" aria-hidden="true">schedule</span>
                         ~{d.suggestedDurationMinutes} phút
                       </span>
-                      <span className="inline-flex items-center gap-1 tm-num font-semibold text-[#142D29]">
-                        <span className="material-symbols-outlined text-[14px] text-[#C5A46D]" aria-hidden="true">payments</span>
+                      <span className="inline-flex items-center gap-1 tm-num font-semibold text-[#102F43]">
+                        <span className="material-symbols-outlined text-[14px] text-[#007F7B]" aria-hidden="true">payments</span>
                         {d.estimatedMaxCostVnd != null
                           ? d.estimatedMaxCostVnd === 0
                             ? 'Miễn phí tham khảo'
@@ -566,14 +566,14 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
                     <Link
                       href={detailHref}
                       onClick={rememberExploreScroll}
-                      className="inline-flex items-center gap-1 font-label font-semibold text-[#103D35] hover:text-[#087F73] transition-colors"
+                      className="inline-flex items-center gap-1 font-label font-semibold text-[#0B253B] hover:text-[#007F7B] transition-colors"
                     >
                       <span>Xem chi tiết</span>
                       <span className="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
                     </Link>
                     <Link
                       href={`${plannerBase}?destination=${encodeURIComponent(d.province)}`}
-                      className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#DCEDE5] text-[#103D35] hover:bg-[#103D35] hover:text-white font-label font-semibold transition-colors"
+                      className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#E6F7F7] text-[#0B253B] hover:bg-[#0B253B] hover:text-white font-label font-semibold transition-colors"
                     >
                       <span className="material-symbols-outlined text-[14px]" aria-hidden="true">auto_awesome</span>
                       <span>Lập lịch AI</span>
@@ -593,7 +593,7 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
             type="button"
             disabled={page <= 0}
             onClick={() => setPage(p => Math.max(0, p - 1))}
-            className="px-4 py-2 rounded-full border border-[#E2E8F0] bg-white hover:border-[#087F73] font-label font-semibold text-[#142D29] disabled:opacity-40 transition-colors"
+            className="px-4 py-2 rounded-full border border-[#E2E8F0] bg-white hover:border-[#007F7B] font-label font-semibold text-[#102F43] disabled:opacity-40 transition-colors"
           >
             ← Trang trước
           </button>
@@ -604,7 +604,7 @@ function ExploreContentInner({ inWorkspace = false } = {}) {
             type="button"
             disabled={page + 1 >= result.totalPages}
             onClick={() => setPage(p => p + 1)}
-            className="px-4 py-2 rounded-full border border-[#E2E8F0] bg-white hover:border-[#087F73] font-label font-semibold text-[#142D29] disabled:opacity-40 transition-colors"
+            className="px-4 py-2 rounded-full border border-[#E2E8F0] bg-white hover:border-[#007F7B] font-label font-semibold text-[#102F43] disabled:opacity-40 transition-colors"
           >
             Trang sau →
           </button>

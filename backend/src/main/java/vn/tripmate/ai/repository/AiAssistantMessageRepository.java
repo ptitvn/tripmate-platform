@@ -10,6 +10,8 @@ import java.util.Optional;
 public interface AiAssistantMessageRepository extends JpaRepository<AiAssistantMessage, String> {
     List<AiAssistantMessage> findByConversationIdOrderByCreatedAtAsc(String conversationId);
 
+    List<AiAssistantMessage> findByConversationIdInOrderByCreatedAtDesc(List<String> conversationIds);
+
     Optional<AiAssistantMessage> findByConversationIdAndRoleAndRequestId(String conversationId, String role, String requestId);
 
     long countByUserIdAndUsedLlmTrueAndCreatedAtAfter(Long userId, Instant after);

@@ -69,4 +69,9 @@ export const adminService = {
     apiClient.get(`/api/admin/audit-logs${actionType ? `?actionType=${actionType}` : ''}`),
   listAuditLogsPage: (params = {}) =>
     apiClient.get(`/api/admin/audit-logs/page${toQueryString(params)}`),
+  // Phase 17.1H: Admin Notification Campaigns
+  listNotificationCampaigns: () => apiClient.get('/api/admin/notifications/campaigns'),
+  createNotificationCampaign: (body) => apiClient.post('/api/admin/notifications/campaigns', body),
+  sendNotificationCampaign: (id) => apiClient.post(`/api/admin/notifications/campaigns/${id}/send`, {}),
+  cancelNotificationCampaign: (id) => apiClient.post(`/api/admin/notifications/campaigns/${id}/cancel`, {}),
 };

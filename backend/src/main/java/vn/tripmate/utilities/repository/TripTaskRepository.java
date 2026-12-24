@@ -11,4 +11,5 @@ public interface TripTaskRepository extends JpaRepository<TripTask, Long> {
     List<TripTask> findAllByTripIdOrderByDueDateAscIdAsc(Long tripId);
     Optional<TripTask> findByIdAndTripId(Long id, Long tripId);
     List<TripTask> findAllByStatusNotAndDueDateBetween(String excludedStatus, LocalDate from, LocalDate to);
+    List<TripTask> findAllByStatusNotAndDueDateIsNotNull(String excludedStatus);
 }

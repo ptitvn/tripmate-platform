@@ -14,7 +14,7 @@ import {
   splitMethodLabel,
 } from '@/services/finance.service';
 
-const CHART_COLORS = ['#103D35', '#087F73', '#C5A46D', '#2A9D8F', '#457B9D', '#E9C46A', '#E76F51', '#64748B'];
+const CHART_COLORS = ['#0B253B', '#007F7B', '#007F7B', '#2A9D8F', '#457B9D', '#E9C46A', '#E76F51', '#64748B'];
 
 function ActualSpendDonut({ categories = [], totalSpent = 0 }) {
   const active = categories.filter((c) => Number(c.actualSpentVnd || 0) > 0);
@@ -66,7 +66,7 @@ function ActualSpendDonut({ categories = [], totalSpent = 0 }) {
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-2">
           <span className="text-[10px] font-label uppercase text-[#64748B]">Thực chi</span>
-          <span className="tm-num text-xs font-extrabold text-[#142D29] leading-tight mt-0.5">
+          <span className="tm-num text-xs font-extrabold text-[#102F43] leading-tight mt-0.5">
             {formatVnd(totalSpent)}
           </span>
         </div>
@@ -76,7 +76,7 @@ function ActualSpendDonut({ categories = [], totalSpent = 0 }) {
           <div key={s.code} className="flex items-center justify-between gap-2 text-xs">
             <span className="inline-flex items-center gap-2 min-w-0">
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
-              <span className="text-[#142D29] truncate">{s.label}</span>
+              <span className="text-[#102F43] truncate">{s.label}</span>
             </span>
             <span className="tm-num font-semibold text-[#64748B] shrink-0">
               {formatVnd(s.val)} ({s.pct}%)
@@ -331,9 +331,9 @@ function BudgetPageInner() {
   return (
     <WorkspaceLayout>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6 tm-tab-panel">
-        <div className="rounded-[24px] bg-[#103D35] text-white p-6 sm:p-8 shadow-[0_14px_38px_-16px_rgba(16,61,53,0.4)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="rounded-[24px] border border-white/35 bg-[linear-gradient(115deg,#07525F_0%,#007D7A_55%,#07877F_100%)] text-white p-6 sm:p-8 shadow-[0_12px_32px_rgba(0,125,122,0.16)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <p className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#E5C992]">
+            <p className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#A7F3E8]">
               Quản lý tài chính chuyến đi • 0 AI Credit
             </p>
             <h1 className="font-headline text-2xl sm:text-3xl font-extrabold text-white mt-1">
@@ -352,12 +352,12 @@ function BudgetPageInner() {
                 aria-label="Chọn chuyến đi"
               >
                 {!selectedTripId && (
-                  <option value="" className="text-[#142D29]">
+                  <option value="" className="text-[#102F43]">
                     Chọn chuyến đi…
                   </option>
                 )}
                 {trips.map((t) => (
-                  <option key={t.id} value={t.id} className="text-[#142D29]">
+                  <option key={t.id} value={t.id} className="text-[#102F43]">
                     {t.title} ({t.destination})
                   </option>
                 ))}
@@ -365,13 +365,13 @@ function BudgetPageInner() {
             )}
             <Link
               href={selectedTripId ? `/app/split?tripId=${selectedTripId}` : '/app/split'}
-              className="rounded-full bg-[#C5A46D] hover:bg-[#d4b681] px-4 py-2 text-xs sm:text-sm font-label font-bold text-[#103D35] transition-colors"
+              className="rounded-full bg-white hover:bg-[#E6F7F7] px-4 py-2 text-xs sm:text-sm font-label font-bold text-[#0B253B] shadow-sm transition-colors"
             >
               + Thêm khoản chi
             </Link>
             <Link
               href={selectedTripId ? `/app/split?tripId=${selectedTripId}` : '/app/split'}
-              className="rounded-full bg-[#087F73] hover:bg-[#06665D] px-4 py-2 text-xs sm:text-sm font-label font-semibold text-white transition-colors"
+              className="ocean-btn-ai"
             >
               Chia tiền &amp; Công nợ
             </Link>
@@ -404,10 +404,10 @@ function BudgetPageInner() {
               Tạo chuyến đi thủ công hoặc chuyển lịch trình từ AI Travel Planner để bắt đầu quản lý ngân sách.
             </p>
             <div className="flex justify-center gap-3 pt-2">
-              <Link href="/app/trips" className="rounded-full bg-[#103D35] px-5 py-2 text-xs font-label font-semibold text-white">
+              <Link href="/app/trips" className="rounded-full bg-[#0B253B] px-5 py-2 text-xs font-label font-semibold text-white">
                 Đi tới Chuyến đi của tôi
               </Link>
-              <Link href="/app/ai-planner" className="rounded-full border border-[#E2E8F0] px-5 py-2 text-xs font-label font-semibold text-[#142D29]">
+              <Link href="/app/ai-planner" className="rounded-full border border-[#E2E8F0] px-5 py-2 text-xs font-label font-semibold text-[#102F43]">
                 Lập lịch trình AI
               </Link>
             </div>
@@ -444,7 +444,7 @@ function BudgetPageInner() {
               }`}>
                 <p className="text-[11px] font-label uppercase tracking-wider text-[#64748B]">Còn lại</p>
                 <p className={`font-headline text-xl font-extrabold tm-num mt-1 ${
-                  isOverBudget ? 'text-error' : isUnsetBudget ? 'text-amber-800' : 'text-[#087F73]'
+                  isOverBudget ? 'text-error' : isUnsetBudget ? 'text-amber-800' : 'text-[#007F7B]'
                 }`}>
                   {isUnsetBudget ? 'Chưa đặt' : formatVnd(remainingVal)}
                 </p>
@@ -456,16 +456,16 @@ function BudgetPageInner() {
                       : `Chưa phân bổ: ${formatVnd(summary.unallocatedBudgetVnd)}`}
                 </p>
               </div>
-              <div className="rounded-[20px] border border-[#087F73]/30 bg-[#DCEDE5]/35 p-4 shadow-xs">
-                <p className="text-[11px] font-label uppercase tracking-wider text-[#103D35]">Đã chi thực tế</p>
-                <p className="font-headline text-xl font-extrabold text-[#087F73] tm-num mt-1">{formatVnd(actualSpentVal)}</p>
-                <p className="text-xs text-[#103D35] tm-num mt-1">
+              <div className="rounded-[20px] border border-[#007F7B]/30 bg-[#E6F7F7]/35 p-4 shadow-xs">
+                <p className="text-[11px] font-label uppercase tracking-wider text-[#0B253B]">Đã chi thực tế</p>
+                <p className="font-headline text-xl font-extrabold text-[#007F7B] tm-num mt-1">{formatVnd(actualSpentVal)}</p>
+                <p className="text-xs text-[#0B253B] tm-num mt-1">
                   {isUnsetBudget ? 'Chưa có hạn mức' : <>Đã dùng: <strong>{summary.budgetUsagePercent}%</strong></>}
                 </p>
               </div>
               <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
                 <p className="text-[11px] font-label uppercase tracking-wider text-[#64748B]">Ngân sách đặt</p>
-                <p className="font-headline text-xl font-extrabold text-[#142D29] tm-num mt-1">
+                <p className="font-headline text-xl font-extrabold text-[#102F43] tm-num mt-1">
                   {isUnsetBudget ? '0 ₫ (Chưa đặt)' : formatVnd(totalBudgetVal)}
                 </p>
                 <p className="text-xs text-[#64748B] tm-num mt-1">
@@ -473,8 +473,8 @@ function BudgetPageInner() {
                 </p>
               </div>
               <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
-                <p className="text-[11px] font-label uppercase tracking-wider text-[#C5A46D]">Dự toán AI / Lịch trình</p>
-                <p className="font-headline text-xl font-extrabold text-[#142D29] tm-num mt-1">
+                <p className="text-[11px] font-label uppercase tracking-wider text-[#007F7B]">Dự toán AI / Lịch trình</p>
+                <p className="font-headline text-xl font-extrabold text-[#102F43] tm-num mt-1">
                   {formatVnd(summary.aiBaselineBudgetVnd || summary.estimatedTripCostVnd)}
                 </p>
                 <p className="text-xs text-[#64748B] tm-num mt-1">
@@ -483,7 +483,7 @@ function BudgetPageInner() {
               </div>
               <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
                 <p className="text-[11px] font-label uppercase tracking-wider text-[#64748B]">Chi phí / thành viên</p>
-                <p className="font-headline text-xl font-extrabold text-[#142D29] tm-num mt-1">
+                <p className="font-headline text-xl font-extrabold text-[#102F43] tm-num mt-1">
                   {formatVnd(expenseSummary?.averagePerMemberVnd || 0)}
                 </p>
                 <p className="text-xs text-[#64748B] tm-num mt-1">
@@ -496,10 +496,10 @@ function BudgetPageInner() {
             <div className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-xs flex flex-col gap-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#C5A46D]">
+                  <span className="text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#007F7B]">
                     Biểu đồ dữ liệu thực tế
                   </span>
-                  <h2 className="font-headline text-base font-bold text-[#142D29]">Phân bổ chi tiêu thực tế theo danh mục</h2>
+                  <h2 className="font-headline text-base font-bold text-[#102F43]">Phân bổ chi tiêu thực tế theo danh mục</h2>
                 </div>
                 <span className="text-xs text-[#64748B]">Số liệu tính trực tiếp từ giao dịch đã ghi nhận</span>
               </div>
@@ -558,7 +558,7 @@ function BudgetPageInner() {
                     <p className="text-[11px] text-emerald-700">{aiContext.privacyNote}</p>
                     <Link
                       href={`/app/trips/${selectedTripId}`}
-                      className="inline-block text-xs font-semibold text-[#087F73] hover:underline"
+                      className="inline-block text-xs font-semibold text-[#007F7B] hover:underline"
                     >
                       Mở lịch trình chuyến đi để AI đề xuất điều chỉnh →
                     </Link>
@@ -687,7 +687,7 @@ function BudgetPageInner() {
               {visibleExpenses.length === 0 ? (
                 <p className="text-sm text-on-surface-muted py-4 text-center">
                   Chưa có khoản chi nào phù hợp. Chuyển sang trang{' '}
-                  <Link href={selectedTripId ? `/app/split?tripId=${selectedTripId}` : '/app/split'} className="text-[#087F73] font-semibold underline">Chia tiền nhóm</Link> để thêm khoản chi đầu tiên.
+                  <Link href={selectedTripId ? `/app/split?tripId=${selectedTripId}` : '/app/split'} className="text-[#007F7B] font-semibold underline">Chia tiền nhóm</Link> để thêm khoản chi đầu tiên.
                 </p>
               ) : (
                 <>
@@ -712,7 +712,7 @@ function BudgetPageInner() {
                             <td className="py-2.5 pr-3 font-medium text-on-surface">
                               {ex.title}
                               {ex.relatedAccommodationId && (
-                                <span className="ml-1.5 rounded bg-[#DCEDE5] px-1.5 py-0.5 text-[10px] font-semibold text-[#103D35]">
+                                <span className="ml-1.5 rounded bg-[#E6F7F7] px-1.5 py-0.5 text-[10px] font-semibold text-[#0B253B]">
                                   Lưu trú
                                 </span>
                               )}
@@ -745,12 +745,12 @@ function BudgetPageInner() {
                       <div key={ex.id} className="rounded-xl border border-[#E2E8F0] p-3.5 text-xs space-y-1.5">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="font-semibold text-[#142D29] truncate">{ex.title}</p>
+                            <p className="font-semibold text-[#102F43] truncate">{ex.title}</p>
                             <p className="text-[11px] text-[#64748B] tm-num">
                               {ex.expenseDate} · {categoryLabel(ex.category)} · {ex.paidByMemberName} trả
                             </p>
                           </div>
-                          <span className="font-headline font-bold text-[#087F73] tm-num shrink-0">
+                          <span className="font-headline font-bold text-[#007F7B] tm-num shrink-0">
                             {formatVnd(ex.amountVnd)}
                           </span>
                         </div>

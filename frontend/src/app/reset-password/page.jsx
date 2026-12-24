@@ -51,7 +51,8 @@ function ResetPasswordContent() {
 
   return (
     <AuthSplitShell
-      imageSrc="/images/auth/forgot-hoian.webp"
+      immersive
+      imageSrc="/images/destinations/sa-pa/dinh-fansipan.webp"
       imageAlt="Chùa Cầu tại Phố cổ Hội An, Quảng Nam, Việt Nam"
       locationLabel="Chùa Cầu, Phố cổ Hội An"
       imageCredit="Wikimedia Commons (CC BY-SA 4.0 · Steffen Schmitz)"

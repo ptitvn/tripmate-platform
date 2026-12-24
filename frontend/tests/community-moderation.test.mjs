@@ -13,21 +13,23 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SRC_DIR = path.resolve(__dirname, '../src');
 
-test('Phase 17.1C: all 8 official violation categories are defined and localized in Vietnamese', () => {
-  assert.equal(VIOLATION_CATEGORIES.length, 8);
+test('Phase 17.1C: all 9 official violation categories are defined and localized in Vietnamese', () => {
+  assert.equal(VIOLATION_CATEGORIES.length, 9);
   const codes = VIOLATION_CATEGORIES.map((c) => c.code);
   assert.deepEqual(codes, [
     'SPAM_ADS',
     'SCAM_FRAUD',
     'MISLEADING_INFO',
-    'OFFENSIVE_LANGUAGE',
     'INAPPROPRIATE_CONTENT',
-    'PRIVACY_VIOLATION',
+    'OFFENSIVE_LANGUAGE',
     'COPYRIGHT_VIOLATION',
+    'PRIVACY_VIOLATION',
+    'DANGEROUS_CONTENT',
     'OTHER',
   ]);
-  assert.equal(translateViolationCategory('SPAM_ADS'), 'Spam và quảng cáo');
-  assert.equal(translateViolationCategory('SCAM_FRAUD'), 'Nội dung lừa đảo');
+  assert.equal(translateViolationCategory('SPAM_ADS'), 'Spam hoặc quảng cáo');
+  assert.equal(translateViolationCategory('SCAM_FRAUD'), 'Lừa đảo');
+  assert.equal(translateViolationCategory('DANGEROUS_CONTENT'), 'Nội dung nguy hiểm');
   assert.equal(translateViolationCategory('COPYRIGHT_VIOLATION'), 'Vi phạm bản quyền');
 });
 

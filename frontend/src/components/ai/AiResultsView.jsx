@@ -47,22 +47,22 @@ export default function AiResultsView({
   return (
     <div className="flex flex-col gap-6 tm-tab-panel">
       {/* Header summary */}
-      <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-[0_8px_28px_-14px_rgba(16,61,53,0.08)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-[0_8px_28px_-14px_rgba(11,37,59,0.08)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-3 py-0.5 rounded-full bg-[#103D35] text-white font-label text-xs font-semibold">
+            <span className="px-3 py-0.5 rounded-full bg-[#0B253B] text-white font-label text-xs font-semibold">
               {generation.destination}
             </span>
-            <span className="px-3 py-0.5 rounded-full bg-[#DCEDE5] text-[#103D35] tm-num text-xs font-semibold">
+            <span className="px-3 py-0.5 rounded-full bg-[#E6F7F7] text-[#0B253B] tm-num text-xs font-semibold">
               {generation.durationDays} ngày • {generation.travelerCount} người
             </span>
             {generation.requestedBudget > 0 && (
-              <span className="px-3 py-0.5 rounded-full bg-[#F8F7F3] border border-[#E2E8F0] tm-num text-xs text-[#142D29]">
-                Mục tiêu: <strong className="text-[#087F73]">{money(generation.requestedBudget)}</strong>
+              <span className="px-3 py-0.5 rounded-full bg-[#F8F7F3] border border-[#E2E8F0] tm-num text-xs text-[#102F43]">
+                Mục tiêu: <strong className="text-[#007F7B]">{money(generation.requestedBudget)}</strong>
               </span>
             )}
           </div>
-          <h2 className="font-headline text-xl sm:text-2xl font-extrabold text-[#142D29] tracking-tight">
+          <h2 className="font-headline text-xl sm:text-2xl font-extrabold text-[#102F43] tracking-tight">
             3 Phương án du lịch cá nhân hóa dành cho bạn
           </h2>
           <p className="text-xs text-[#64748B] max-w-2xl">
@@ -76,7 +76,7 @@ export default function AiResultsView({
               type="button"
               onClick={() => setViewMode('cards')}
               className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-label text-xs font-semibold transition-all ${
-                viewMode === 'cards' ? 'bg-[#103D35] text-white shadow-xs' : 'text-[#64748B] hover:text-[#142D29]'
+                viewMode === 'cards' ? 'bg-[#0B253B] text-white shadow-xs' : 'text-[#64748B] hover:text-[#102F43]'
               }`}
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">grid_view</span>
@@ -86,7 +86,7 @@ export default function AiResultsView({
               type="button"
               onClick={() => setViewMode('compare')}
               className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-label text-xs font-semibold transition-all ${
-                viewMode === 'compare' ? 'bg-[#103D35] text-white shadow-xs' : 'text-[#64748B] hover:text-[#142D29]'
+                viewMode === 'compare' ? 'bg-[#0B253B] text-white shadow-xs' : 'text-[#64748B] hover:text-[#102F43]'
               }`}
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">compare</span>
@@ -96,7 +96,7 @@ export default function AiResultsView({
           <button
             type="button"
             onClick={onEditPreferences}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#E2E8F0] bg-white text-[#142D29] hover:border-[#087F73] font-label text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#E2E8F0] bg-white text-[#102F43] hover:border-[#007F7B] font-label text-xs font-semibold transition-colors"
           >
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span>
             <span>Sửa khảo sát</span>
@@ -122,14 +122,14 @@ export default function AiResultsView({
         return (
           <div
             role="status"
-            className="rounded-[22px] bg-[#103D35] text-white p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-[0_14px_34px_-16px_rgba(16,61,53,0.45)]"
+            className="rounded-[22px] bg-[#0B253B] text-white p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-[0_14px_34px_-16px_rgba(11,37,59,0.45)]"
           >
             <div className="flex items-start gap-3">
               <span className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-[22px] text-[#E5C992]">check_circle</span>
+                <span className="material-symbols-outlined text-[22px] text-[#A7F3E8]">check_circle</span>
               </span>
               <div>
-                <p className="text-[11px] font-label uppercase tracking-wider text-[#E5C992]">
+                <p className="text-[11px] font-label uppercase tracking-wider text-[#A7F3E8]">
                   Phương án đang chọn
                 </p>
                 <p className="font-headline text-base sm:text-lg font-bold text-white mt-0.5">
@@ -146,7 +146,7 @@ export default function AiResultsView({
               type="button"
               disabled={generatingItinerary || notEnoughCredits}
               onClick={() => onGenerateItinerary && onGenerateItinerary(generation.selectedOptionId)}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#087F73] hover:bg-[#06665D] text-white font-label text-xs sm:text-sm font-semibold transition-all disabled:opacity-50 shrink-0 shadow-md"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#007F7B] hover:bg-[#006C69] text-white font-label text-xs sm:text-sm font-semibold transition-all disabled:opacity-50 shrink-0 shadow-md"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 {existingItineraryForSelected ? 'visibility' : 'auto_awesome'}
@@ -181,10 +181,10 @@ export default function AiResultsView({
                 style={{ animationDelay: `${idx * 70}ms` }}
                 className={`group rounded-[22px] bg-white overflow-hidden flex flex-col justify-between tm-card-hover tm-slide-up transition-all ${
                   isSelected
-                    ? 'border-2 border-[#103D35] shadow-[0_14px_34px_-14px_rgba(16,61,53,0.22)] ring-2 ring-[#103D35]/15'
+                    ? 'border-2 border-[#0B253B] shadow-[0_14px_34px_-14px_rgba(11,37,59,0.22)] ring-2 ring-[#0B253B]/15'
                     : isAsking
-                      ? 'border-2 border-[#087F73] shadow-[0_12px_28px_-14px_rgba(8,127,115,0.24)] ring-2 ring-[#087F73]/20'
-                      : 'border border-[#E2E8F0] hover:border-[#087F73]/60 shadow-[0_8px_24px_-14px_rgba(16,61,53,0.1)]'
+                      ? 'border-2 border-[#007F7B] shadow-[0_12px_28px_-14px_rgba(0,127,123,0.24)] ring-2 ring-[#007F7B]/20'
+                      : 'border border-[#E2E8F0] hover:border-[#007F7B]/60 shadow-[0_8px_24px_-14px_rgba(11,37,59,0.1)]'
                 }`}
               >
                 <div className="flex flex-col flex-1">
@@ -195,23 +195,23 @@ export default function AiResultsView({
                     variantIndex={idx}
                     aspectClass="aspect-[16/10]"
                   >
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#103D35]/80 via-transparent to-black/20" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0B253B]/80 via-transparent to-black/20" />
                     <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
-                      <span className="px-3 py-1 rounded-full bg-white/95 backdrop-blur-sm text-[#103D35] font-label text-[11px] font-bold shadow-xs">
+                      <span className="px-3 py-1 rounded-full bg-white/95 backdrop-blur-sm text-[#0B253B] font-label text-[11px] font-bold shadow-xs">
                         Phương án {idx + 1}
                       </span>
                       {opt.travelStyle && (
-                        <span className="px-2.5 py-1 rounded-full bg-[#103D35]/85 backdrop-blur-sm text-[#E5C992] font-label text-[11px] font-semibold">
+                        <span className="px-2.5 py-1 rounded-full bg-[#0B253B]/85 backdrop-blur-sm text-[#A7F3E8] font-label text-[11px] font-semibold">
                           {opt.travelStyle}
                         </span>
                       )}
                       {isAsking && (
-                        <span className="px-2.5 py-1 rounded-full bg-[#087F73] text-white font-label text-[11px] font-bold shadow-xs">
+                        <span className="px-2.5 py-1 rounded-full bg-[#007F7B] text-white font-label text-[11px] font-bold shadow-xs">
                           Đang hỏi AI
                         </span>
                       )}
                       {isModified && (
-                        <span className="px-2.5 py-1 rounded-full bg-[#E5C992] text-[#103D35] font-label text-[11px] font-bold shadow-xs">
+                        <span className="px-2.5 py-1 rounded-full bg-[#A7F3E8] text-[#0B253B] font-label text-[11px] font-bold shadow-xs">
                           Đã chỉnh qua AI
                         </span>
                       )}
@@ -230,7 +230,7 @@ export default function AiResultsView({
 
                   <div className="p-5 sm:p-6 flex flex-col gap-4 flex-1">
                     <div>
-                      <h3 className="font-headline text-lg font-bold text-[#142D29] leading-snug">{opt.title}</h3>
+                      <h3 className="font-headline text-lg font-bold text-[#102F43] leading-snug">{opt.title}</h3>
                       <p className="font-body text-xs sm:text-sm text-[#64748B] mt-1.5 leading-relaxed">{opt.description}</p>
                     </div>
 
@@ -238,18 +238,18 @@ export default function AiResultsView({
                     <div className="rounded-2xl bg-[#F8F7F3] border border-[#E2E8F0] p-4 flex flex-col gap-1.5">
                       <div className="flex items-baseline justify-between gap-2">
                         <span className="text-xs text-[#64748B]">Tổng chi phí dự kiến</span>
-                        <span className={`tm-num text-lg font-extrabold ${overBudget ? 'text-error' : 'text-[#087F73]'}`}>
+                        <span className={`tm-num text-lg font-extrabold ${overBudget ? 'text-error' : 'text-[#007F7B]'}`}>
                           {money(opt.estimatedTotalCost)}
                         </span>
                       </div>
                       <div className="flex items-baseline justify-between gap-2 text-xs">
                         <span className="text-[#64748B]">Bình quân mỗi người</span>
-                        <span className="tm-num font-bold text-[#142D29]">
+                        <span className="tm-num font-bold text-[#102F43]">
                           {money(opt.estimatedCostPerPerson)}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-2 text-[11px] text-[#64748B] pt-1.5 border-t border-[#E2E8F0] mt-1">
-                        <span>Mức nghỉ ngơi: <strong className="text-[#142D29]">{opt.restLevel || 'Cân bằng'}</strong></span>
+                        <span>Mức nghỉ ngơi: <strong className="text-[#102F43]">{opt.restLevel || 'Cân bằng'}</strong></span>
                         <span>Dự toán tham khảo</span>
                       </div>
                     </div>
@@ -260,10 +260,10 @@ export default function AiResultsView({
                         <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                           Hoạt động nổi bật
                         </span>
-                        <ul className="flex flex-col gap-1.5 text-xs sm:text-sm text-[#142D29]">
+                        <ul className="flex flex-col gap-1.5 text-xs sm:text-sm text-[#102F43]">
                           {opt.highlights.map((h, i) => (
                             <li key={i} className="flex items-start gap-2">
-                              <span className="material-symbols-outlined text-[15px] text-[#087F73] shrink-0 mt-0.5" aria-hidden="true">check_circle</span>
+                              <span className="material-symbols-outlined text-[15px] text-[#007F7B] shrink-0 mt-0.5" aria-hidden="true">check_circle</span>
                               <span>{h}</span>
                             </li>
                           ))}
@@ -273,11 +273,11 @@ export default function AiResultsView({
 
                     {/* Matching Reasons (grounded, no fake % score) */}
                     {opt.matchingReasons?.length > 0 && (
-                      <div className="rounded-2xl bg-[#DCEDE5]/45 border border-[#087F73]/20 p-3.5 flex flex-col gap-1.5">
-                        <span className="font-label text-[11px] font-bold uppercase tracking-wider text-[#103D35]">
+                      <div className="rounded-2xl bg-[#E6F7F7]/45 border border-[#007F7B]/20 p-3.5 flex flex-col gap-1.5">
+                        <span className="font-label text-[11px] font-bold uppercase tracking-wider text-[#0B253B]">
                           Lý do phù hợp với sở thích của bạn
                         </span>
-                        <ul className="list-disc pl-4 text-xs text-[#142D29] flex flex-col gap-1">
+                        <ul className="list-disc pl-4 text-xs text-[#102F43] flex flex-col gap-1">
                           {opt.matchingReasons.map((r, i) => (
                             <li key={i}>{r}</li>
                           ))}
@@ -289,17 +289,17 @@ export default function AiResultsView({
                     <div className="flex flex-col gap-2 text-xs pt-1">
                       {opt.advantages?.length > 0 && (
                         <div className="flex items-start gap-1.5">
-                          <span className="material-symbols-outlined text-[15px] text-[#087F73] shrink-0 mt-0.5" aria-hidden="true">thumb_up</span>
-                          <p className="text-[#142D29]">
-                            <strong className="text-[#087F73]">Ưu điểm:</strong> {opt.advantages.join(' • ')}
+                          <span className="material-symbols-outlined text-[15px] text-[#007F7B] shrink-0 mt-0.5" aria-hidden="true">thumb_up</span>
+                          <p className="text-[#102F43]">
+                            <strong className="text-[#007F7B]">Ưu điểm:</strong> {opt.advantages.join(' • ')}
                           </p>
                         </div>
                       )}
                       {opt.tradeOffs?.length > 0 && (
                         <div className="flex items-start gap-1.5">
-                          <span className="material-symbols-outlined text-[15px] text-[#C5A46D] shrink-0 mt-0.5" aria-hidden="true">info</span>
+                          <span className="material-symbols-outlined text-[15px] text-[#007F7B] shrink-0 mt-0.5" aria-hidden="true">info</span>
                           <p className="text-[#64748B]">
-                            <strong className="text-[#142D29]">Hạn chế / Đánh đổi:</strong> {opt.tradeOffs.join(' • ')}
+                            <strong className="text-[#102F43]">Hạn chế / Đánh đổi:</strong> {opt.tradeOffs.join(' • ')}
                           </p>
                         </div>
                       )}
@@ -309,19 +309,19 @@ export default function AiResultsView({
                     {isExpanded && (
                       <div className="pt-3 border-t border-[#E2E8F0] flex flex-col gap-3 text-xs tm-tab-panel">
                         <div>
-                          <p className="font-label font-semibold text-[#142D29] mb-2">Phân bổ dự toán tham khảo</p>
+                          <p className="font-label font-semibold text-[#102F43] mb-2">Phân bổ dự toán tham khảo</p>
                           <div className="grid grid-cols-2 gap-1.5">
                             {BREAKDOWN_LABELS.map(([key, label]) => (
                               <div key={key} className="flex items-center justify-between bg-[#F8F7F3] rounded-lg px-2.5 py-1.5">
                                 <span className="text-[#64748B]">{label}</span>
-                                <span className="tm-num font-semibold text-[#142D29]">{money(opt.budgetBreakdown?.[key] || 0)}</span>
+                                <span className="tm-num font-semibold text-[#102F43]">{money(opt.budgetBreakdown?.[key] || 0)}</span>
                               </div>
                             ))}
                           </div>
                         </div>
                         {opt.dailyOverview?.length > 0 && (
                           <div>
-                            <p className="font-label font-semibold text-[#142D29] mb-1.5">Tóm tắt từng ngày</p>
+                            <p className="font-label font-semibold text-[#102F43] mb-1.5">Tóm tắt từng ngày</p>
                             <ul className="list-disc pl-4 flex flex-col gap-1 text-[#64748B]">
                               {opt.dailyOverview.map((d, i) => (
                                 <li key={i}>{d}</li>
@@ -347,7 +347,7 @@ export default function AiResultsView({
                     <button
                       type="button"
                       onClick={() => setExpandedOptionId(isExpanded ? null : opt.optionId)}
-                      className="flex-1 py-2 px-3 rounded-full border border-[#E2E8F0] bg-[#F8F7F3] hover:border-[#087F73] font-label text-xs font-semibold text-[#142D29] transition-colors"
+                      className="flex-1 py-2 px-3 rounded-full border border-[#E2E8F0] bg-[#F8F7F3] hover:border-[#007F7B] font-label text-xs font-semibold text-[#102F43] transition-colors"
                     >
                       {isExpanded ? 'Thu gọn' : 'Chi tiết dự toán'}
                     </button>
@@ -357,8 +357,8 @@ export default function AiResultsView({
                         onClick={() => onAskAiOption(opt.optionId)}
                         className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full border font-label text-xs font-semibold transition-colors shrink-0 ${
                           isAsking
-                            ? 'border-[#087F73] bg-[#DCEDE5] text-[#103D35]'
-                            : 'border-[#087F73]/40 bg-white text-[#087F73] hover:bg-[#DCEDE5]/60'
+                            ? 'border-[#007F7B] bg-[#E6F7F7] text-[#0B253B]'
+                            : 'border-[#007F7B]/40 bg-white text-[#007F7B] hover:bg-[#E6F7F7]/60'
                         }`}
                       >
                         <span className="material-symbols-outlined text-[15px]" aria-hidden="true">forum</span>
@@ -371,7 +371,7 @@ export default function AiResultsView({
                       type="button"
                       disabled={restoringOptionId === opt.optionId}
                       onClick={() => onRestoreOriginalOption(opt.optionId)}
-                      className="w-full py-1.5 rounded-full border border-dashed border-[#087F73]/40 text-[11px] font-label font-semibold text-[#087F73] hover:bg-[#F8F7F3] transition-colors disabled:opacity-50"
+                      className="w-full py-1.5 rounded-full border border-dashed border-[#007F7B]/40 text-[11px] font-label font-semibold text-[#007F7B] hover:bg-[#F8F7F3] transition-colors disabled:opacity-50"
                     >
                       {restoringOptionId === opt.optionId ? 'Đang khôi phục bản gốc…' : 'Khôi phục bản gốc ban đầu (0 Credit)'}
                     </button>
@@ -382,8 +382,8 @@ export default function AiResultsView({
                     onClick={() => onSelectOption(opt.optionId)}
                     className={`w-full py-2.5 rounded-full font-label text-xs sm:text-sm font-semibold transition-all ${
                       isSelected
-                        ? 'bg-[#103D35]/10 text-[#103D35] border border-[#103D35]/30'
-                        : 'bg-[#087F73] text-white hover:bg-[#06665D]'
+                        ? 'bg-[#0B253B]/10 text-[#0B253B] border border-[#0B253B]/30'
+                        : 'bg-[#007F7B] text-white hover:bg-[#006C69]'
                     }`}
                   >
                     {selectingId === opt.optionId
@@ -397,9 +397,9 @@ export default function AiResultsView({
                       type="button"
                       disabled={generatingItinerary || (!existingItineraryForSelected && quota && quota.creditsRemaining < 2)}
                       onClick={() => onGenerateItinerary(opt.optionId)}
-                      className="w-full py-2.5 px-4 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white font-label text-xs sm:text-sm font-bold transition-all disabled:opacity-50 inline-flex items-center justify-center gap-1.5 shadow-sm"
+                      className="w-full py-2.5 px-4 rounded-full bg-[#0B253B] hover:bg-[#007F7B] text-white font-label text-xs sm:text-sm font-bold transition-all disabled:opacity-50 inline-flex items-center justify-center gap-1.5 shadow-sm"
                     >
-                      <span className="material-symbols-outlined text-[17px] text-[#E5C992]" aria-hidden="true">
+                      <span className="material-symbols-outlined text-[17px] text-[#A7F3E8]" aria-hidden="true">
                         {existingItineraryForSelected ? 'visibility' : 'auto_awesome'}
                       </span>
                       <span>
@@ -422,13 +422,13 @@ export default function AiResultsView({
 
       {/* SAVED CUSTOM / COMBINED OPTIONS (from scope "all") */}
       {customOptions.length > 0 && (
-        <section className="rounded-[22px] border border-[#087F73]/30 bg-[#F8F7F3] p-5 sm:p-6 flex flex-col gap-4">
+        <section className="rounded-[22px] border border-[#007F7B]/30 bg-[#F8F7F3] p-5 sm:p-6 flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#087F73]">
+              <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#007F7B]">
                 Bản tùy chỉnh từ trợ lý AI • 3 phương án gốc vẫn được giữ nguyên
               </span>
-              <h3 className="font-headline text-lg font-bold text-[#142D29]">
+              <h3 className="font-headline text-lg font-bold text-[#102F43]">
                 Phương án riêng bạn đã lưu ({customOptions.length})
               </h3>
             </div>
@@ -442,38 +442,38 @@ export default function AiResultsView({
                   key={opt.optionId}
                   className={`rounded-2xl bg-white p-5 flex flex-col justify-between gap-4 transition-all ${
                     isSelected
-                      ? 'border-2 border-[#103D35] shadow-md'
+                      ? 'border-2 border-[#0B253B] shadow-md'
                       : isAsking
-                        ? 'border-2 border-[#087F73] shadow-sm'
+                        ? 'border-2 border-[#007F7B] shadow-sm'
                         : 'border border-[#E2E8F0]'
                   }`}
                 >
                   <div className="flex flex-col gap-2.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#103D35] text-[#E5C992] font-label text-[11px] font-bold">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#0B253B] text-[#A7F3E8] font-label text-[11px] font-bold">
                         Bản riêng {idx + 1}
                       </span>
                       {opt.travelStyle && (
-                        <span className="px-2.5 py-0.5 rounded-full bg-[#DCEDE5] text-[#103D35] font-label text-[11px] font-semibold">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#E6F7F7] text-[#0B253B] font-label text-[11px] font-semibold">
                           {opt.travelStyle}
                         </span>
                       )}
                       {isAsking && (
-                        <span className="px-2.5 py-0.5 rounded-full bg-[#087F73] text-white font-label text-[11px] font-bold">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#007F7B] text-white font-label text-[11px] font-bold">
                           Đang hỏi AI
                         </span>
                       )}
                     </div>
-                    <h4 className="font-headline text-base font-bold text-[#142D29]">{opt.title}</h4>
+                    <h4 className="font-headline text-base font-bold text-[#102F43]">{opt.title}</h4>
                     <p className="text-xs text-[#64748B] leading-relaxed">{opt.description}</p>
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F8F7F3] border border-[#E2E8F0] px-3.5 py-2.5 text-xs">
                       <span className="text-[#64748B]">Dự toán tham khảo</span>
-                      <span className="tm-num font-extrabold text-[#087F73]">
+                      <span className="tm-num font-extrabold text-[#007F7B]">
                         {money(opt.estimatedTotalCost)} ({money(opt.estimatedCostPerPerson)}/người)
                       </span>
                     </div>
                     {opt.dailyOverview?.length > 0 && (
-                      <ul className="list-disc pl-4 text-xs text-[#142D29] flex flex-col gap-1">
+                      <ul className="list-disc pl-4 text-xs text-[#102F43] flex flex-col gap-1">
                         {opt.dailyOverview.map((d, i) => (
                           <li key={i}>{d}</li>
                         ))}
@@ -485,7 +485,7 @@ export default function AiResultsView({
                       <button
                         type="button"
                         onClick={() => onAskAiOption(opt.optionId)}
-                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full border border-[#087F73]/40 text-[#087F73] hover:bg-[#DCEDE5]/60 font-label text-xs font-semibold transition-colors"
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full border border-[#007F7B]/40 text-[#007F7B] hover:bg-[#E6F7F7]/60 font-label text-xs font-semibold transition-colors"
                       >
                         <span className="material-symbols-outlined text-[15px]" aria-hidden="true">forum</span>
                         <span>Hỏi AI</span>
@@ -496,7 +496,7 @@ export default function AiResultsView({
                       disabled={selectingId === opt.optionId}
                       onClick={() => onSelectOption(opt.optionId)}
                       className={`flex-1 py-2 px-4 rounded-full font-label text-xs font-semibold transition-colors ${
-                        isSelected ? 'bg-[#103D35] text-white' : 'bg-[#087F73] text-white hover:bg-[#06665D]'
+                        isSelected ? 'bg-[#0B253B] text-white' : 'bg-[#007F7B] text-white hover:bg-[#006C69]'
                       }`}
                     >
                       {isSelected ? '✓ Đã chọn bản riêng này' : 'Chọn bản riêng này'}
@@ -511,13 +511,13 @@ export default function AiResultsView({
 
       {/* ALTERNATIVE / COMBINE CTA BELOW THE 3 CARDS */}
       {onAskAiAlternative && (
-        <section className="rounded-[22px] border border-dashed border-[#087F73]/45 bg-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_6px_20px_-14px_rgba(16,61,53,0.12)]">
+        <section className="rounded-[22px] border border-dashed border-[#007F7B]/45 bg-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_6px_20px_-14px_rgba(11,37,59,0.12)]">
           <div className="flex items-start gap-3.5">
-            <span className="w-10 h-10 rounded-xl bg-[#DCEDE5] text-[#103D35] flex items-center justify-center shrink-0">
+            <span className="w-10 h-10 rounded-xl bg-[#E6F7F7] text-[#0B253B] flex items-center justify-center shrink-0">
               <span className="material-symbols-outlined text-[21px]" aria-hidden="true">auto_awesome</span>
             </span>
             <div>
-              <h3 className="font-headline text-base font-bold text-[#142D29]">
+              <h3 className="font-headline text-base font-bold text-[#102F43]">
                 Chưa ưng cả ba? Nhờ AI gợi ý khác
               </h3>
               <p className="text-xs text-[#64748B] mt-0.5 max-w-xl">
@@ -528,7 +528,7 @@ export default function AiResultsView({
           <button
             type="button"
             onClick={onAskAiAlternative}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white font-label text-xs sm:text-sm font-semibold transition-colors shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#0B253B] hover:bg-[#007F7B] text-white font-label text-xs sm:text-sm font-semibold transition-colors shrink-0"
           >
             <span className="material-symbols-outlined text-[17px]" aria-hidden="true">forum</span>
             <span>Nhờ AI gợi ý khác</span>
@@ -546,10 +546,10 @@ export default function AiResultsView({
                 .map(n => options[Number(n)])
                 .filter(Boolean);
         return (
-        <section className="rounded-[22px] border border-[#E2E8F0] bg-white overflow-hidden shadow-[0_8px_28px_-14px_rgba(16,61,53,0.08)]">
+        <section className="rounded-[22px] border border-[#E2E8F0] bg-white overflow-hidden shadow-[0_8px_28px_-14px_rgba(11,37,59,0.08)]">
           <div className="px-6 py-4 border-b border-[#E2E8F0] bg-[#F8F7F3] flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div>
-              <h3 className="font-headline text-base font-bold text-[#142D29]">
+              <h3 className="font-headline text-base font-bold text-[#102F43]">
                 So sánh trực tiếp {comparedOptions.length} phương án
               </h3>
               <p className="text-xs text-[#64748B]">
@@ -570,7 +570,7 @@ export default function AiResultsView({
                       type="button"
                       onClick={() => setCompareSelection(k)}
                       className={`px-2.5 py-1 rounded-full transition-colors ${
-                        compareSelection === k ? 'bg-[#103D35] text-white' : 'text-[#64748B] hover:text-[#142D29]'
+                        compareSelection === k ? 'bg-[#0B253B] text-white' : 'text-[#64748B] hover:text-[#102F43]'
                       }`}
                     >
                       {lbl}
@@ -582,9 +582,9 @@ export default function AiResultsView({
                 <button
                   type="button"
                   onClick={() => onAskAiAlternative()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white font-label text-xs font-semibold transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0B253B] hover:bg-[#007F7B] text-white font-label text-xs font-semibold transition-colors"
                 >
-                  <span className="material-symbols-outlined text-[15px] text-[#E5C992]" aria-hidden="true">auto_awesome</span>
+                  <span className="material-symbols-outlined text-[15px] text-[#A7F3E8]" aria-hidden="true">auto_awesome</span>
                   <span>Hỏi AI nên chọn phương án nào?</span>
                 </button>
               )}
@@ -605,11 +605,11 @@ export default function AiResultsView({
                       <th
                         key={opt.optionId}
                         className={`p-4 font-headline text-sm font-bold align-top ${
-                          isSelected ? 'bg-[#DCEDE5]/40 text-[#103D35]' : 'text-[#142D29]'
+                          isSelected ? 'bg-[#E6F7F7]/40 text-[#0B253B]' : 'text-[#102F43]'
                         }`}
                       >
                         <div className="flex flex-col gap-1">
-                          <span className="text-[11px] font-label font-semibold text-[#087F73]">
+                          <span className="text-[11px] font-label font-semibold text-[#007F7B]">
                             Phương án {idx + 1} {isSelected ? '• Đang chọn' : ''}
                           </span>
                           <span>{opt.title}</span>
@@ -625,7 +625,7 @@ export default function AiResultsView({
                     Phong cách du lịch
                   </td>
                   {comparedOptions.map(o => (
-                    <td key={o.optionId} className="p-4 text-xs sm:text-sm font-semibold text-[#142D29]">
+                    <td key={o.optionId} className="p-4 text-xs sm:text-sm font-semibold text-[#102F43]">
                       {o.travelStyle || 'Cân bằng'}
                     </td>
                   ))}
@@ -640,9 +640,9 @@ export default function AiResultsView({
                     return (
                       <td key={o.optionId} className="p-4">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="tm-num font-extrabold text-[#087F73]">{money(o.estimatedTotalCost)}</span>
+                          <span className="tm-num font-extrabold text-[#007F7B]">{money(o.estimatedTotalCost)}</span>
                           {isLowest && (
-                            <span className="px-2 py-0.5 rounded-full bg-[#DCEDE5] text-[#103D35] text-[10px] font-label font-semibold">
+                            <span className="px-2 py-0.5 rounded-full bg-[#E6F7F7] text-[#0B253B] text-[10px] font-label font-semibold">
                               Tiết kiệm nhất
                             </span>
                           )}
@@ -661,7 +661,7 @@ export default function AiResultsView({
                     Chi phí mỗi người
                   </td>
                   {comparedOptions.map(o => (
-                    <td key={o.optionId} className="p-4 tm-num font-bold text-[#142D29]">
+                    <td key={o.optionId} className="p-4 tm-num font-bold text-[#102F43]">
                       {money(o.estimatedCostPerPerson)}
                     </td>
                   ))}
@@ -672,7 +672,7 @@ export default function AiResultsView({
                       • {label}
                     </td>
                     {comparedOptions.map(o => (
-                      <td key={o.optionId} className="px-4 py-2.5 tm-num text-xs text-[#142D29]">
+                      <td key={o.optionId} className="px-4 py-2.5 tm-num text-xs text-[#102F43]">
                         {money(o.budgetBreakdown?.[key] || 0)}
                       </td>
                     ))}
@@ -683,7 +683,7 @@ export default function AiResultsView({
                     Hoạt động gợi ý
                   </td>
                   {comparedOptions.map(o => (
-                    <td key={o.optionId} className="p-4 text-xs text-[#142D29]">
+                    <td key={o.optionId} className="p-4 text-xs text-[#102F43]">
                       <strong className="tm-num">{o.suggestedActivities?.length || o.highlights?.length || 0} điểm nhấn</strong>
                       {o.highlights?.length > 0 && (
                         <p className="text-[#64748B] mt-1 line-clamp-2">{o.highlights.join(' • ')}</p>
@@ -697,7 +697,7 @@ export default function AiResultsView({
                   </td>
                   {comparedOptions.map(o => (
                     <td key={o.optionId} className="p-4 text-xs">
-                      <strong className="text-[#142D29]">{o.pace || 'Cân bằng'}</strong>
+                      <strong className="text-[#102F43]">{o.pace || 'Cân bằng'}</strong>
                       <p className="text-[#64748B] mt-0.5">{o.restLevel || 'Thời gian nghỉ ngơi hợp lý'}</p>
                     </td>
                   ))}
@@ -707,7 +707,7 @@ export default function AiResultsView({
                     Sở thích được đáp ứng
                   </td>
                   {comparedOptions.map(o => (
-                    <td key={o.optionId} className="p-4 text-xs text-[#142D29]">
+                    <td key={o.optionId} className="p-4 text-xs text-[#102F43]">
                       {(o.matchingReasons || []).join('; ') || '—'}
                     </td>
                   ))}
@@ -717,7 +717,7 @@ export default function AiResultsView({
                     Ưu điểm
                   </td>
                   {comparedOptions.map(o => (
-                    <td key={o.optionId} className="p-4 text-xs text-[#087F73]">
+                    <td key={o.optionId} className="p-4 text-xs text-[#007F7B]">
                       {(o.advantages || []).join(' • ') || '—'}
                     </td>
                   ))}
@@ -745,7 +745,7 @@ export default function AiResultsView({
                           disabled={selectingId === o.optionId}
                           onClick={() => onSelectOption(o.optionId)}
                           className={`w-full py-2.5 px-4 rounded-full font-label text-xs font-semibold transition-colors ${
-                            isSelected ? 'bg-[#103D35] text-white' : 'bg-[#087F73] text-white hover:bg-[#06665D]'
+                            isSelected ? 'bg-[#0B253B] text-white' : 'bg-[#007F7B] text-white hover:bg-[#006C69]'
                           }`}
                         >
                           {isSelected ? '✓ Đã chọn phương án này' : 'Chọn phương án này'}

@@ -105,6 +105,7 @@ export default function RegisterPage() {
 
   return (
     <AuthSplitShell
+      immersive
       imageSrc="/images/auth/register-trangan.webp"
       imageAlt="Danh thắng Tam Cốc – Tràng An tại Ninh Bình, Việt Nam"
       locationLabel="Tam Cốc – Tràng An, Ninh Bình"
@@ -122,7 +123,7 @@ export default function RegisterPage() {
             Tạo tài khoản mới
           </h1>
           <p className="text-xs sm:text-sm text-on-surface-muted">
-            Chỉ mất 30 giây để lên kế hoạch chuyến đi đầu tiên của bạn.
+            Bắt đầu hành trình đầu tiên cùng TripMate AI.
           </p>
         </div>
 

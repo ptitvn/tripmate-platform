@@ -3,8 +3,11 @@ package vn.tripmate.admin.service;
 import jakarta.persistence.criteria.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
+import vn.tripmate.utilities.service.DomainNotificationEvent;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -63,7 +66,14 @@ import java.util.stream.Collectors;
 
 @Service
 public class AdminManagementService {
-    private static final Logger log = LoggerFactory.getLogger(AdminManagementService.class);
+    private final Logger log = LoggerFactory.getLogger(AdminManagementService.class);
+
+    @Autowired(required = false)
+    private ApplicationEventPublisher eventPublisher;
+
+    private void emitNotif(DomainNotificationEvent ev) {
+        if (eventPublisher != null) eventPublisher.publishEvent(ev);
+    }
     private static final List<PromptVersionInfoDto> MANAGED_PROMPTS = List.of(
         new PromptVersionInfoDto("GENERATE_TRAVEL_OPTIONS", "v1.2-grounded", "Tạo 3 phương án du lịch cá nhân hóa kèm Destination Grounding", "ACTIVE", "Source Control (PromptBuilder)"),
         new PromptVersionInfoDto("GENERATE_DETAILED_ITINERARY", "v2.1-grounded", "Tạo lịch trình chi tiết từng ngày và khung giờ (Phase 02)", "ACTIVE", "Source Control (PromptBuilder)"),
@@ -336,6 +346,19 @@ public class AdminManagementService {
         String action = "ACTIVE".equals(newStatus) ? "ACCOUNT_ACTIVATED" : "ACCOUNT_SUSPENDED";
         recordAudit(adminUserId, action, "USER", String.valueOf(targetUserId), "SUCCESS", req.reason(),
             "{\"oldStatus\":\"" + oldStatus + "\",\"newStatus\":\"" + newStatus + "\"}");
+
+        if (!targetUserId.equals(adminUserId)) {
+            boolean unlocked = "ACTIVE".equals(newStatus);
+            emitNotif(new DomainNotificationEvent(
+                targetUserId, adminUserId,
+                unlocked ? "SECURITY_ACCOUNT_UNLOCKED" : "SECURITY_ACCOUNT_SUSPENDED",
+                "SECURITY", "HIGH",
+                unlocked ? "Tài khoản của bạn đã được mở khóa" : "Tài khoản của bạn đã bị tạm hạn chế",
+                unlocked ? "Quản trị viên đã kích hoạt lại tài khoản của bạn." : "Tài khoản của bạn đang bị tạm hạn chế. Lý do: " + req.reason(),
+                "USER", String.valueOf(targetUserId), "/app/settings",
+                null, null
+            ));
+        }
 
         boolean hasGoogle = oauthRepo.existsByUserIdAndProvider(targetUserId, "google");
         long tripsCount = tripRepo.findAllByOwnerIdOrderByIdDesc(targetUserId).size();
@@ -962,6 +985,17 @@ public class AdminManagementService {
 
         recordAudit(adminUserId, "CREDIT_ADJUSTMENT", "AI_CREDIT", String.valueOf(req.userId()), "SUCCESS",
             req.reason(), "{\"delta\":" + req.adjustmentAmount() + ",\"before\":" + before + ",\"after\":" + quota.getCreditsRemaining() + "}");
+
+        emitNotif(new DomainNotificationEvent(
+            req.userId(), adminUserId,
+            req.adjustmentAmount() > 0 ? "CREDIT_GRANTED" : "CREDIT_ADJUSTED",
+            "AI", "NORMAL",
+            req.adjustmentAmount() > 0 ? "Bạn đã được cộng AI Credit" : "Số dư AI Credit đã được điều chỉnh",
+            (req.adjustmentAmount() > 0 ? "Quản trị viên đã cộng +" + req.adjustmentAmount() : "Quản trị viên đã điều chỉnh " + req.adjustmentAmount())
+                + " AI Credit. Số dư hiện tại: " + quota.getCreditsRemaining() + " Credit.",
+            "AI_QUOTA", String.valueOf(req.userId()), "/app/billing/credits",
+            null, null
+        ));
 
         return new AdminCreditAdjustmentResponse(
             tx.getId(), req.userId(), before, quota.getCreditsRemaining(), req.adjustmentAmount(), type, false

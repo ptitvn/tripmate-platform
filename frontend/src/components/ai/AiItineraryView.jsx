@@ -69,7 +69,7 @@ function verificationBadge(status) {
   return { label: 'Gợi ý AI • Chưa xác minh', cls: 'bg-background border border-border text-on-surface-muted' };
 }
 
-const DONUT_COLORS = ['#103D35', '#087F73', '#C5A46D', '#2A9D8F', '#457B9D', '#E9C46A', '#E76F51', '#64748B', '#94A3B8'];
+const DONUT_COLORS = ['#0B253B', '#007F7B', '#007F7B', '#2A9D8F', '#457B9D', '#E9C46A', '#E76F51', '#64748B', '#94A3B8'];
 
 function BudgetDonutChart({ entries, total }) {
   const positive = entries.filter(([, amt]) => Number(amt) > 0);
@@ -119,7 +119,7 @@ function BudgetDonutChart({ entries, total }) {
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-2">
           <span className="text-[10px] font-label uppercase text-[#64748B]">Dự toán</span>
-          <span className="tm-num text-xs font-extrabold text-[#142D29] leading-tight mt-0.5">
+          <span className="tm-num text-xs font-extrabold text-[#102F43] leading-tight mt-0.5">
             {money(total)}
           </span>
         </div>
@@ -130,7 +130,7 @@ function BudgetDonutChart({ entries, total }) {
           <div key={seg.label} className="flex items-center justify-between gap-2 text-xs">
             <span className="inline-flex items-center gap-2 min-w-0">
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: seg.color }} />
-              <span className="text-[#142D29] truncate">{seg.label}</span>
+              <span className="text-[#102F43] truncate">{seg.label}</span>
             </span>
             <span className="tm-num font-semibold text-[#64748B] shrink-0">{seg.pct}%</span>
           </div>
@@ -279,7 +279,7 @@ export default function AiItineraryView({
   return (
     <div className="flex flex-col gap-6 tm-tab-panel">
       {/* Editorial Trip Cover Header (UI-404) */}
-      <section className="rounded-[24px] border border-[#E2E8F0] bg-white overflow-hidden shadow-[0_12px_36px_-16px_rgba(16,61,53,0.14)] flex flex-col">
+      <section className="rounded-[24px] border border-[#E2E8F0] bg-white overflow-hidden shadow-[0_12px_36px_-16px_rgba(11,37,59,0.14)] flex flex-col">
         <div className="relative">
           <TravelImage
             destination={itinerary.destination}
@@ -288,11 +288,11 @@ export default function AiItineraryView({
             hoverZoom={false}
             aspectClass="h-[220px] sm:h-[250px] w-full"
           >
-            <div className="absolute inset-0 bg-gradient-to-t from-[#103D35]/95 via-[#103D35]/60 to-[#103D35]/20" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0B253B]/95 via-[#0B253B]/60 to-[#0B253B]/20" />
             <div className="absolute inset-0 p-6 sm:p-8 flex flex-col justify-between">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-3 py-1 rounded-full bg-white/95 text-[#103D35] font-label text-xs font-bold shadow-xs">
+                  <span className="px-3 py-1 rounded-full bg-white/95 text-[#0B253B] font-label text-xs font-bold shadow-xs">
                     {itinerary.destination}
                   </span>
                   <span className="px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white tm-num text-xs font-semibold">
@@ -302,7 +302,7 @@ export default function AiItineraryView({
                     {itinerary.travelerCount} người • {itinerary.pace || 'Cân bằng'}
                   </span>
                   {itinerary.reusedExisting && (
-                    <span className="px-3 py-1 rounded-full bg-[#DCEDE5] text-[#103D35] font-label text-xs font-semibold">
+                    <span className="px-3 py-1 rounded-full bg-[#E6F7F7] text-[#0B253B] font-label text-xs font-semibold">
                       Đã lưu sẵn • 0 Credit
                     </span>
                   )}
@@ -342,7 +342,7 @@ export default function AiItineraryView({
                 <button
                   type="button"
                   onClick={() => setShowApplyModal(true)}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#087F73] hover:bg-[#06665D] text-white text-xs sm:text-sm font-label font-bold shadow-lg transition-all shrink-0"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#007F7B] hover:bg-[#006C69] text-white text-xs sm:text-sm font-label font-bold shadow-lg transition-all shrink-0"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">luggage</span>
                   <span>Lưu thành Chuyến đi (0 Credit)</span>
@@ -357,25 +357,25 @@ export default function AiItineraryView({
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="rounded-2xl bg-[#F8F7F3] border border-[#E2E8F0] p-3.5">
               <p className="text-[11px] font-label uppercase tracking-wider text-[#64748B]">Tổng chi phí dự kiến</p>
-              <p className={`tm-num text-lg font-extrabold mt-0.5 ${budget?.overBudget ? 'text-error' : 'text-[#087F73]'}`}>
+              <p className={`tm-num text-lg font-extrabold mt-0.5 ${budget?.overBudget ? 'text-error' : 'text-[#007F7B]'}`}>
                 {money(itinerary.estimatedTotalCost)}
               </p>
             </div>
             <div className="rounded-2xl bg-[#F8F7F3] border border-[#E2E8F0] p-3.5">
               <p className="text-[11px] font-label uppercase tracking-wider text-[#64748B]">Bình quân mỗi người</p>
-              <p className="tm-num text-lg font-extrabold text-[#142D29] mt-0.5">
+              <p className="tm-num text-lg font-extrabold text-[#102F43] mt-0.5">
                 {money(itinerary.estimatedCostPerPerson)}
               </p>
             </div>
             <div className="rounded-2xl bg-[#F8F7F3] border border-[#E2E8F0] p-3.5">
               <p className="text-[11px] font-label uppercase tracking-wider text-[#64748B]">Số lượng hoạt động</p>
-              <p className="tm-num text-lg font-extrabold text-[#142D29] mt-0.5">
+              <p className="tm-num text-lg font-extrabold text-[#102F43] mt-0.5">
                 {totalActivities} hoạt động / {itinerary.durationDays} ngày
               </p>
             </div>
             <div className="rounded-2xl bg-[#F8F7F3] border border-[#E2E8F0] p-3.5">
               <p className="text-[11px] font-label uppercase tracking-wider text-[#64748B]">Kiểm tra lịch trình</p>
-              <p className={`tm-num text-lg font-extrabold mt-0.5 ${criticalWarnings.length > 0 ? 'text-amber-600' : 'text-[#087F73]'}`}>
+              <p className={`tm-num text-lg font-extrabold mt-0.5 ${criticalWarnings.length > 0 ? 'text-amber-600' : 'text-[#007F7B]'}`}>
                 {criticalWarnings.length === 0 ? 'Hợp lý' : `${criticalWarnings.length} lưu ý`}
               </p>
             </div>
@@ -394,7 +394,7 @@ export default function AiItineraryView({
                   type="button"
                   onClick={() => setActiveTab(key)}
                   className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-label text-xs font-semibold transition-all ${
-                    activeTab === key ? 'bg-[#103D35] text-white shadow-xs' : 'text-[#64748B] hover:text-[#142D29]'
+                    activeTab === key ? 'bg-[#0B253B] text-white shadow-xs' : 'text-[#64748B] hover:text-[#102F43]'
                   }`}
                 >
                   <span className="material-symbols-outlined text-[15px]" aria-hidden="true">{icon}</span>
@@ -408,7 +408,7 @@ export default function AiItineraryView({
                 type="button"
                 disabled={busyAction || !itinerary.version || itinerary.version <= 1}
                 onClick={handleUndoQuick}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#E2E8F0] bg-white text-xs font-label font-semibold text-[#142D29] hover:border-[#087F73] disabled:opacity-40 transition-colors"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#E2E8F0] bg-white text-xs font-label font-semibold text-[#102F43] hover:border-[#007F7B] disabled:opacity-40 transition-colors"
               >
                 <span className="material-symbols-outlined text-[15px]" aria-hidden="true">undo</span>
                 <span>Hoàn tác</span>
@@ -416,7 +416,7 @@ export default function AiItineraryView({
               <button
                 type="button"
                 onClick={openVersionDrawer}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#E2E8F0] bg-white text-xs font-label font-semibold text-[#142D29] hover:border-[#087F73] transition-colors"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#E2E8F0] bg-white text-xs font-label font-semibold text-[#102F43] hover:border-[#007F7B] transition-colors"
               >
                 <span className="material-symbols-outlined text-[15px]" aria-hidden="true">history</span>
                 <span className="tm-num">Phiên bản (v{itinerary.version || 1})</span>
@@ -425,7 +425,7 @@ export default function AiItineraryView({
                 <button
                   type="button"
                   onClick={() => setShowMixMatch(true)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#E2E8F0] bg-white text-xs font-label font-semibold text-[#142D29] hover:border-[#087F73] transition-colors"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#E2E8F0] bg-white text-xs font-label font-semibold text-[#102F43] hover:border-[#007F7B] transition-colors"
                 >
                   <span className="material-symbols-outlined text-[15px]" aria-hidden="true">merge_type</span>
                   <span>Kết hợp phương án (0 Cr)</span>
@@ -435,7 +435,7 @@ export default function AiItineraryView({
           </div>
 
           {actionBanner && (
-            <div role="status" className="rounded-xl border border-[#087F73]/30 bg-[#DCEDE5]/60 px-4 py-2.5 text-xs text-[#103D35] font-medium flex items-center justify-between gap-2">
+            <div role="status" className="rounded-xl border border-[#007F7B]/30 bg-[#E6F7F7]/60 px-4 py-2.5 text-xs text-[#0B253B] font-medium flex items-center justify-between gap-2">
               <span>{actionBanner}</span>
               <button type="button" onClick={() => setActionBanner('')} className="font-bold">×</button>
             </div>
@@ -609,9 +609,9 @@ export default function AiItineraryView({
                         );
                       })()}
                       <div className="min-w-0 flex-1">
-                        <h4 className="font-headline text-base font-bold text-[#142D29]">{act.title}</h4>
+                        <h4 className="font-headline text-base font-bold text-[#102F43]">{act.title}</h4>
                         <p className="text-xs text-[#64748B] mt-0.5">
-                          Địa điểm: <strong className="text-[#142D29]">{act.placeName}</strong>
+                          Địa điểm: <strong className="text-[#102F43]">{act.placeName}</strong>
                           {act.durationMinutes ? ` • ${act.durationMinutes} phút` : ''}
                           {act.travelTimeMinutes ? ` • Di chuyển ~${act.travelTimeMinutes} phút` : ''}
                         </p>
@@ -759,13 +759,13 @@ export default function AiItineraryView({
       {/* TAB 2: BUDGET PANEL (UI-406 Real SVG Donut + Bar Chart) */}
       {activeTab === 'budget' && budget && (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 tm-tab-panel">
-          <div className="lg:col-span-7 rounded-[22px] border border-[#E2E8F0] bg-white p-6 flex flex-col gap-5 shadow-[0_8px_28px_-14px_rgba(16,61,53,0.08)]">
+          <div className="lg:col-span-7 rounded-[22px] border border-[#E2E8F0] bg-white p-6 flex flex-col gap-5 shadow-[0_8px_28px_-14px_rgba(11,37,59,0.08)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#C5A46D]">
+                <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#007F7B]">
                   Phân tích chi phí thực tế
                 </span>
-                <h3 className="font-headline text-lg font-bold text-[#142D29]">Phân bổ dự toán theo danh mục</h3>
+                <h3 className="font-headline text-lg font-bold text-[#102F43]">Phân bổ dự toán theo danh mục</h3>
               </div>
               <span className="px-3 py-1 rounded-full bg-[#F8F7F3] border border-[#E2E8F0] text-[11px] font-label text-[#64748B]">
                 Giá chỉ là dự toán tham khảo (VND)
@@ -790,8 +790,8 @@ export default function AiItineraryView({
                 return (
                   <div key={label} className="flex flex-col gap-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-[#142D29] font-medium">{label}</span>
-                      <span className="tm-num text-[#142D29] font-semibold">
+                      <span className="text-[#102F43] font-medium">{label}</span>
+                      <span className="tm-num text-[#102F43] font-semibold">
                         {money(amount)} <span className="text-[#64748B] font-normal">({pct}%)</span>
                       </span>
                     </div>
@@ -811,51 +811,51 @@ export default function AiItineraryView({
           </div>
 
           <div className="lg:col-span-5 flex flex-col gap-5">
-            <div className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 flex flex-col gap-3 shadow-[0_8px_28px_-14px_rgba(16,61,53,0.08)]">
-              <h3 className="font-headline text-lg font-bold text-[#142D29]">Tổng hợp ngân sách</h3>
+            <div className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 flex flex-col gap-3 shadow-[0_8px_28px_-14px_rgba(11,37,59,0.08)]">
+              <h3 className="font-headline text-lg font-bold text-[#102F43]">Tổng hợp ngân sách</h3>
               <dl className="flex flex-col gap-2.5 text-sm">
                 <div className="flex justify-between">
                   <dt className="text-[#64748B]">Ngân sách yêu cầu</dt>
-                  <dd className="tm-num font-semibold text-[#142D29]">{budget.requestedBudget > 0 ? money(budget.requestedBudget) : 'Linh hoạt'}</dd>
+                  <dd className="tm-num font-semibold text-[#102F43]">{budget.requestedBudget > 0 ? money(budget.requestedBudget) : 'Linh hoạt'}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-[#64748B]">Tổng chi phí dự kiến</dt>
-                  <dd className="tm-num font-extrabold text-[#087F73]">{money(budget.estimatedTotalCost)}</dd>
+                  <dd className="tm-num font-extrabold text-[#007F7B]">{money(budget.estimatedTotalCost)}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-[#64748B]">Chi phí mỗi người</dt>
-                  <dd className="tm-num font-semibold text-[#142D29]">{money(budget.estimatedCostPerPerson)}</dd>
+                  <dd className="tm-num font-semibold text-[#102F43]">{money(budget.estimatedCostPerPerson)}</dd>
                 </div>
                 {budget.requestedBudget > 0 && (
                   <>
                     <div className="flex justify-between pt-2.5 border-t border-[#E2E8F0]">
                       <dt className="text-[#64748B]">Ngân sách còn lại</dt>
-                      <dd className={`tm-num font-extrabold ${budget.remainingBudget < 0 ? 'text-error' : 'text-[#087F73]'}`}>
+                      <dd className={`tm-num font-extrabold ${budget.remainingBudget < 0 ? 'text-error' : 'text-[#007F7B]'}`}>
                         {money(budget.remainingBudget)}
                       </dd>
                     </div>
                     <div className="flex justify-between">
                       <dt className="text-[#64748B]">Tỷ lệ sử dụng</dt>
-                      <dd className="tm-num font-bold text-[#142D29]">{budget.budgetUsagePercent}%</dd>
+                      <dd className="tm-num font-bold text-[#102F43]">{budget.budgetUsagePercent}%</dd>
                     </div>
                   </>
                 )}
               </dl>
             </div>
 
-            <div className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 flex flex-col gap-3 shadow-[0_8px_28px_-14px_rgba(16,61,53,0.08)]">
-              <h3 className="font-headline text-lg font-bold text-[#142D29]">Chi phí theo ngày</h3>
+            <div className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 flex flex-col gap-3 shadow-[0_8px_28px_-14px_rgba(11,37,59,0.08)]">
+              <h3 className="font-headline text-lg font-bold text-[#102F43]">Chi phí theo ngày</h3>
               <div className="flex flex-col gap-3">
                 {(budget.dailyTotals || []).map(item => {
                   const pct = Math.round(((item.estimatedCost || 0) * 100) / maxDailyCost);
                   return (
                     <div key={item.dayNumber} className="flex flex-col gap-1.5 text-xs">
                       <div className="flex justify-between">
-                        <span className="font-semibold text-[#142D29]">Ngày {item.dayNumber} <span className="font-normal text-[#64748B]">({viDate(item.date)})</span></span>
-                        <span className="tm-num font-bold text-[#087F73]">{money(item.estimatedCost)}</span>
+                        <span className="font-semibold text-[#102F43]">Ngày {item.dayNumber} <span className="font-normal text-[#64748B]">({viDate(item.date)})</span></span>
+                        <span className="tm-num font-bold text-[#007F7B]">{money(item.estimatedCost)}</span>
                       </div>
                       <div className="h-2.5 rounded-full bg-[#F8F7F3] overflow-hidden">
-                        <div className="h-full rounded-full bg-[#C5A46D] transition-all duration-500" style={{ width: `${Math.min(100, pct)}%` }} />
+                        <div className="h-full rounded-full bg-[#007F7B] transition-all duration-500" style={{ width: `${Math.min(100, pct)}%` }} />
                       </div>
                     </div>
                   );

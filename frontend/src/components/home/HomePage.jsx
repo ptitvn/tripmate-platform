@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import styles from './Sunrise.module.css';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import PublicLayout from '@/components/layouts/PublicLayout';
@@ -8,32 +9,46 @@ import { DESTINATION_IMAGE_MANIFEST } from '@/lib/travel-images';
 
 const CINEMATIC_HERO_SLIDES = [
   {
-    id: 'ha-giang',
-    image: '/images/auth/login-hagiang.webp',
-    location: 'Hẻm Tu Sản – Sông Nho Quế',
-    province: 'Hà Giang',
-    alt: 'Hẻm Tu Sản và dòng sông Nho Quế xanh ngọc giữa núi đá vôi Hà Giang',
+    id: 'bay',
+    image: '/images/auth/bay.webp',
+    location: 'Vịnh biển xanh ngọc',
+    province: 'Ảnh minh họa AI',
+    alt: 'Ảnh minh họa AI vịnh biển xanh ngọc cùng thuyền buồm và núi đá vôi',
   },
   {
     id: 'ha-long',
     image: '/images/destinations/ha-long/vinh-ha-long.webp',
     location: 'Vịnh Hạ Long',
     province: 'Quảng Ninh',
-    alt: 'Vịnh Hạ Long với hàng nghìn đảo đá vôi trên mặt nước xanh ngọc',
+    alt: 'Vịnh Hạ Long nhìn từ trên cao với hàng nghìn đảo đá vôi trên mặt biển xanh ngọc',
+  },
+  {
+    id: 'sa-pa',
+    image: '/images/destinations/sa-pa/thung-lung-muong-hoa.webp',
+    location: 'Ruộng bậc thang Mường Hoa',
+    province: 'Sa Pa, Lào Cai',
+    alt: 'Ruộng bậc thang thung lũng Mường Hoa và mây núi buổi sáng tại Sa Pa',
+  },
+  {
+    id: 'phu-quoc',
+    image: '/images/destinations/phu-quoc/bai-sao-phu-quoc.webp',
+    location: 'Bãi Sao Phú Quốc',
+    province: 'Kiên Giang',
+    alt: 'Bãi Sao Phú Quốc với bãi cát trắng mịn và làn nước biển xanh ngọc trong vắt',
   },
   {
     id: 'hoi-an',
-    image: '/images/auth/forgot-hoian.webp',
-    location: 'Chùa Cầu – Phố cổ Hội An',
+    image: '/images/destinations/hoi-an/hoi-an.webp',
+    location: 'Phố cổ Hội An',
     province: 'Quảng Nam',
-    alt: 'Chùa Cầu cổ kính phản chiếu trên dòng nước tại Phố cổ Hội An',
+    alt: 'Phố cổ Hội An rực rỡ bên dòng sông Hoài thơ mộng tại Quảng Nam',
   },
   {
-    id: 'hue',
-    image: '/images/destinations/hue/dai-noi-hue.webp',
-    location: 'Đại Nội Huế – Ngọ Môn',
-    province: 'Thừa Thiên Huế',
-    alt: 'Cổng Ngọ Môn cổ kính tại Đại Nội Huế',
+    id: 'ha-giang',
+    image: '/images/destinations/ha-giang/song-nho-que-hem-tu-san.webp',
+    location: 'Hẻm Tu Sản – Sông Nho Quế',
+    province: 'Hà Giang',
+    alt: 'Hẻm Tu Sản và dòng sông Nho Quế xanh ngọc giữa cao nguyên đá Hà Giang',
   },
 ];
 
@@ -45,8 +60,6 @@ const EDITORIAL_DESTINATIONS = [
     category: 'Di sản Thiên nhiên',
     image: '/images/destinations/ha-long/vinh-ha-long.webp',
     tagline: 'Du thuyền giữa hàng nghìn đảo đá vôi kỳ vĩ và vịnh nước xanh ngọc.',
-    layout: 'lg:col-span-7 lg:row-span-2 min-h-[380px] lg:min-h-[560px]',
-    featured: true,
   },
   {
     slug: 'hoi-an',
@@ -55,7 +68,6 @@ const EDITORIAL_DESTINATIONS = [
     category: 'Văn hóa & Phố cổ',
     image: '/images/destinations/hoi-an/hoi-an.webp',
     tagline: 'Tường vàng rêu phong, đèn lồng đêm sông Hoài và ẩm thực miền Trung.',
-    layout: 'lg:col-span-5 min-h-[268px]',
   },
   {
     slug: 'ho-tuyen-lam',
@@ -64,7 +76,6 @@ const EDITORIAL_DESTINATIONS = [
     category: 'Nghỉ dưỡng cao nguyên',
     image: '/images/destinations/da-lat/ho-tuyen-lam.webp',
     tagline: 'Mặt hồ phẳng lặng giữa rừng thông xanh mát và sương sớm cao nguyên.',
-    layout: 'lg:col-span-5 min-h-[268px]',
   },
   {
     slug: 'dai-noi-hue',
@@ -73,7 +84,6 @@ const EDITORIAL_DESTINATIONS = [
     category: 'Cố đô & Kiến trúc',
     image: '/images/destinations/hue/dai-noi-hue.webp',
     tagline: 'Dấu ấn cung đình triều Nguyễn bên dòng sông Hương thơ mộng.',
-    layout: 'lg:col-span-4 min-h-[310px]',
   },
   {
     slug: 'thung-lung-muong-hoa',
@@ -82,7 +92,6 @@ const EDITORIAL_DESTINATIONS = [
     category: 'Núi rừng Tây Bắc',
     image: '/images/destinations/sa-pa/thung-lung-muong-hoa.webp',
     tagline: 'Ruộng bậc thang uốn lượn trong mây mù dãy Hoàng Liên Sơn.',
-    layout: 'lg:col-span-4 min-h-[310px]',
   },
   {
     slug: 'bai-sao-phu-quoc',
@@ -91,7 +100,6 @@ const EDITORIAL_DESTINATIONS = [
     category: 'Biển đảo nhiệt đới',
     image: '/images/destinations/phu-quoc/bai-sao-phu-quoc.webp',
     tagline: 'Cát trắng mịn, nước biển trong xanh và hoàng hôn đảo ngọc.',
-    layout: 'lg:col-span-4 min-h-[310px]',
   },
 ];
 
@@ -152,7 +160,7 @@ function formatDefaultDate(daysAhead) {
 export default function HomePage() {
   const router = useRouter();
   const [heroIdx, setHeroIdx] = useState(0);
-  const [heroPaused, setHeroPaused] = useState(false);
+  const [heroPaused, setHeroPaused] = useState(true);
   const [activeAiStep, setActiveAiStep] = useState(0);
   const [openFaq, setOpenFaq] = useState(0);
 
@@ -231,11 +239,11 @@ export default function HomePage() {
 
   return (
     <PublicLayout transparentHero>
-      <main className="flex-1 flex flex-col bg-[#F8F7F3] text-[#142D29]">
+      <main className="flex-1 flex flex-col bg-[#F5FAFB] text-[#102F43]">
         {/* ================================================================
             1. CINEMATIC FULL-BLEED HERO SECTION
         ================================================================ */}
-        <section className="relative w-full min-h-[640px] lg:h-[740px] flex items-center overflow-hidden bg-[#103D35]">
+        <section className={styles.hero} data-slide={hero.id}>
           {CINEMATIC_HERO_SLIDES.map((slide, idx) => (
             <img
               key={slide.id}
@@ -251,50 +259,43 @@ export default function HomePage() {
 
           {/* Balanced Editorial Scrim — crisp white text, vibrant landscape */}
           <div
-            className="absolute inset-0 bg-gradient-to-r from-[#103D35]/85 via-[#103D35]/45 to-[#103D35]/20"
+            className={styles.haze}
             aria-hidden="true"
           />
           <div
-            className="absolute inset-0 bg-gradient-to-t from-[#103D35]/70 via-transparent to-[#103D35]/30"
+            className={styles.shade}
             aria-hidden="true"
           />
 
           <div className="relative z-10 max-w-[1320px] w-full mx-auto px-5 sm:px-8 lg:px-10 pt-28 pb-28 lg:pb-32 flex flex-col justify-between gap-10">
-            <div className="max-w-3xl flex flex-col gap-6 tm-slide-up">
-              <div className="inline-flex items-center gap-2.5 w-fit">
-                <span className="h-[1px] w-8 bg-[#C5A46D]" aria-hidden="true" />
-                <span className="font-label text-xs font-semibold uppercase tracking-[0.2em] text-[#E5C992]">
-                  Trải nghiệm du lịch Việt Nam cùng AI
+            <div className={styles.copy}>
+              <div className="inline-flex items-center gap-2.5 w-fit px-3.5 py-1.5 rounded-full bg-white/75 backdrop-blur-md border border-white/90 shadow-xs">
+                <span className="w-2 h-2 rounded-full bg-[#007F7B]" aria-hidden="true" />
+                <span className={styles.copyEyebrow}>
+                  Trợ lý du lịch thông minh
                 </span>
               </div>
 
-              <h1 className="font-headline text-4xl sm:text-5xl lg:text-[62px] font-extrabold text-white leading-[1.08] tracking-[-0.025em] drop-shadow-sm">
-                Đi xa hơn.
-                <br />
-                Trải nghiệm nhiều hơn.
+              <h1>
+                Khám phá Việt Nam.
+                <span className={styles.copyTitleAccent}>Theo cách của riêng bạn.</span>
               </h1>
 
-              <p className="text-base sm:text-lg text-white/90 max-w-xl leading-relaxed font-normal drop-shadow-xs">
-                Lập lịch trình du lịch cá nhân hóa bằng AI, khám phá những điểm đến tuyệt vời và tận hưởng chuyến đi theo cách của bạn.
+              <p>
+                Chia sẻ sở thích, thời gian và ngân sách của bạn. TripMate AI sẽ gợi ý 3 hành trình để bạn lựa chọn và tùy chỉnh theo ý mình.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3.5 pt-2">
-                <Link
-                  href="/app/ai-planner"
-                  className="inline-flex items-center gap-2.5 px-7 py-4 rounded-full bg-[#087F73] text-white hover:bg-[#06665D] font-label text-sm font-semibold shadow-lg transition-all duration-200 hover:-translate-y-0.5"
-                >
-                  <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
+              <div className="flex flex-wrap items-center gap-3.5 pt-1">
+                <Link href="/app/ai-planner" className={styles.ctaPrimary}>
+                  <span className="material-symbols-outlined text-[19px] text-[#A7F3E8]" aria-hidden="true">
                     auto_awesome
                   </span>
-                  <span>Lên kế hoạch cùng AI</span>
+                  <span>Lập lịch trình cùng AI</span>
                 </Link>
-                <Link
-                  href="/explore"
-                  className="inline-flex items-center gap-2 px-7 py-4 rounded-full bg-white/15 backdrop-blur-md border border-white/30 text-white hover:bg-white/25 font-label text-sm font-semibold transition-all duration-200"
-                >
-                  <span>Khám phá Việt Nam</span>
+                <Link href="/explore" className={styles.ctaSecondary}>
+                  <span>Khám phá điểm đến</span>
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    arrow_forward
+                    north_east
                   </span>
                 </Link>
               </div>
@@ -303,7 +304,7 @@ export default function HomePage() {
             {/* Hero Location Credit & Slide Selector */}
             <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/30 backdrop-blur-md border border-white/15 text-xs text-white/90">
-                <span className="material-symbols-outlined text-[15px] text-[#E5C992]" aria-hidden="true">
+                <span className="material-symbols-outlined text-[15px] text-[#A7F3E8]" aria-hidden="true">
                   location_on
                 </span>
                 <span className="font-medium">{hero.location}</span>
@@ -330,7 +331,7 @@ export default function HomePage() {
                       aria-label={`Xem ảnh ${s.location}`}
                       onClick={() => setHeroIdx(idx)}
                       className={`h-1.5 rounded-full transition-all duration-300 ${
-                        idx === heroIdx ? 'w-8 bg-[#E5C992]' : 'w-2 bg-white/45 hover:bg-white/80'
+                        idx === heroIdx ? 'w-8 bg-[#A7F3E8]' : 'w-2 bg-white/45 hover:bg-white/80'
                       }`}
                     />
                   ))}
@@ -366,7 +367,7 @@ export default function HomePage() {
         <section className="relative z-20 max-w-[1160px] w-full mx-auto px-5 sm:px-8 -mt-12 sm:-mt-14">
           <form
             onSubmit={handlePlanSubmit}
-            className="bg-white rounded-2xl sm:rounded-[22px] shadow-[0_24px_60px_-20px_rgba(16,61,53,0.22)] border border-[#E2E8F0]/90 p-3 sm:p-4"
+            className="bg-white rounded-2xl sm:rounded-[22px] shadow-[0_24px_60px_-20px_rgba(11,37,59,0.22)] border border-[#E2E8F0]/90 p-3 sm:p-4"
             noValidate
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 items-center divide-y sm:divide-y-0 lg:divide-x divide-[#E2E8F0]">
@@ -376,7 +377,7 @@ export default function HomePage() {
                   Điểm đến
                 </label>
                 <div className="flex items-center gap-2 mt-1">
-                  <span className="material-symbols-outlined text-[19px] text-[#087F73] shrink-0" aria-hidden="true">
+                  <span className="material-symbols-outlined text-[19px] text-[#007F7B] shrink-0" aria-hidden="true">
                     location_on
                   </span>
                   <input
@@ -390,7 +391,7 @@ export default function HomePage() {
                     }}
                     placeholder="Đà Lạt, Hội An, Phú Quốc..."
                     autoComplete="off"
-                    className="w-full border-0 p-0 bg-transparent text-sm font-semibold text-[#142D29] placeholder:font-normal placeholder:text-[#64748B] focus:outline-none focus:ring-0"
+                    className="w-full border-0 p-0 bg-transparent text-sm font-semibold text-[#102F43] placeholder:font-normal placeholder:text-[#64748B] focus:outline-none focus:ring-0"
                   />
                 </div>
 
@@ -407,7 +408,7 @@ export default function HomePage() {
                           setDestination(item.province || item.name);
                           setShowSuggestions(false);
                         }}
-                        className="w-full px-4 py-2 text-left flex items-center gap-3 hover:bg-[#DCEDE5]/45 transition-colors"
+                        className="w-full px-4 py-2 text-left flex items-center gap-3 hover:bg-[#E6F7F7]/45 transition-colors"
                       >
                         <img
                           src={item.localPath}
@@ -415,7 +416,7 @@ export default function HomePage() {
                           className="w-9 h-9 rounded-lg object-cover shrink-0"
                         />
                         <div className="min-w-0">
-                          <p className="text-xs font-semibold text-[#142D29] truncate">{item.name}</p>
+                          <p className="text-xs font-semibold text-[#102F43] truncate">{item.name}</p>
                           <p className="text-[11px] text-[#64748B] truncate">{item.province}</p>
                         </div>
                       </button>
@@ -430,7 +431,7 @@ export default function HomePage() {
                   Ngày đi
                 </label>
                 <div className="flex items-center gap-1.5 mt-1">
-                  <span className="material-symbols-outlined text-[18px] text-[#087F73] shrink-0" aria-hidden="true">
+                  <span className="material-symbols-outlined text-[18px] text-[#007F7B] shrink-0" aria-hidden="true">
                     calendar_today
                   </span>
                   <input
@@ -438,7 +439,7 @@ export default function HomePage() {
                     type="date"
                     value={startDate}
                     onChange={e => setStartDate(e.target.value)}
-                    className="w-full border-0 p-0 bg-transparent text-xs sm:text-sm font-semibold text-[#142D29] tm-num focus:outline-none focus:ring-0"
+                    className="w-full border-0 p-0 bg-transparent text-xs sm:text-sm font-semibold text-[#102F43] tm-num focus:outline-none focus:ring-0"
                   />
                 </div>
               </div>
@@ -449,7 +450,7 @@ export default function HomePage() {
                   Ngày về
                 </label>
                 <div className="flex items-center gap-1.5 mt-1">
-                  <span className="material-symbols-outlined text-[18px] text-[#087F73] shrink-0" aria-hidden="true">
+                  <span className="material-symbols-outlined text-[18px] text-[#007F7B] shrink-0" aria-hidden="true">
                     event
                   </span>
                   <input
@@ -458,7 +459,7 @@ export default function HomePage() {
                     value={endDate}
                     min={startDate}
                     onChange={e => setEndDate(e.target.value)}
-                    className="w-full border-0 p-0 bg-transparent text-xs sm:text-sm font-semibold text-[#142D29] tm-num focus:outline-none focus:ring-0"
+                    className="w-full border-0 p-0 bg-transparent text-xs sm:text-sm font-semibold text-[#102F43] tm-num focus:outline-none focus:ring-0"
                   />
                 </div>
               </div>
@@ -469,14 +470,14 @@ export default function HomePage() {
                   Số người
                 </label>
                 <div className="flex items-center gap-2 mt-1">
-                  <span className="material-symbols-outlined text-[18px] text-[#087F73] shrink-0" aria-hidden="true">
+                  <span className="material-symbols-outlined text-[18px] text-[#007F7B] shrink-0" aria-hidden="true">
                     group
                   </span>
                   <select
                     id="hero-guests"
                     value={travelers}
                     onChange={e => setTravelers(Number(e.target.value))}
-                    className="w-full border-0 py-0 pl-0 pr-6 bg-transparent text-sm font-semibold text-[#142D29] tm-num focus:outline-none focus:ring-0 cursor-pointer"
+                    className="w-full border-0 py-0 pl-0 pr-6 bg-transparent text-sm font-semibold text-[#102F43] tm-num focus:outline-none focus:ring-0 cursor-pointer"
                   >
                     {[1, 2, 3, 4, 5, 6, 8, 10, 12].map(n => (
                       <option key={n} value={n}>
@@ -491,7 +492,7 @@ export default function HomePage() {
               <div className="lg:col-span-2 pt-3 sm:pt-2 lg:pt-0 lg:pl-3 flex">
                 <button
                   type="submit"
-                  className="w-full py-3.5 px-5 rounded-xl bg-[#103D35] hover:bg-[#087F73] text-white font-label text-sm font-semibold transition-all duration-200 inline-flex items-center justify-center gap-2 shadow-sm"
+                  className="w-full py-3.5 px-5 rounded-xl bg-[#0B253B] hover:bg-[#007F7B] text-white font-label text-sm font-semibold transition-all duration-200 inline-flex items-center justify-center gap-2 shadow-sm"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     auto_awesome
@@ -515,16 +516,16 @@ export default function HomePage() {
         <section className="max-w-[1320px] w-full mx-auto px-5 sm:px-8 lg:px-10 py-20 lg:py-24 flex flex-col gap-10">
           <RevealSection className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="max-w-2xl">
-              <span className="font-label text-xs font-semibold uppercase tracking-[0.18em] text-[#C5A46D]">
+              <span className="font-label text-xs font-semibold uppercase tracking-[0.18em] text-[#007F7B]">
                 Khám phá Việt Nam
               </span>
-              <h2 className="font-headline text-3xl sm:text-4xl lg:text-[42px] font-bold text-[#142D29] leading-[1.15] tracking-[-0.02em] mt-2">
+              <h2 className="font-headline text-3xl sm:text-4xl lg:text-[42px] font-bold text-[#102F43] leading-[1.15] tracking-[-0.02em] mt-2">
                 Những điểm đến mang đậm bản sắc ba miền
               </h2>
             </div>
             <Link
               href="/explore"
-              className="inline-flex items-center gap-2 font-label text-sm font-semibold text-[#087F73] hover:text-[#103D35] transition-colors group shrink-0"
+              className="inline-flex items-center gap-2 font-label text-sm font-semibold text-[#007F7B] hover:text-[#0B253B] transition-colors group shrink-0"
             >
               <span>Xem tất cả 35 điểm đến</span>
               <span className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-1" aria-hidden="true">
@@ -533,13 +534,13 @@ export default function HomePage() {
             </Link>
           </RevealSection>
 
-          {/* Asymmetric Editorial Magazine Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-5">
+          {/* Destination photo cards */}
+          <div className={styles.cards}>
             {EDITORIAL_DESTINATIONS.map((dest, idx) => (
-              <RevealSection key={dest.slug} delayMs={idx * 60} className={dest.layout}>
+              <RevealSection key={dest.slug} delayMs={idx * 60} className={styles.tile}>
                 <Link
                   href={`/explore/${dest.slug}`}
-                  className="group relative block w-full h-full rounded-[22px] overflow-hidden bg-[#103D35] shadow-[0_12px_32px_-16px_rgba(16,61,53,0.28)]"
+                  className="group relative block w-full h-full rounded-[22px] overflow-hidden bg-[#0B253B] shadow-[0_12px_32px_-16px_rgba(11,37,59,0.28)]"
                 >
                   <img
                     src={dest.image}
@@ -549,7 +550,7 @@ export default function HomePage() {
                     className="absolute inset-0 w-full h-full object-cover tm-editorial-img"
                   />
                   <div
-                    className="absolute inset-0 bg-gradient-to-t from-[#103D35]/90 via-[#103D35]/25 to-transparent"
+                    className="absolute inset-0 bg-gradient-to-t from-[#0B253B]/90 via-[#0B253B]/25 to-transparent"
                     aria-hidden="true"
                   />
 
@@ -558,7 +559,7 @@ export default function HomePage() {
                       <span className="px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[11px] font-label font-medium text-white">
                         {dest.category}
                       </span>
-                      <span className="w-9 h-9 rounded-full bg-white/15 backdrop-blur-md text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                      <span className={styles.arrow}>
                         <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                           north_east
                         </span>
@@ -566,14 +567,10 @@ export default function HomePage() {
                     </div>
 
                     <div className="flex flex-col gap-1.5">
-                      <p className="text-xs font-label uppercase tracking-[0.14em] text-[#E5C992]">
+                      <p className="text-xs font-label uppercase tracking-[0.14em] text-[#A7F3E8]">
                         {dest.province}
                       </p>
-                      <h3
-                        className={`font-headline font-bold text-white leading-tight ${
-                          dest.featured ? 'text-2xl sm:text-3xl lg:text-4xl' : 'text-xl sm:text-2xl'
-                        }`}
-                      >
+                      <h3 className="font-headline font-bold text-white leading-tight text-2xl sm:text-3xl">
                         {dest.name}
                       </h3>
                       <p className="text-xs sm:text-sm text-white/80 max-w-md line-clamp-2 mt-0.5">
@@ -590,12 +587,12 @@ export default function HomePage() {
         {/* ================================================================
             4. AI TRAVEL EXPERIENCE — DEEP FOREST GREEN CONTRAST SECTION
         ================================================================ */}
-        <section className="w-full bg-[#103D35] text-white py-20 lg:py-28">
+        <section className="w-full bg-[#0B253B] text-white py-20 lg:py-28">
           <div className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-10 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
             {/* Left: Interactive 3-Step Story */}
             <div className="lg:col-span-6 flex flex-col gap-8">
               <div>
-                <span className="font-label text-xs font-semibold uppercase tracking-[0.2em] text-[#C5A46D]">
+                <span className="font-label text-xs font-semibold uppercase tracking-[0.2em] text-[#007F7B]">
                   AI Travel Planner
                 </span>
                 <h2 className="font-headline text-3xl sm:text-4xl lg:text-[42px] font-bold text-white leading-[1.15] tracking-[-0.02em] mt-2.5">
@@ -620,13 +617,13 @@ export default function HomePage() {
                     >
                       <span
                         className={`font-headline text-lg font-bold tm-num shrink-0 mt-0.5 transition-colors ${
-                          active ? 'text-[#C5A46D]' : 'text-white/50'
+                          active ? 'text-[#007F7B]' : 'text-white/50'
                         }`}
                       >
                         {s.num}
                       </span>
                       <div className="flex flex-col gap-1.5">
-                        <h3 className="font-headline text-lg font-bold text-white group-hover:text-[#E5C992] transition-colors">
+                        <h3 className="font-headline text-lg font-bold text-white group-hover:text-[#A7F3E8] transition-colors">
                           {s.title}
                         </h3>
                         <p className="text-sm text-white/75 leading-relaxed">{s.desc}</p>
@@ -639,7 +636,7 @@ export default function HomePage() {
               <div className="pt-1">
                 <Link
                   href="/app/ai-planner"
-                  className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-[#C5A46D] text-[#103D35] hover:bg-[#d4b681] font-label text-sm font-bold transition-colors"
+                  className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-white text-[#0B253B] hover:bg-[#E6F7F7] shadow-sm font-label text-sm font-bold transition-colors"
                 >
                   <span>Thử lập lịch trình cùng AI</span>
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -661,11 +658,11 @@ export default function HomePage() {
                   className="absolute inset-0 w-full h-full object-cover"
                 />
                 <div
-                  className="absolute inset-0 bg-gradient-to-t from-[#103D35]/95 via-[#103D35]/35 to-transparent"
+                  className="absolute inset-0 bg-gradient-to-t from-[#0B253B]/95 via-[#0B253B]/35 to-transparent"
                   aria-hidden="true"
                 />
                 <div className="relative z-10 p-6 sm:p-8 flex flex-col gap-4">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md w-fit text-xs font-label text-[#E5C992]">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md w-fit text-xs font-label text-[#A7F3E8]">
                     <span className="material-symbols-outlined text-[14px]" aria-hidden="true">auto_awesome</span>
                     <span>{aiStep.previewTag}</span>
                   </div>
@@ -694,10 +691,10 @@ export default function HomePage() {
         ================================================================ */}
         <section className="max-w-[1320px] w-full mx-auto px-5 sm:px-8 lg:px-10 py-20 lg:py-24 flex flex-col gap-10">
           <RevealSection className="max-w-2xl">
-            <span className="font-label text-xs font-semibold uppercase tracking-[0.18em] text-[#C5A46D]">
+            <span className="font-label text-xs font-semibold uppercase tracking-[0.18em] text-[#007F7B]">
               Quản lý chuyến đi trọn vẹn
             </span>
-            <h2 className="font-headline text-3xl sm:text-4xl lg:text-[42px] font-bold text-[#142D29] leading-[1.15] tracking-[-0.02em] mt-2">
+            <h2 className="font-headline text-3xl sm:text-4xl lg:text-[42px] font-bold text-[#102F43] leading-[1.15] tracking-[-0.02em] mt-2">
               Mọi chi tiết hành trình, gọn gàng trong một nơi
             </h2>
           </RevealSection>
@@ -705,12 +702,12 @@ export default function HomePage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5">
             {/* Large Primary Bento Tile: Itinerary + Map */}
             <RevealSection className="lg:col-span-7">
-              <div className="h-full rounded-[24px] bg-white p-7 sm:p-8 shadow-[0_8px_30px_-14px_rgba(16,61,53,0.1)] flex flex-col justify-between gap-6 tm-card-hover">
+              <div className="h-full rounded-[24px] bg-white p-7 sm:p-8 shadow-[0_8px_30px_-14px_rgba(11,37,59,0.1)] flex flex-col justify-between gap-6 tm-card-hover">
                 <div className="flex flex-col gap-2.5 max-w-lg">
-                  <span className="w-11 h-11 rounded-2xl bg-[#DCEDE5] text-[#087F73] flex items-center justify-center">
+                  <span className="w-11 h-11 rounded-2xl bg-[#E6F7F7] text-[#007F7B] flex items-center justify-center">
                     <span className="material-symbols-outlined text-[22px]" aria-hidden="true">map</span>
                   </span>
-                  <h3 className="font-headline text-2xl font-bold text-[#142D29] mt-1">
+                  <h3 className="font-headline text-2xl font-bold text-[#102F43] mt-1">
                     Lịch trình trực quan kết hợp Bản đồ du lịch
                   </h3>
                   <p className="text-sm text-[#64748B] leading-relaxed">
@@ -725,11 +722,11 @@ export default function HomePage() {
                       className="w-full h-full object-cover"
                     />
                   </div>
-                  <div className="rounded-2xl bg-[#F8F7F3] p-4 flex flex-col justify-between gap-2">
-                    <span className="text-[11px] font-label font-semibold uppercase tracking-wider text-[#087F73]">
+                  <div className="rounded-2xl bg-[#F5FAFB] p-4 flex flex-col justify-between gap-2">
+                    <span className="text-[11px] font-label font-semibold uppercase tracking-wider text-[#007F7B]">
                       Ngày 1 • Khám phá
                     </span>
-                    <div className="flex flex-col gap-2 text-xs text-[#142D29]">
+                    <div className="flex flex-col gap-2 text-xs text-[#102F43]">
                       <div className="flex items-center justify-between bg-white rounded-lg px-3 py-2">
                         <span className="font-semibold">08:30 • Văn Miếu</span>
                         <span className="text-[#64748B] tm-num">70.000 đ</span>
@@ -739,7 +736,7 @@ export default function HomePage() {
                         <span className="text-[#64748B] tm-num">180.000 đ</span>
                       </div>
                     </div>
-                    <Link href="/app/trips" className="text-xs font-label font-semibold text-[#087F73] hover:underline">
+                    <Link href="/app/trips" className="text-xs font-label font-semibold text-[#007F7B] hover:underline">
                       Mở không gian chuyến đi →
                     </Link>
                   </div>
@@ -749,15 +746,15 @@ export default function HomePage() {
 
             {/* Tall Soft Mint Bento Tile: Budget & Group Split */}
             <RevealSection delayMs={80} className="lg:col-span-5">
-              <div className="h-full rounded-[24px] bg-[#DCEDE5]/75 p-7 sm:p-8 flex flex-col justify-between gap-6 tm-card-hover">
+              <div className="h-full rounded-[24px] bg-[#E6F7F7]/75 p-7 sm:p-8 flex flex-col justify-between gap-6 tm-card-hover">
                 <div className="flex flex-col gap-2.5">
-                  <span className="w-11 h-11 rounded-2xl bg-[#103D35] text-white flex items-center justify-center">
+                  <span className="w-11 h-11 rounded-2xl bg-[#0B253B] text-white flex items-center justify-center">
                     <span className="material-symbols-outlined text-[22px]" aria-hidden="true">account_balance_wallet</span>
                   </span>
-                  <h3 className="font-headline text-2xl font-bold text-[#142D29] mt-1">
+                  <h3 className="font-headline text-2xl font-bold text-[#102F43] mt-1">
                     Ngân sách & Chia tiền nhóm minh bạch
                   </h3>
-                  <p className="text-sm text-[#142D29]/75 leading-relaxed">
+                  <p className="text-sm text-[#102F43]/75 leading-relaxed">
                     Ghi nhận chi tiêu thực tế theo danh mục, chia đều hoặc chia theo tỷ lệ riêng và tự động tối giản số lần chuyển khoản công nợ cuối chuyến đi.
                   </p>
                 </div>
@@ -765,15 +762,15 @@ export default function HomePage() {
                 <div className="rounded-2xl bg-white p-5 flex flex-col gap-3 shadow-xs">
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-[#64748B] font-medium">Chia tiền nhanh</span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#DCEDE5] text-[#087F73] font-label font-semibold">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#E6F7F7] text-[#007F7B] font-label font-semibold">
                       Tự động đối trừ
                     </span>
                   </div>
                   <div className="flex items-baseline justify-between">
                     <span className="text-xs text-[#64748B]">Gợi ý tất toán tối ưu</span>
-                    <span className="font-headline text-lg font-bold text-[#103D35] tm-num">0đ chênh lệch</span>
+                    <span className="font-headline text-lg font-bold text-[#0B253B] tm-num">0đ chênh lệch</span>
                   </div>
-                  <Link href="/app/split" className="text-xs font-label font-semibold text-[#087F73] hover:underline pt-1">
+                  <Link href="/app/split" className="text-xs font-label font-semibold text-[#007F7B] hover:underline pt-1">
                     Xem tính năng Chia tiền nhóm →
                   </Link>
                 </div>
@@ -805,15 +802,15 @@ export default function HomePage() {
               },
             ].map((item, idx) => (
               <RevealSection key={item.title} delayMs={120 + idx * 50} className="lg:col-span-4">
-                <div className="h-full rounded-[24px] bg-white p-7 shadow-[0_8px_30px_-14px_rgba(16,61,53,0.08)] flex flex-col justify-between gap-5 tm-card-hover">
+                <div className="h-full rounded-[24px] bg-white p-7 shadow-[0_8px_30px_-14px_rgba(11,37,59,0.08)] flex flex-col justify-between gap-5 tm-card-hover">
                   <div className="flex flex-col gap-3">
-                    <span className="w-10 h-10 rounded-xl bg-[#F8F7F3] text-[#087F73] flex items-center justify-center">
+                    <span className="w-10 h-10 rounded-xl bg-[#F5FAFB] text-[#007F7B] flex items-center justify-center">
                       <span className="material-symbols-outlined text-[21px]" aria-hidden="true">{item.icon}</span>
                     </span>
-                    <h3 className="font-headline text-lg font-bold text-[#142D29]">{item.title}</h3>
+                    <h3 className="font-headline text-lg font-bold text-[#102F43]">{item.title}</h3>
                     <p className="text-sm text-[#64748B] leading-relaxed">{item.desc}</p>
                   </div>
-                  <Link href={item.href} className="inline-flex items-center gap-1.5 text-xs font-label font-semibold text-[#087F73] hover:text-[#103D35] transition-colors">
+                  <Link href={item.href} className="inline-flex items-center gap-1.5 text-xs font-label font-semibold text-[#007F7B] hover:text-[#0B253B] transition-colors">
                     <span>{item.cta}</span>
                     <span className="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
                   </Link>
@@ -828,10 +825,10 @@ export default function HomePage() {
         ================================================================ */}
         <section className="max-w-[920px] w-full mx-auto px-5 sm:px-8 pb-20 lg:pb-24 flex flex-col gap-8">
           <div className="text-center">
-            <span className="font-label text-xs font-semibold uppercase tracking-[0.18em] text-[#C5A46D]">
+            <span className="font-label text-xs font-semibold uppercase tracking-[0.18em] text-[#007F7B]">
               Câu hỏi thường gặp
             </span>
-            <h2 className="font-headline text-2xl sm:text-3xl font-bold text-[#142D29] mt-2">
+            <h2 className="font-headline text-2xl sm:text-3xl font-bold text-[#102F43] mt-2">
               Giải đáp nhanh trước khi bắt đầu
             </h2>
           </div>
@@ -847,9 +844,9 @@ export default function HomePage() {
                     aria-expanded={open}
                     className="w-full flex items-center justify-between gap-4 text-left"
                   >
-                    <span className="font-headline text-base font-bold text-[#142D29]">{faq.q}</span>
+                    <span className="font-headline text-base font-bold text-[#102F43]">{faq.q}</span>
                     <span
-                      className={`material-symbols-outlined text-[20px] text-[#087F73] transition-transform duration-200 shrink-0 ${
+                      className={`material-symbols-outlined text-[20px] text-[#007F7B] transition-transform duration-200 shrink-0 ${
                         open ? 'rotate-45' : ''
                       }`}
                       aria-hidden="true"
@@ -872,7 +869,7 @@ export default function HomePage() {
             7. CINEMATIC FINAL CTA BAND
         ================================================================ */}
         <section className="max-w-[1320px] w-full mx-auto px-5 sm:px-8 lg:px-10 pb-20">
-          <div className="relative rounded-[28px] overflow-hidden bg-[#103D35] px-6 sm:px-12 lg:px-16 py-16 lg:py-20 text-center flex flex-col items-center gap-6">
+          <div className="relative rounded-[28px] overflow-hidden bg-[#0B253B] px-6 sm:px-12 lg:px-16 py-16 lg:py-20 text-center flex flex-col items-center gap-6">
             <img
               src="/images/auth/register-trangan.webp"
               alt="Quần thể danh thắng Tràng An – Ninh Bình"
@@ -880,11 +877,11 @@ export default function HomePage() {
               className="absolute inset-0 w-full h-full object-cover opacity-30"
             />
             <div
-              className="absolute inset-0 bg-gradient-to-t from-[#103D35]/95 via-[#103D35]/75 to-[#103D35]/80"
+              className="absolute inset-0 bg-gradient-to-t from-[#0B253B]/95 via-[#0B253B]/75 to-[#0B253B]/80"
               aria-hidden="true"
             />
             <div className="relative z-10 max-w-2xl flex flex-col items-center gap-5">
-              <span className="font-label text-xs font-semibold uppercase tracking-[0.2em] text-[#E5C992]">
+              <span className="font-label text-xs font-semibold uppercase tracking-[0.2em] text-[#A7F3E8]">
                 TripMate AI
               </span>
               <h2 className="font-headline text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white leading-[1.12] tracking-[-0.02em] text-balance">
@@ -896,7 +893,7 @@ export default function HomePage() {
               <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
                 <Link
                   href="/app/ai-planner"
-                  className="inline-flex items-center gap-2 px-7 py-4 rounded-full bg-[#C5A46D] text-[#103D35] hover:bg-[#d4b681] font-label text-sm font-bold transition-all shadow-lg"
+                  className="inline-flex items-center gap-2 px-7 py-4 rounded-full bg-white text-[#0B253B] hover:bg-[#E6F7F7] shadow-sm font-label text-sm font-bold transition-all shadow-lg"
                 >
                   <span className="material-symbols-outlined text-[19px]" aria-hidden="true">auto_awesome</span>
                   <span>Lên kế hoạch cùng AI</span>

@@ -69,7 +69,7 @@ export default function TripOverviewTab({
           <span className="text-[11px] font-label font-semibold uppercase tracking-wider text-[#64748B]">
             Thời gian khởi hành
           </span>
-          <p className="font-headline text-2xl font-extrabold text-[#103D35] tm-num mt-1">
+          <p className="font-headline text-2xl font-extrabold text-[#0B253B] tm-num mt-1">
             {countdown === null
               ? 'Chưa đặt ngày'
               : countdown > 0
@@ -87,11 +87,11 @@ export default function TripOverviewTab({
           <span className="text-[11px] font-label font-semibold uppercase tracking-wider text-[#64748B]">
             Ngân sách kế hoạch
           </span>
-          <p className="font-headline text-2xl font-extrabold text-[#087F73] tm-num mt-1">
+          <p className="font-headline text-2xl font-extrabold text-[#007F7B] tm-num mt-1">
             {money(trip.plannedBudgetVnd)}
           </p>
           <p className="text-xs text-[#64748B] mt-1 tm-num">
-            Dự toán hoạt động: <strong className="text-[#142D29]">{money(totalActivitiesCostVnd)}</strong>
+            Dự toán hoạt động: <strong className="text-[#102F43]">{money(totalActivitiesCostVnd)}</strong>
             {remainingBudgetVnd < 0 ? ' (Vượt mức)' : ''}
           </p>
         </div>
@@ -100,10 +100,10 @@ export default function TripOverviewTab({
           <span className="text-[11px] font-label font-semibold uppercase tracking-wider text-[#64748B]">
             Tiến độ hành lý
           </span>
-          <p className="font-headline text-2xl font-extrabold text-[#142D29] tm-num mt-1">
+          <p className="font-headline text-2xl font-extrabold text-[#102F43] tm-num mt-1">
             {checklistItems.length > 0 ? `${checkedCount} / ${checklistItems.length} mục` : 'Chưa tạo'}
           </p>
-          <Link href="/app/checklist" className="text-xs font-label font-semibold text-[#087F73] hover:underline mt-1 inline-block">
+          <Link href="/app/checklist" className="text-xs font-label font-semibold text-[#007F7B] hover:underline mt-1 inline-block">
             Mở Checklist hành lý →
           </Link>
         </div>
@@ -112,13 +112,13 @@ export default function TripOverviewTab({
           <span className="text-[11px] font-label font-semibold uppercase tracking-wider text-[#64748B]">
             Công việc cần làm
           </span>
-          <p className="font-headline text-2xl font-extrabold text-[#142D29] tm-num mt-1">
+          <p className="font-headline text-2xl font-extrabold text-[#102F43] tm-num mt-1">
             {pendingTasks.length} việc chưa xong
           </p>
           <button
             type="button"
             onClick={() => onSwitchTab('notes')}
-            className="text-xs font-label font-semibold text-[#087F73] hover:underline mt-1"
+            className="text-xs font-label font-semibold text-[#007F7B] hover:underline mt-1"
           >
             Xem công việc & ghi chú →
           </button>
@@ -131,15 +131,15 @@ export default function TripOverviewTab({
         <div className="lg:col-span-7 rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-xs flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
             <div>
-              <span className="text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#C5A46D]">
+              <span className="text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#007F7B]">
                 Lịch trình sắp tới
               </span>
-              <h2 className="font-headline text-lg font-bold text-[#142D29]">Hoạt động tiếp theo</h2>
+              <h2 className="font-headline text-lg font-bold text-[#102F43]">Hoạt động tiếp theo</h2>
             </div>
             <button
               type="button"
               onClick={() => onSwitchTab('itinerary')}
-              className="text-xs font-label font-semibold text-[#087F73] hover:underline"
+              className="text-xs font-label font-semibold text-[#007F7B] hover:underline"
             >
               Xem toàn bộ lịch trình →
             </button>
@@ -155,14 +155,14 @@ export default function TripOverviewTab({
                   <button
                     type="button"
                     onClick={() => onSwitchTab('itinerary')}
-                    className="px-4 py-2 rounded-full bg-[#103D35] hover:bg-[#087F73] text-white text-xs font-label font-semibold transition-colors"
+                    className="px-4 py-2 rounded-full bg-[#0B253B] hover:bg-[#007F7B] text-white text-xs font-label font-semibold transition-colors"
                   >
                     Thêm hoạt động đầu tiên
                   </button>
                   <button
                     type="button"
                     onClick={() => openAssistant?.()}
-                    className="px-4 py-2 rounded-full border border-[#E2E8F0] bg-white hover:border-[#087F73] text-[#142D29] text-xs font-label font-semibold transition-colors"
+                    className="px-4 py-2 rounded-full border border-[#E2E8F0] bg-white hover:border-[#007F7B] text-[#102F43] text-xs font-label font-semibold transition-colors"
                   >
                     Hỏi AI về chuyến đi
                   </button>
@@ -176,15 +176,15 @@ export default function TripOverviewTab({
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 text-[11px]">
-                      <span className="px-2 py-0.5 rounded-full bg-[#DCEDE5] text-[#103D35] font-label font-semibold tm-num">
+                      <span className="px-2 py-0.5 rounded-full bg-[#E6F7F7] text-[#0B253B] font-label font-semibold tm-num">
                         Ngày {act.dayNumber} • {act.startTime}
                       </span>
                       <span className="text-[#64748B]">{act.category}</span>
                     </div>
-                    <p className="font-headline text-sm font-bold text-[#142D29] truncate mt-1">{act.title}</p>
+                    <p className="font-headline text-sm font-bold text-[#102F43] truncate mt-1">{act.title}</p>
                     <p className="text-xs text-[#64748B] truncate">{act.placeName}</p>
                   </div>
-                  <span className="tm-num text-xs font-bold text-[#087F73] shrink-0">
+                  <span className="tm-num text-xs font-bold text-[#007F7B] shrink-0">
                     {money(act.estimatedCostVnd || 0)}
                   </span>
                 </div>
@@ -203,13 +203,13 @@ export default function TripOverviewTab({
               categories={budgetCategories}
             />
             <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E2E8F0]/80">
-              <Link href={`/app/budget?tripId=${trip.id}`} className="text-xs font-label font-semibold text-[#087F73] hover:underline">
+              <Link href={`/app/budget?tripId=${trip.id}`} className="text-xs font-label font-semibold text-[#007F7B] hover:underline">
                 Mở chi tiêu thực tế →
               </Link>
               <button
                 type="button"
                 onClick={() => openAssistant?.()}
-                className="inline-flex items-center gap-1 text-xs font-label font-semibold text-[#103D35] hover:text-[#087F73]"
+                className="inline-flex items-center gap-1 text-xs font-label font-semibold text-[#0B253B] hover:text-[#007F7B]"
               >
                 <span className="material-symbols-outlined text-[15px]" aria-hidden="true">auto_awesome</span>
                 <span>Hỏi AI</span>
@@ -219,10 +219,10 @@ export default function TripOverviewTab({
 
           <div className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-xs flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E2E8F0]">
-              <h2 className="font-headline text-base font-bold text-[#142D29]">
+              <h2 className="font-headline text-base font-bold text-[#102F43]">
                 Chỗ ở đã lưu ({accommodations.length})
               </h2>
-              <Link href="/app/stays" className="text-xs font-label font-semibold text-[#087F73] hover:underline">
+              <Link href="/app/stays" className="text-xs font-label font-semibold text-[#007F7B] hover:underline">
                 Quản lý →
               </Link>
             </div>
@@ -233,10 +233,10 @@ export default function TripOverviewTab({
                 {accommodations.slice(0, 3).map(acc => (
                   <div key={acc.id} className="rounded-xl bg-[#F8F7F3] border border-[#E2E8F0] p-3 text-xs flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <strong className="text-[#142D29] block truncate">{acc.accommodationName}</strong>
+                      <strong className="text-[#102F43] block truncate">{acc.accommodationName}</strong>
                       <span className="text-[#64748B] tm-num">{viDate(acc.checkInDate)} → {viDate(acc.checkOutDate)}</span>
                     </div>
-                    <span className="tm-num font-bold text-[#087F73] shrink-0">{money(acc.estimatedTotalCost || 0)}</span>
+                    <span className="tm-num font-bold text-[#007F7B] shrink-0">{money(acc.estimatedTotalCost || 0)}</span>
                   </div>
                 ))}
               </div>
@@ -245,13 +245,13 @@ export default function TripOverviewTab({
 
           <div className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-xs flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E2E8F0]">
-              <h2 className="font-headline text-base font-bold text-[#142D29]">
+              <h2 className="font-headline text-base font-bold text-[#102F43]">
                 Thành viên ({collaborators.length})
               </h2>
               <button
                 type="button"
                 onClick={() => onSwitchTab('members')}
-                className="text-xs font-label font-semibold text-[#087F73] hover:underline"
+                className="text-xs font-label font-semibold text-[#007F7B] hover:underline"
               >
                 Quản lý →
               </button>
@@ -259,10 +259,10 @@ export default function TripOverviewTab({
             <div className="flex flex-wrap gap-2">
               {collaborators.map(c => (
                 <div key={c.userId} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F8F7F3] border border-[#E2E8F0] text-xs">
-                  <span className="w-6 h-6 rounded-full bg-[#103D35] text-white text-[10px] font-bold flex items-center justify-center">
+                  <span className="w-6 h-6 rounded-full bg-[#0B253B] text-white text-[10px] font-bold flex items-center justify-center">
                     {initialsOf(c.fullName)}
                   </span>
-                  <span className="font-semibold text-[#142D29]">{c.fullName}</span>
+                  <span className="font-semibold text-[#102F43]">{c.fullName}</span>
                 </div>
               ))}
             </div>

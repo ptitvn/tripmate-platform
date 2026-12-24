@@ -290,9 +290,9 @@ function AiCreditsHub() {
           {activeTab === 'overview' && (
             <div role="tabpanel" className="flex flex-col gap-6 tm-tab-panel">
               {/* Featured Credit Wallet Card (Forest Green Stripe-style Wallet) */}
-              <section className="rounded-[24px] bg-gradient-to-br from-[#103D35] to-[#087F73] text-white p-6 lg:p-8 shadow-[0_14px_38px_-16px_rgba(16,61,53,0.45)] flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <section className="rounded-[24px] bg-gradient-to-br from-[#0B253B] to-[#007F7B] text-white p-6 lg:p-8 shadow-[0_14px_38px_-16px_rgba(11,37,59,0.45)] flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div className="flex flex-col gap-2">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 w-fit text-xs font-label font-semibold text-[#E5C992]">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 w-fit text-xs font-label font-semibold text-[#A7F3E8]">
                     <span className="material-symbols-outlined text-[15px]" aria-hidden="true">workspace_premium</span>
                     <span>Gói hiện tại: {wallet?.planCode || 'FREE'}</span>
                   </div>

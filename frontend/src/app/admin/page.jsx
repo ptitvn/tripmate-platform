@@ -9,19 +9,20 @@ import AdminUserManagement from '@/components/admin/AdminUserManagement';
 import AdminCreditManagement from '@/components/admin/AdminCreditManagement';
 import AdminSystemHealth from '@/components/admin/AdminSystemHealth';
 import AdminAuditLog from '@/components/admin/AdminAuditLog';
+import AdminNotificationManagement from '@/components/admin/AdminNotificationManagement';
 import AdminCommunityModeration from '@/components/admin/AdminCommunityModeration';
 import AdminDestinationsManager from '@/components/admin/AdminDestinationsManager';
 import { adminService } from '@/services/admin.service';
 import { ADMIN_SECTION_META, resolveAdminTabFromUrl } from '@/lib/admin-navigation';
 
-function MiniBarChart({ title, subtitle, items = [], valueKey = 'count', labelKey = 'date', color = '#087F73' }) {
+function MiniBarChart({ title, subtitle, items = [], valueKey = 'count', labelKey = 'date', color = '#007F7B' }) {
   const safeItems = Array.isArray(items) ? items.slice(-14) : [];
   const maxVal = Math.max(1, ...safeItems.map((i) => Number(i?.[valueKey] || 0)));
 
   return (
     <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs flex flex-col gap-3">
       <div>
-        <h3 className="font-headline text-sm font-bold text-[#142D29]">{title}</h3>
+        <h3 className="font-headline text-sm font-bold text-[#102F43]">{title}</h3>
         {subtitle && <p className="text-[11px] text-[#64748B] mt-0.5">{subtitle}</p>}
       </div>
       {safeItems.length === 0 ? (
@@ -96,6 +97,7 @@ function AdminConsoleInner() {
         activeTab === 'credits' ||
         activeTab === 'system' ||
         activeTab === 'audit' ||
+        activeTab === 'notifications' ||
         activeTab === 'moderation' ||
         activeTab === 'destinations'
       ) {
@@ -205,10 +207,15 @@ function AdminConsoleInner() {
   return (
     <AdminLayout title={activeMeta.breadcrumb || activeMeta.title}>
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 space-y-6 tm-tab-panel">
-        {/* Unique Module Header */}
-        <div className="rounded-[24px] bg-[#103D35] text-white p-6 shadow-[0_14px_38px_-16px_rgba(16,61,53,0.4)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        {/* Unique Module Header (Ocean Glass · Phase 17.1J.2) */}
+        <div
+          className="rounded-[24px] border border-white/35 text-white p-6 shadow-[0_12px_32px_rgba(0,125,122,0.16)] flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+          style={{
+            background: 'linear-gradient(115deg, #07525F 0%, #007D7A 55%, #07877F 100%)',
+          }}
+        >
           <div>
-            <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#E5C992]">
+            <span className="text-[11px] font-label font-semibold uppercase tracking-[0.16em] text-[#A7F3E8]">
               Admin Control Center • Múi giờ Asia/Ho_Chi_Minh
             </span>
             <h1 className="font-headline text-2xl font-extrabold text-white mt-0.5">{activeMeta.title}</h1>
@@ -224,9 +231,9 @@ function AdminConsoleInner() {
                   className="rounded-full border border-white/25 bg-white/15 px-3.5 py-2 text-xs text-white font-semibold"
                   aria-label="Khoảng thời gian thống kê"
                 >
-                  <option value={7} className="text-[#142D29]">Kỳ 7 ngày</option>
-                  <option value={30} className="text-[#142D29]">Kỳ 30 ngày</option>
-                  <option value={90} className="text-[#142D29]">Kỳ 90 ngày</option>
+                  <option value={7} className="text-[#102F43]">Kỳ 7 ngày</option>
+                  <option value={30} className="text-[#102F43]">Kỳ 30 ngày</option>
+                  <option value={90} className="text-[#102F43]">Kỳ 90 ngày</option>
                 </select>
               )}
               <button
@@ -279,13 +286,13 @@ function AdminConsoleInner() {
             ) : (
               summary && (
                 <>
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-2">
+                  <div className="rounded-2xl border border-[#007F7B]/20 bg-white/85 backdrop-blur-sm px-4 py-3 text-xs text-[#102F43] flex flex-wrap items-center justify-between gap-2 shadow-xs">
                     <span>{summary.aiStatusNote}</span>
                     <div className="flex flex-wrap items-center gap-3">
-                      <span className="font-semibold">Kỳ biểu đồ: {summary.periodDays} ngày · Số tổng là toàn thời gian</span>
+                      <span className="font-semibold text-[#0B253B]">Kỳ biểu đồ: {summary.periodDays} ngày · Số tổng là toàn thời gian</span>
                       <Link
                         href="/admin/analytics"
-                        className="underline font-semibold text-[#103D35] hover:text-[#087F73]"
+                        className="underline font-semibold text-[#007F7B] hover:text-[#0B253B]"
                       >
                         Xem DAU/WAU/MAU &amp; Phễu tại Analytics →
                       </Link>
@@ -322,10 +329,10 @@ function AdminConsoleInner() {
                       <Link
                         key={label}
                         href={href}
-                        className="rounded-2xl border border-[#E2E8F0] bg-white p-5 hover:border-[#087F73]/50 transition-colors shadow-xs"
+                        className="rounded-2xl border border-[#E2E8F0] bg-white p-5 hover:border-[#007F7B]/50 transition-colors shadow-xs"
                       >
                         <p className="text-xs text-[#64748B]">{label}</p>
-                        <p className="font-headline text-2xl font-extrabold text-[#142D29] tm-num mt-1">{value}</p>
+                        <p className="font-headline text-2xl font-extrabold text-[#102F43] tm-num mt-1">{value}</p>
                         <p className="text-[11px] text-[#64748B] mt-1 tm-num">{sub}</p>
                       </Link>
                     ))}
@@ -338,7 +345,7 @@ function AdminConsoleInner() {
                       items={userGrowth}
                       valueKey="count"
                       labelKey="date"
-                      color="#103D35"
+                      color="#0B253B"
                     />
                     <MiniBarChart
                       title="Lượt gọi AI theo ngày"
@@ -346,7 +353,7 @@ function AdminConsoleInner() {
                       items={aiTrend}
                       valueKey="count"
                       labelKey="date"
-                      color="#087F73"
+                      color="#007F7B"
                     />
                   </div>
                 </>
@@ -378,7 +385,7 @@ function AdminConsoleInner() {
                   <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
                     <div className="space-y-1 text-xs">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-headline text-sm font-bold text-[#142D29]">
+                        <p className="font-headline text-sm font-bold text-[#102F43]">
                           AI Provider: {aiConfig.provider} / {aiConfig.model}
                         </p>
                         <span
@@ -417,7 +424,7 @@ function AdminConsoleInner() {
                       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                         <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-xs">
                           <p className="text-[11px] text-[#64748B]">Yêu cầu AI ({days} ngày)</p>
-                          <p className="font-headline text-xl font-extrabold text-[#142D29] tm-num mt-0.5">
+                          <p className="font-headline text-xl font-extrabold text-[#102F43] tm-num mt-0.5">
                             {aiUsage.totalRequests > 0 ? aiUsage.totalRequests : 'Chưa có dữ liệu'}
                           </p>
                           <p className="text-[11px] text-[#64748B] tm-num mt-0.5">
@@ -426,21 +433,21 @@ function AdminConsoleInner() {
                         </div>
                         <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-xs">
                           <p className="text-[11px] text-[#64748B]">Độ trễ trung bình</p>
-                          <p className="font-headline text-xl font-extrabold text-[#142D29] tm-num mt-0.5">
+                          <p className="font-headline text-xl font-extrabold text-[#102F43] tm-num mt-0.5">
                             {aiUsage.totalRequests > 0 ? `${aiUsage.averageLatencyMs} ms` : 'Chưa có dữ liệu'}
                           </p>
                           <p className="text-[11px] text-[#64748B] mt-0.5">Theo log thực tế trong DB</p>
                         </div>
                         <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-xs">
                           <p className="text-[11px] text-[#64748B]">AI Credit nội bộ đã dùng</p>
-                          <p className="font-headline text-xl font-extrabold text-[#087F73] tm-num mt-0.5">
+                          <p className="font-headline text-xl font-extrabold text-[#007F7B] tm-num mt-0.5">
                             {aiUsage.totalRequests > 0 ? `${aiUsage.totalCreditsConsumed} Cr` : 'Chưa có dữ liệu'}
                           </p>
                           <p className="text-[11px] text-[#64748B] mt-0.5">Quy ước ví Credit TripMate</p>
                         </div>
                         <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-xs">
                           <p className="text-[11px] text-[#64748B]">Tổng Token ghi nhận</p>
-                          <p className="font-headline text-xl font-extrabold text-[#142D29] tm-num mt-0.5">
+                          <p className="font-headline text-xl font-extrabold text-[#102F43] tm-num mt-0.5">
                             {aiUsage.totalTokens > 0 ? Number(aiUsage.totalTokens).toLocaleString('vi-VN') : 'Chưa có dữ liệu'}
                           </p>
                           <p className="text-[11px] text-[#64748B] tm-num mt-0.5">
@@ -451,10 +458,10 @@ function AdminConsoleInner() {
 
                       {aiUsage.freeTierQuota && (
                         <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-2 text-xs shadow-xs">
-                          <h3 className="font-headline text-sm font-bold text-[#142D29]">
+                          <h3 className="font-headline text-sm font-bold text-[#102F43]">
                             Phân tách hạn mức nội bộ (Free Tier Guard) vs Quota nhà cung cấp
                           </h3>
-                          <p className="tm-num text-[#142D29]">
+                          <p className="tm-num text-[#102F43]">
                             Lượt gọi hôm nay (nội bộ): <strong>{aiUsage.freeTierQuota.globalDailyUsed}</strong> /{' '}
                             <strong>{aiUsage.freeTierQuota.globalDailyLimit}</strong> (còn{' '}
                             <strong>{aiUsage.freeTierQuota.globalDailyRemaining}</strong>) · RPM hiện tại:{' '}
@@ -473,15 +480,15 @@ function AdminConsoleInner() {
                       )}
 
                       <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-2 text-xs shadow-xs">
-                        <h3 className="font-headline text-sm font-bold text-[#142D29]">Phân bổ theo loại tác vụ AI ({days} ngày)</h3>
+                        <h3 className="font-headline text-sm font-bold text-[#102F43]">Phân bổ theo loại tác vụ AI ({days} ngày)</h3>
                         {Object.keys(aiUsage.byOperationType || {}).length === 0 ? (
                           <p className="text-[#64748B]">Chưa có dữ liệu tác vụ AI trong kỳ này.</p>
                         ) : (
                           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
                             {Object.entries(aiUsage.byOperationType).map(([op, cnt]) => (
                               <div key={op} className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3 py-2 flex items-center justify-between gap-2">
-                                <span className="font-mono text-[11px] text-[#142D29] truncate">{op}</span>
-                                <strong className="tm-num text-[#087F73]">{cnt}</strong>
+                                <span className="font-mono text-[11px] text-[#102F43] truncate">{op}</span>
+                                <strong className="tm-num text-[#007F7B]">{cnt}</strong>
                               </div>
                             ))}
                           </div>
@@ -491,7 +498,7 @@ function AdminConsoleInner() {
                   )}
 
                   <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-3 shadow-xs">
-                    <h3 className="font-headline text-sm font-bold text-[#142D29]">
+                    <h3 className="font-headline text-sm font-bold text-[#102F43]">
                       Danh sách phiên bản Prompt (chỉ đọc)
                     </h3>
                     <div className="overflow-x-auto">
@@ -528,6 +535,9 @@ function AdminConsoleInner() {
 
         {/* 8. DEDICATED AUDIT LOG (No JVM / CPU / RAM / System Health) */}
         {tab === 'audit' && <AdminAuditLog />}
+
+        {/* 9. DEDICATED NOTIFICATION CAMPAIGNS */}
+        {tab === 'notifications' && <AdminNotificationManagement />}
       </div>
     </AdminLayout>
   );

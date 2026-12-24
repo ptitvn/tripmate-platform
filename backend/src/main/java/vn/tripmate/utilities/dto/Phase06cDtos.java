@@ -174,18 +174,47 @@ public final class Phase06cDtos {
         Instant updatedAt
     ) {}
 
-    // ---- Notifications (T077) ----
+    // ---- Notifications (T077 + Phase 17.1H) ----
 
     public record NotificationDto(
         Long id,
+        Long actorUserId,
         String type,
+        String category,
+        String priority,
         String title,
         String message,
         String referenceType,
         String referenceId,
+        String actionUrl,
         boolean read,
         Instant readAt,
+        boolean archived,
+        Instant archivedAt,
+        Instant expiresAt,
         Instant createdAt
+    ) {
+        public NotificationDto(
+            Long id, String type, String title, String message,
+            String referenceType, String referenceId,
+            boolean read, Instant readAt, Instant createdAt
+        ) {
+            this(id, null, type, "SYSTEM", "NORMAL", title, message, referenceType, referenceId, null, read, readAt, false, null, null, createdAt);
+        }
+    }
+
+    public record NotificationPageDto(
+        List<NotificationDto> items,
+        int page,
+        int size,
+        long totalItems,
+        int totalPages,
+        long unreadCount
+    ) {}
+
+    public record NotificationBatchRequest(
+        @NotEmpty @Size(max = 100) List<@NotNull Long> ids,
+        @NotBlank String action // MARK_READ | MARK_UNREAD | ARCHIVE | RESTORE | DELETE
     ) {}
 
     public record NotificationPreferenceRequest(
@@ -195,8 +224,26 @@ public final class Phase06cDtos {
         boolean checklistRemindersEnabled,
         boolean financeAlertsEnabled,
         boolean aiAlertsEnabled,
-        @Size(max = 64) String timezone
-    ) {}
+        @Size(max = 64) String timezone,
+        Boolean communityEnabled,
+        Boolean productUpdatesEnabled,
+        Boolean inAppEnabled,
+        Boolean emailEnabled,
+        @Size(max = 5) String quietHoursStart,
+        @Size(max = 5) String quietHoursEnd,
+        @Min(1) @Max(168) Integer departureHoursBefore,
+        @Min(5) @Max(240) Integer activityMinutesBefore,
+        @Min(1) @Max(168) Integer taskHoursBefore
+    ) {
+        public NotificationPreferenceRequest(
+            boolean tripInvitationsEnabled, boolean taskRemindersEnabled,
+            boolean departureRemindersEnabled, boolean checklistRemindersEnabled,
+            boolean financeAlertsEnabled, boolean aiAlertsEnabled, String timezone
+        ) {
+            this(tripInvitationsEnabled, taskRemindersEnabled, departureRemindersEnabled, checklistRemindersEnabled,
+                financeAlertsEnabled, aiAlertsEnabled, timezone, null, null, null, null, null, null, null, null, null);
+        }
+    }
 
     public record NotificationPreferenceDto(
         boolean tripInvitationsEnabled,
@@ -205,8 +252,62 @@ public final class Phase06cDtos {
         boolean checklistRemindersEnabled,
         boolean financeAlertsEnabled,
         boolean aiAlertsEnabled,
+        boolean communityEnabled,
+        boolean productUpdatesEnabled,
+        boolean inAppEnabled,
+        boolean emailEnabled,
+        boolean emailChannelAvailable,
+        String quietHoursStart,
+        String quietHoursEnd,
+        int departureHoursBefore,
+        int activityMinutesBefore,
+        int taskHoursBefore,
         String timezone,
         Instant updatedAt
+    ) {
+        public NotificationPreferenceDto(
+            boolean tripInvitationsEnabled, boolean taskRemindersEnabled,
+            boolean departureRemindersEnabled, boolean checklistRemindersEnabled,
+            boolean financeAlertsEnabled, boolean aiAlertsEnabled, String timezone, Instant updatedAt
+        ) {
+            this(tripInvitationsEnabled, taskRemindersEnabled, departureRemindersEnabled, checklistRemindersEnabled,
+                financeAlertsEnabled, aiAlertsEnabled, true, true, true, false, false, null, null, 24, 30, 24, timezone, updatedAt);
+        }
+    }
+
+    public record AdminNotificationCampaignRequest(
+        @NotBlank @Size(max = 160) String title,
+        @NotBlank @Size(max = 500) String message,
+        @Size(max = 32) String category,
+        @Size(max = 16) String priority,
+        @NotBlank String targetAudience, // ALL_USERS | ROLE | SPECIFIC_USERS
+        @Size(max = 24) String targetRole,
+        List<Long> targetUserIds,
+        @Size(max = 300) String actionUrl,
+        Instant scheduledAt,
+        Instant expiresAt,
+        Boolean saveAsDraft,
+        @Size(max = 80) String idempotencyKey
+    ) {}
+
+    public record AdminNotificationCampaignDto(
+        Long id,
+        Long createdByUserId,
+        String title,
+        String message,
+        String category,
+        String priority,
+        String targetAudience,
+        String targetRole,
+        String actionUrl,
+        String status,
+        Instant scheduledAt,
+        Instant sentAt,
+        Instant expiresAt,
+        int recipientCount,
+        long readCount,
+        double readRatePercent,
+        Instant createdAt
     ) {}
 
     // ---- Export Preview (T078) ----
@@ -268,13 +369,29 @@ public final class Phase06cDtos {
     ) {}
 
     public record CommunityPostReportRequest(
-        @NotBlank @Size(max = 400) String reason,
+        @NotBlank @Size(max = 1000) String reason,
         @Size(max = 40) String category
     ) {
         public CommunityPostReportRequest(String reason) {
             this(reason, null);
         }
     }
+
+    public record MyCommunityReportDto(
+        Long id,
+        Long postId,
+        String postTitle,
+        String postCoverImageUrl,
+        String authorName,
+        String category,
+        String categoryLabel,
+        String reason,
+        String status,
+        String statusLabel,
+        String publicModerationResult,
+        Instant createdAt,
+        Instant reviewedAt
+    ) {}
 
     public record CommunitySnapshotActivity(
         int dayOffset,

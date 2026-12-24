@@ -86,8 +86,18 @@ public class CommunityController {
     }
 
     @PostMapping("/{postId}/report")
-    public ApiResponse<Void> report(Principal p, @PathVariable Long postId, @Valid @RequestBody CommunityPostReportRequest req) {
-        community.reportPost(requiredUserId(p), postId, req);
-        return ApiResponse.ok("Đã ghi nhận báo cáo bài viết.", null);
+    public ApiResponse<java.util.Map<String, Object>> report(
+        Principal p, @PathVariable Long postId, @Valid @RequestBody CommunityPostReportRequest req
+    ) {
+        boolean created = community.reportPost(requiredUserId(p), postId, req);
+        String msg = created
+            ? "Đã ghi nhận báo cáo bài viết. Quản trị viên sẽ xem xét trong thời gian sớm nhất."
+            : "Bạn đã báo cáo bài viết này trước đó và đang chờ xử lý.";
+        return ApiResponse.ok(msg, java.util.Map.of("alreadyReported", !created));
+    }
+
+    @GetMapping("/reports/my")
+    public ApiResponse<java.util.List<MyCommunityReportDto>> myReports(Principal p) {
+        return ApiResponse.ok("Lịch sử báo cáo của tôi.", community.listMyReports(requiredUserId(p)));
     }
 }

@@ -1,6 +1,9 @@
 package vn.tripmate.trip.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
+import vn.tripmate.utilities.service.DomainNotificationEvent;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
@@ -56,6 +59,13 @@ public class TripManagementService {
     private final ItineraryValidationService itineraryValidator;
     private final ObjectMapper objectMapper;
     private final TripBudgetInitializer budgetInitializer;
+
+    @Autowired(required = false)
+    private ApplicationEventPublisher eventPublisher;
+
+    private void emitNotif(DomainNotificationEvent ev) {
+        if (eventPublisher != null) eventPublisher.publishEvent(ev);
+    }
 
     public TripManagementService(
         TripRepository tripRepo,
@@ -566,6 +576,23 @@ public class TripManagementService {
             UUID.randomUUID().toString(), tripId, userId, targetEmail, role, hash, expiresAt
         );
         invitationRepo.save(inv);
+        if (targetEmail != null) {
+            userRepo.findByEmail(targetEmail).ifPresent(targetUser -> {
+                if (!targetUser.getId().equals(userId)) {
+                    UserAccount inviter = userRepo.findById(userId).orElse(null);
+                    String inviterName = inviter != null ? inviter.getName() : "Thành viên";
+                    Trip trip = tripRepo.findById(tripId).orElse(null);
+                    String tripTitle = trip != null ? trip.getTitle() : ("Chuyến đi #" + tripId);
+                    emitNotif(new DomainNotificationEvent(
+                        targetUser.getId(), userId, "TRIP_INVITATION", "TRIP", "HIGH",
+                        "Lời mời tham gia chuyến đi",
+                        inviterName + " đã mời bạn tham gia chuyến đi \"" + tripTitle + "\" với vai trò " + role + ".",
+                        "TRIP", String.valueOf(tripId), "/app/trips/" + tripId,
+                        "TRIP_INV:" + inv.getId(), expiresAt
+                    ));
+                }
+            });
+        }
         return new InvitationCreatedResponse(inv.getId(), tripId, targetEmail, role, rawToken, expiresAt, inv.getStatus());
     }
 
@@ -613,7 +640,17 @@ public class TripManagementService {
         invitationRepo.save(inv);
 
         UserAccount u = userRepo.findById(userId).orElse(null);
-        return new CollaboratorDto(saved.getId(), userId, u != null ? u.getName() : "Thành viên", u != null ? u.getEmail() : "", saved.getRole(), saved.getStatus(), saved.getJoinedAt());
+        String memberName = u != null ? u.getName() : "Thành viên";
+        if (!trip.getOwnerId().equals(userId)) {
+            emitNotif(new DomainNotificationEvent(
+                trip.getOwnerId(), userId, "INVITATION_ACCEPTED", "TRIP", "NORMAL",
+                "Thành viên mới đã tham gia chuyến đi",
+                memberName + " đã chấp nhận lời mời tham gia chuyến đi \"" + trip.getTitle() + "\".",
+                "TRIP", String.valueOf(trip.getId()), "/app/trips/" + trip.getId(),
+                "TRIP_JOIN:" + trip.getId() + ":" + userId + ":" + inv.getId(), null
+            ));
+        }
+        return new CollaboratorDto(saved.getId(), userId, memberName, u != null ? u.getEmail() : "", saved.getRole(), saved.getStatus(), saved.getJoinedAt());
     }
 
     @Transactional
@@ -631,6 +668,15 @@ public class TripManagementService {
         }
         c.setRole(role);
         collabRepo.save(c);
+        if (!c.getUserId().equals(userId)) {
+            emitNotif(new DomainNotificationEvent(
+                c.getUserId(), userId, "MEMBER_ROLE_CHANGED", "TRIP", "NORMAL",
+                "Vai trò trong chuyến đi đã thay đổi",
+                "Vai trò của bạn trong chuyến đi \"" + t.getTitle() + "\" đã được cập nhật thành " + role + ".",
+                "TRIP", String.valueOf(tripId), "/app/trips/" + tripId,
+                null, null
+            ));
+        }
         UserAccount u = userRepo.findById(c.getUserId()).orElse(null);
         return new CollaboratorDto(c.getId(), c.getUserId(), u != null ? u.getName() : "", u != null ? u.getEmail() : "", c.getRole(), c.getStatus(), c.getJoinedAt());
     }
@@ -645,6 +691,15 @@ public class TripManagementService {
             throw new BusinessException(HttpStatus.CONFLICT, "CANNOT_REMOVE_OWNER", "Không thể xóa chủ sở hữu khiến chuyến đi không còn chủ.");
         }
         collabRepo.delete(c);
+        if (!c.getUserId().equals(userId)) {
+            emitNotif(new DomainNotificationEvent(
+                c.getUserId(), userId, "MEMBER_REMOVED", "TRIP", "NORMAL",
+                "Bạn đã bị xóa khỏi chuyến đi",
+                "Bạn không còn là thành viên của chuyến đi \"" + t.getTitle() + "\".",
+                "TRIP", String.valueOf(tripId), "/app/trips",
+                null, null
+            ));
+        }
     }
 
     @Transactional
