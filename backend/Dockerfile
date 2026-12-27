@@ -9,7 +9,7 @@ COPY src ./src
 RUN mvn -B -q clean package -DskipTests
 
 # Stage 2: Lightweight JRE 21 Runtime (tuned for 512MB Free Tier containers like Render)
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 
 RUN addgroup -S tripmate && adduser -S tripmate -G tripmate \
