@@ -95,8 +95,11 @@ test('Phase 17.1I: isSafeInternalHref only allows single-slash internal paths', 
 test('Phase 17.1I: TripMateChat uses React Portal, safe Markdown (no dangerouslySetInnerHTML), and pure JSX', () => {
   const chatSrc = fs.readFileSync(path.join(SRC_ROOT, 'components/ai/TripMateChat.jsx'), 'utf8');
   const mdSrc = fs.readFileSync(path.join(SRC_ROOT, 'components/ai/AssistantMarkdown.jsx'), 'utf8');
+  const ctxSrc = fs.readFileSync(path.join(SRC_ROOT, 'context/GlobalAiAssistantContext.jsx'), 'utf8');
   assert.ok(chatSrc.includes('createPortal('));
   assert.ok(!chatSrc.includes('dangerouslySetInnerHTML'));
   assert.ok(!mdSrc.includes('dangerouslySetInnerHTML'));
   assert.ok(chatSrc.includes('Hỏi TripMate bất cứ điều gì...'));
+  assert.ok(chatSrc.includes('handleHeaderPointerDown'));
+  assert.ok(ctxSrc.includes('handleFabPointerDown'));
 });

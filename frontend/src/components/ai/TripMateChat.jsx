@@ -200,13 +200,85 @@ export default function TripMateChat({
   const nearBottomRef = useRef(true);
   const frameRef = useRef(null);
   const inputRef = useRef(null);
+  const [panelPos, setPanelPos] = useState(null); // { left, top } on desktop/tablet when dragged
+  const [isDraggingPanel, setIsDraggingPanel] = useState(false);
+  const dragCleanupRef = useRef(null);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      dragCleanupRef.current?.();
     };
   }, []);
+
+  useEffect(() => {
+    if (!panelPos || typeof window === 'undefined') return undefined;
+    const onResize = () => {
+      if (window.innerWidth < 768) return;
+      const el = frameRef.current;
+      const w = el ? el.offsetWidth : 550;
+      const h = el ? el.offsetHeight : 640;
+      const maxLeft = Math.max(8, window.innerWidth - w - 8);
+      const maxTop = Math.max(8, window.innerHeight - h - 8);
+      setPanelPos(prev =>
+        prev
+          ? {
+              left: Math.min(Math.max(8, prev.left), maxLeft),
+              top: Math.min(Math.max(8, prev.top), maxTop),
+            }
+          : null
+      );
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [panelPos]);
+
+  function handleHeaderPointerDown(e) {
+    if (expanded || typeof window === 'undefined' || window.innerWidth < 768) return;
+    if (e.button !== undefined && e.button !== 0) return;
+    const target = e.target;
+    if (target?.closest?.('button, a, input, textarea, select, [role="button"]')) return;
+    const el = frameRef.current;
+    if (!el) return;
+
+    e.preventDefault();
+    const rect = el.getBoundingClientRect();
+    const offsetX = e.clientX - rect.left;
+    const offsetY = e.clientY - rect.top;
+    const panelW = rect.width;
+    const panelH = rect.height;
+
+    setIsDraggingPanel(true);
+    setPanelPos({ left: rect.left, top: rect.top });
+
+    const onMove = ev => {
+      const maxLeft = Math.max(8, window.innerWidth - panelW - 8);
+      const maxTop = Math.max(8, window.innerHeight - panelH - 8);
+      const nextLeft = Math.min(Math.max(8, ev.clientX - offsetX), maxLeft);
+      const nextTop = Math.min(Math.max(8, ev.clientY - offsetY), maxTop);
+      setPanelPos({ left: Math.round(nextLeft), top: Math.round(nextTop) });
+    };
+
+    const cleanup = () => {
+      setIsDraggingPanel(false);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', cleanup);
+      window.removeEventListener('pointercancel', cleanup);
+      dragCleanupRef.current = null;
+    };
+
+    dragCleanupRef.current?.();
+    dragCleanupRef.current = cleanup;
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', cleanup);
+    window.addEventListener('pointercancel', cleanup);
+  }
+
+  function handleHeaderDoubleClick(e) {
+    if (e.target?.closest?.('button, a, input, textarea, select')) return;
+    setPanelPos(null);
+  }
 
   function handleCopyReply(key, text) {
     if (!text) return;
@@ -920,7 +992,12 @@ export default function TripMateChat({
       <section
         ref={frameRef}
         tabIndex={-1}
-        className={`${styles.aiPanel} ${expanded ? styles.aiPanelExpanded : ''}`}
+        className={`${styles.aiPanel} ${expanded ? styles.aiPanelExpanded : ''} ${isDraggingPanel ? styles.aiPanelDragging : ''}`}
+        style={
+          !expanded && panelPos
+            ? { left: `${panelPos.left}px`, top: `${panelPos.top}px`, right: 'auto', bottom: 'auto' }
+            : undefined
+        }
         onKeyDown={handleKeyDown}
         role="dialog"
         aria-label="Trợ lý TripMate AI"
@@ -942,11 +1019,19 @@ export default function TripMateChat({
             onDelete={handleDeleteConversation}
             onBack={() => setShowHistory(false)}
             onClosePanel={onClose}
+            onHeaderPointerDown={!expanded ? handleHeaderPointerDown : undefined}
+            onHeaderDoubleClick={!expanded ? handleHeaderDoubleClick : undefined}
+            isDragging={isDraggingPanel}
           />
         ) : (
           <>
-            {/* 03 – White Header */}
-            <header className={styles.header}>
+            {/* 03 – White Header (draggable on desktop/tablet when not expanded) */}
+            <header
+              className={`${styles.header} ${!expanded ? styles.headerDraggable : ''} ${isDraggingPanel ? styles.headerDragging : ''}`}
+              onPointerDown={!expanded ? handleHeaderPointerDown : undefined}
+              onDoubleClick={!expanded ? handleHeaderDoubleClick : undefined}
+              title={!expanded ? 'Giữ chuột để di chuyển khung AI (nhấp đúp để đặt lại vị trí)' : undefined}
+            >
               <div className={styles.logoCircle} aria-hidden="true">
                 <SparklesIcon size={23} />
               </div>

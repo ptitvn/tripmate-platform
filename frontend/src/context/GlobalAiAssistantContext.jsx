@@ -29,6 +29,81 @@ export function GlobalAiAssistantProvider({ children }) {
   const [tripContext, setTripContext] = useState(null);
   const [chatAvailable, setChatAvailable] = useState(true);
   const [prefillPrompt, setPrefillPrompt] = useState('');
+  const [fabPos, setFabPos] = useState(null); // { left, top } when user drags the circular AI trigger
+  const [isDraggingFab, setIsDraggingFab] = useState(false);
+  const fabMovedRef = useRef(false);
+  const fabCleanupRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      fabCleanupRef.current?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!fabPos || typeof window === 'undefined') return undefined;
+    const onResize = () => {
+      const maxL = Math.max(12, window.innerWidth - 60);
+      const maxT = Math.max(12, window.innerHeight - 60);
+      setFabPos(prev =>
+        prev ? { left: Math.min(Math.max(12, prev.left), maxL), top: Math.min(Math.max(12, prev.top), maxT) } : null
+      );
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [fabPos]);
+
+  const handleFabPointerDown = useCallback(e => {
+    if (typeof window === 'undefined') return;
+    if (e.button !== undefined && e.button !== 0) return;
+    const btn = e.currentTarget;
+    const rect = btn.getBoundingClientRect();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const offsetX = startX - rect.left;
+    const offsetY = startY - rect.top;
+    fabMovedRef.current = false;
+
+    const onMove = ev => {
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (!fabMovedRef.current && Math.hypot(dx, dy) > 5) {
+        fabMovedRef.current = true;
+        setIsDraggingFab(true);
+      }
+      if (fabMovedRef.current) {
+        const maxL = Math.max(12, window.innerWidth - rect.width - 12);
+        const maxT = Math.max(12, window.innerHeight - rect.height - 12);
+        setFabPos({
+          left: Math.round(Math.min(Math.max(12, ev.clientX - offsetX), maxL)),
+          top: Math.round(Math.min(Math.max(12, ev.clientY - offsetY), maxT)),
+        });
+      }
+    };
+
+    const cleanup = () => {
+      setIsDraggingFab(false);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', cleanup);
+      window.removeEventListener('pointercancel', cleanup);
+      fabCleanupRef.current = null;
+    };
+
+    fabCleanupRef.current?.();
+    fabCleanupRef.current = cleanup;
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', cleanup);
+    window.addEventListener('pointercancel', cleanup);
+  }, []);
+
+  const handleFabClick = useCallback(e => {
+    if (fabMovedRef.current) {
+      e.preventDefault();
+      fabMovedRef.current = false;
+      return;
+    }
+    setOpen(true);
+  }, []);
 
   const prevUserIdRef = useRef(user?.id ?? null);
   const [sessionEpoch, setSessionEpoch] = useState(0);
@@ -156,14 +231,23 @@ export function GlobalAiAssistantProvider({ children }) {
     <GlobalAiAssistantContext.Provider value={value}>
       {children}
 
-      {/* Single site-wide compact circular AI button on desktop (mobile uses dedicated header button to avoid overlapping forms) */}
+      {/* Single site-wide compact circular AI button on desktop (draggable so it never blocks controls) */}
       {!isHiddenRoute && !open && chatAvailable && (
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          onPointerDown={handleFabPointerDown}
+          onClick={handleFabClick}
+          onDoubleClick={() => setFabPos(null)}
           aria-label="Mở trợ lý Hỏi TripMate"
-          title="Hỏi TripMate AI"
-          className="group no-print fixed bottom-5 right-5 z-40 hidden lg:inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#0B253B] hover:bg-[#007F7B] text-white shadow-[0_10px_24px_-6px_rgba(11,37,59,0.55)] border border-white/15 hover:scale-105 active:scale-95 transition-all"
+          title="Hỏi TripMate AI (giữ chuột để kéo vị trí khác)"
+          style={
+            fabPos
+              ? { left: `${fabPos.left}px`, top: `${fabPos.top}px`, right: 'auto', bottom: 'auto' }
+              : undefined
+          }
+          className={`group no-print fixed bottom-5 right-5 z-40 hidden lg:inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#0B253B] hover:bg-[#007F7B] text-white shadow-[0_10px_24px_-6px_rgba(11,37,59,0.55)] border border-white/15 select-none touch-none ${
+            isDraggingFab ? 'cursor-grabbing scale-105 transition-none' : 'cursor-grab hover:scale-105 active:scale-95 transition-all'
+          }`}
         >
           <span className="material-symbols-outlined text-[22px] text-[#A7F3E8]" aria-hidden="true">
             auto_awesome

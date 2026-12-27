@@ -16,6 +16,9 @@ export default function AssistantHistoryPanel({
   onDelete,
   onBack,
   onClosePanel,
+  onHeaderPointerDown,
+  onHeaderDoubleClick,
+  isDragging = false,
 }) {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -127,7 +130,12 @@ export default function AssistantHistoryPanel({
   return (
     <div className={styles.historyPanel} role="region" aria-label="Lịch sử trò chuyện">
       {/* Single 72px History Header */}
-      <header className={styles.historyHeader}>
+      <header
+        className={`${styles.historyHeader} ${onHeaderPointerDown ? styles.headerDraggable : ''} ${isDragging ? styles.headerDragging : ''}`}
+        onPointerDown={onHeaderPointerDown}
+        onDoubleClick={onHeaderDoubleClick}
+        title={onHeaderPointerDown ? 'Giữ chuột để di chuyển khung AI (nhấp đúp để đặt lại vị trí)' : undefined}
+      >
         <div className={styles.historyHeaderLeft}>
           <button
             type="button"
