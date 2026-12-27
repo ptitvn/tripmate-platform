@@ -1,5 +1,5 @@
 # Stage 1: Build Spring Boot JAR with JDK 21 & Maven
-FROM maven:3.9.9-eclipse-temurin-21 AS build
+FROM maven:3.10.2-eclipse-temurin-27 AS build
 WORKDIR /workspace
 
 COPY pom.xml .
