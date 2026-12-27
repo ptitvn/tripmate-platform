@@ -43,11 +43,20 @@ export function GlobalAiAssistantProvider({ children }) {
   useEffect(() => {
     if (!fabPos || typeof window === 'undefined') return undefined;
     const onResize = () => {
-      const maxL = Math.max(12, window.innerWidth - 60);
-      const maxT = Math.max(12, window.innerHeight - 60);
-      setFabPos(prev =>
-        prev ? { left: Math.min(Math.max(12, prev.left), maxL), top: Math.min(Math.max(12, prev.top), maxT) } : null
-      );
+      const btnW = 48;
+      const edgeGap = 20;
+      const minT = 84;
+      const maxT = Math.max(minT, window.innerHeight - btnW - edgeGap);
+      setFabPos(prev => {
+        if (!prev) return null;
+        const side = prev.side || (prev.left < window.innerWidth / 2 ? 'left' : 'right');
+        const nextLeft = side === 'left' ? edgeGap : Math.max(edgeGap, window.innerWidth - btnW - edgeGap);
+        return {
+          side,
+          left: nextLeft,
+          top: Math.min(Math.max(minT, prev.top), maxT),
+        };
+      });
     };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
@@ -62,6 +71,10 @@ export function GlobalAiAssistantProvider({ children }) {
     const startY = e.clientY;
     const offsetX = startX - rect.left;
     const offsetY = startY - rect.top;
+    const edgeGap = 20;
+    const minT = 84;
+    let lastLeft = rect.left;
+    let lastTop = rect.top;
     fabMovedRef.current = false;
 
     const onMove = ev => {
@@ -72,21 +85,47 @@ export function GlobalAiAssistantProvider({ children }) {
         setIsDraggingFab(true);
       }
       if (fabMovedRef.current) {
-        const maxL = Math.max(12, window.innerWidth - rect.width - 12);
-        const maxT = Math.max(12, window.innerHeight - rect.height - 12);
+        const maxL = Math.max(edgeGap, window.innerWidth - rect.width - edgeGap);
+        const maxT = Math.max(minT, window.innerHeight - rect.height - edgeGap);
+        lastLeft = Math.round(Math.min(Math.max(edgeGap, ev.clientX - offsetX), maxL));
+        lastTop = Math.round(Math.min(Math.max(minT, ev.clientY - offsetY), maxT));
         setFabPos({
-          left: Math.round(Math.min(Math.max(12, ev.clientX - offsetX), maxL)),
-          top: Math.round(Math.min(Math.max(12, ev.clientY - offsetY), maxT)),
+          side: lastLeft + rect.width / 2 < window.innerWidth / 2 ? 'left' : 'right',
+          left: lastLeft,
+          top: lastTop,
         });
       }
     };
 
     const cleanup = () => {
+      const didMove = fabMovedRef.current;
       setIsDraggingFab(false);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', cleanup);
       window.removeEventListener('pointercancel', cleanup);
       fabCleanupRef.current = null;
+
+      // Magnetic edge-snap on release so the button never floats stranded in the middle of the page
+      if (didMove) {
+        const maxT = Math.max(minT, window.innerHeight - rect.height - edgeGap);
+        const clampedTop = Math.round(Math.min(Math.max(minT, lastTop), maxT));
+        const isLeftHalf = lastLeft + rect.width / 2 < window.innerWidth / 2;
+        if (isLeftHalf) {
+          setFabPos({ side: 'left', left: edgeGap, top: clampedTop });
+        } else {
+          // If released on the right side near the default bottom-right spot, restore default cleanly
+          const defaultTop = window.innerHeight - rect.height - edgeGap;
+          if (Math.abs(clampedTop - defaultTop) <= 48) {
+            setFabPos(null);
+          } else {
+            setFabPos({
+              side: 'right',
+              left: Math.round(Math.max(edgeGap, window.innerWidth - rect.width - edgeGap)),
+              top: clampedTop,
+            });
+          }
+        }
+      }
     };
 
     fabCleanupRef.current?.();
@@ -116,6 +155,7 @@ export function GlobalAiAssistantProvider({ children }) {
       const t = setTimeout(() => {
         setSessionEpoch(e => e + 1);
         setOpen(false);
+        setFabPos(null);
         setActiveMode('general');
         setPlannerScope('all');
       }, 0);
@@ -246,7 +286,9 @@ export function GlobalAiAssistantProvider({ children }) {
               : undefined
           }
           className={`group no-print fixed bottom-5 right-5 z-40 hidden lg:inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#0B253B] hover:bg-[#007F7B] text-white shadow-[0_10px_24px_-6px_rgba(11,37,59,0.55)] border border-white/15 select-none touch-none ${
-            isDraggingFab ? 'cursor-grabbing scale-105 transition-none' : 'cursor-grab hover:scale-105 active:scale-95 transition-all'
+            isDraggingFab
+              ? 'cursor-grabbing scale-105 transition-none'
+              : 'cursor-grab hover:scale-105 active:scale-95 transition-[left,top,transform,background-color] duration-200 ease-out'
           }`}
         >
           <span className="material-symbols-outlined text-[22px] text-[#A7F3E8]" aria-hidden="true">
@@ -254,7 +296,9 @@ export function GlobalAiAssistantProvider({ children }) {
           </span>
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute right-14 whitespace-nowrap rounded-full bg-[#0B253B] px-3 py-1.5 text-xs font-label font-semibold text-white shadow-md opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all"
+            className={`pointer-events-none absolute whitespace-nowrap rounded-full bg-[#0B253B] px-3 py-1.5 text-xs font-label font-semibold text-white shadow-md opacity-0 group-hover:opacity-100 group-hover:translate-x-0 transition-all ${
+              fabPos?.side === 'left' ? 'left-14 -translate-x-1' : 'right-14 translate-x-1'
+            }`}
           >
             Hỏi TripMate
           </span>
