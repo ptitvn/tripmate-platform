@@ -583,7 +583,8 @@ public class TripFinanceService {
 
     @Transactional
     public SettlementDto createSettlement(Long userId, Long tripId, SettlementCreateRequest req) {
-        auth.requireEdit(userId, tripId);
+        AuthorizedTrip at = auth.requireView(userId, tripId);
+        Trip trip = at.trip();
         validateCurrency(req.currency());
 
         String idem = sanitizeText(req.idempotencyKey(), 80);
@@ -603,18 +604,61 @@ public class TripFinanceService {
         String method = normalizePaymentMethod(req.paymentMethod());
 
         Map<Long, TripMember> memberMap = loadTripMembersMap(tripId);
-        if (!memberMap.containsKey(req.fromMemberId()) || !memberMap.containsKey(req.toMemberId())) {
+        TripMember fromM = memberMap.get(req.fromMemberId());
+        TripMember toM = memberMap.get(req.toMemberId());
+        if (fromM == null || toM == null) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "MEMBER_NOT_IN_TRIP", "Người gửi và người nhận phải thuộc chuyến đi này.");
         }
 
-        // Check current balance to warn if overpaying or balance changed
+        if (isActionableMember(fromM, trip)) {
+            if (!fromM.getUserId().equals(userId)) {
+                throw new BusinessException(HttpStatus.FORBIDDEN, "ONLY_PAYER_CAN_CREATE_SETTLEMENT",
+                    "Chỉ chính người trả tiền mới có quyền tạo yêu cầu thanh toán này.");
+            }
+        } else if (!"OWNER".equals(at.role())) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "ONLY_OWNER_CAN_SETTLE_FOR_GUEST",
+                "Chỉ chủ chuyến đi mới được ghi nhận thanh toán thay cho thành viên khách.");
+        }
+
+        // Hard overpayment guard accounting for existing PENDING settlements
         TripBalancesResponse bal = getBalances(userId, tripId);
-        long debtorOwes = bal.members().stream()
+        long debtorNet = bal.members().stream()
             .filter(m -> m.memberId().equals(req.fromMemberId()))
-            .findFirst().map(m -> Math.max(0L, -m.netBalanceVnd())).orElse(0L);
-        String warning = req.amountVnd() > debtorOwes
-            ? "Lưu ý: Số tiền ghi nhận (" + req.amountVnd() + " VND) lớn hơn số nợ ròng hiện tại của người gửi (" + debtorOwes + " VND)."
-            : null;
+            .findFirst().map(MemberFinanceBalanceDto::netBalanceVnd).orElse(0L);
+        long creditorNet = bal.members().stream()
+            .filter(m -> m.memberId().equals(req.toMemberId()))
+            .findFirst().map(MemberFinanceBalanceDto::netBalanceVnd).orElse(0L);
+
+        List<FinanceSettlement> pendingList = settlementRepo.findByTripIdAndStatusOrderByCreatedAtDescIdDesc(tripId, "PENDING");
+        long pendingOutgoing = pendingList.stream()
+            .filter(p -> p.getFromMemberId().equals(req.fromMemberId()))
+            .mapToLong(FinanceSettlement::getAmountVnd).sum();
+        long pendingIncoming = pendingList.stream()
+            .filter(p -> p.getToMemberId().equals(req.toMemberId()))
+            .mapToLong(FinanceSettlement::getAmountVnd).sum();
+
+        long debtorOwes = Math.max(0L, -debtorNet);
+        long remainingPayable = Math.max(0L, debtorOwes - pendingOutgoing);
+        if (req.amountVnd() > remainingPayable) {
+            throw new BusinessException(
+                HttpStatus.BAD_REQUEST,
+                "SETTLEMENT_EXCEEDS_DEBT",
+                "Số tiền thanh toán (" + String.format("%,d", req.amountVnd()) + " VND) vượt quá số nợ còn có thể trả ("
+                    + String.format("%,d", remainingPayable) + " VND, đã tính " + String.format("%,d", pendingOutgoing)
+                    + " VND đang chờ xác nhận)."
+            );
+        }
+
+        long creditorReceivable = Math.max(0L, creditorNet);
+        long remainingReceivable = Math.max(0L, creditorReceivable - pendingIncoming);
+        if (creditorReceivable <= 0 || req.amountVnd() > remainingReceivable) {
+            throw new BusinessException(
+                HttpStatus.BAD_REQUEST,
+                "SETTLEMENT_EXCEEDS_DEBT",
+                "Người nhận chỉ còn được nhận tối đa " + String.format("%,d", remainingReceivable)
+                    + " VND (đã tính " + String.format("%,d", pendingIncoming) + " VND đang chờ xác nhận)."
+            );
+        }
 
         FinanceSettlement s = settlementRepo.save(new FinanceSettlement(
             tripId, req.fromMemberId(), req.toMemberId(), req.amountVnd(), SUPPORTED_CURRENCY,
@@ -625,10 +669,8 @@ public class TripFinanceService {
         auditRepo.save(new FinanceAuditLog(tripId, userId, "SETTLEMENT_CREATED", "FINANCE_SETTLEMENT", String.valueOf(s.getId()),
             "Đề nghị thanh toán " + s.getAmountVnd() + " VND (" + method + ")"));
 
-        TripMember fromM = memberMap.get(s.getFromMemberId());
-        TripMember toM = memberMap.get(s.getToMemberId());
-        if (toM != null && toM.getUserId() != null && !toM.getUserId().equals(userId)) {
-            String fromName = fromM != null ? fromM.getName() : "Thành viên";
+        if (toM.getUserId() != null && !toM.getUserId().equals(userId)) {
+            String fromName = fromM.getName();
             emitNotif(new DomainNotificationEvent(
                 toM.getUserId(), userId, "SETTLEMENT_REQUESTED", "FINANCE", "HIGH",
                 "Yêu cầu xác nhận thanh toán",
@@ -638,20 +680,52 @@ public class TripFinanceService {
             ));
         }
 
-        return toSettlementDto(s, memberMap, warning);
+        return toSettlementDto(s, memberMap, null);
     }
 
     @Transactional
     public SettlementDto confirmSettlement(Long userId, Long tripId, Long settlementId) {
-        auth.requireEdit(userId, tripId);
+        AuthorizedTrip at = auth.requireView(userId, tripId);
+        Trip trip = at.trip();
         FinanceSettlement s = settlementRepo.findByIdAndTripId(settlementId, tripId)
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "SETTLEMENT_NOT_FOUND", "Không tìm thấy giao dịch thanh toán."));
 
         Map<Long, TripMember> memberMap = loadTripMembersMap(tripId);
+        TripMember sender = memberMap.get(s.getFromMemberId());
         TripMember recipient = memberMap.get(s.getToMemberId());
-        if (recipient != null && recipient.getUserId() != null && !recipient.getUserId().equals(userId)) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "ONLY_RECIPIENT_CAN_CONFIRM",
-                "Chỉ người nhận tiền mới có quyền xác nhận giao dịch thanh toán này.");
+
+        if (sender != null && sender.getUserId() != null && sender.getUserId().equals(userId)) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "CANNOT_SELF_CONFIRM_SETTLEMENT",
+                "Người trả tiền không được tự xác nhận khoản thanh toán của chính mình.");
+        }
+        if (isActionableMember(recipient, trip)) {
+            if (!recipient.getUserId().equals(userId)) {
+                throw new BusinessException(HttpStatus.FORBIDDEN, "ONLY_RECIPIENT_CAN_CONFIRM",
+                    "Chỉ người nhận tiền mới có quyền xác nhận giao dịch thanh toán này.");
+            }
+        } else if (!"OWNER".equals(at.role())) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "ONLY_OWNER_CAN_CONFIRM_FOR_GUEST",
+                "Chỉ chủ chuyến đi mới được xác nhận thay cho thành viên khách.");
+        }
+
+        if (!"PENDING".equals(s.getStatus())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "SETTLEMENT_ALREADY_PROCESSED",
+                "Giao dịch thanh toán này đã được xử lý trước đó và không thể xác nhận lại.");
+        }
+
+        // Re-check live debt balance before confirming
+        TripBalancesResponse bal = getBalances(userId, tripId);
+        long debtorNet = bal.members().stream()
+            .filter(m -> m.memberId().equals(s.getFromMemberId()))
+            .findFirst().map(MemberFinanceBalanceDto::netBalanceVnd).orElse(0L);
+        long debtorOwes = Math.max(0L, -debtorNet);
+        if (s.getAmountVnd() > debtorOwes) {
+            throw new BusinessException(
+                HttpStatus.CONFLICT,
+                "SETTLEMENT_EXCEEDS_DEBT",
+                "Không thể xác nhận vì số tiền thanh toán (" + String.format("%,d", s.getAmountVnd())
+                    + " VND) vượt quá số nợ hiện tại (" + String.format("%,d", debtorOwes) + " VND)."
+            );
         }
 
         // Atomic status transition PENDING -> CONFIRMED (prevents double-confirm under concurrency)
@@ -664,7 +738,6 @@ public class TripFinanceService {
         FinanceSettlement refreshed = settlementRepo.findByIdAndTripId(settlementId, tripId).orElseThrow();
         auditRepo.save(new FinanceAuditLog(tripId, userId, "SETTLEMENT_CONFIRMED", "FINANCE_SETTLEMENT", String.valueOf(settlementId),
             "Xác nhận đã nhận " + refreshed.getAmountVnd() + " VND"));
-        TripMember sender = memberMap.get(refreshed.getFromMemberId());
         if (sender != null && sender.getUserId() != null && !sender.getUserId().equals(userId)) {
             String recName = recipient != null ? recipient.getName() : "Thành viên";
             emitNotif(new DomainNotificationEvent(
@@ -680,30 +753,55 @@ public class TripFinanceService {
 
     @Transactional
     public SettlementDto rejectSettlement(Long userId, Long tripId, Long settlementId) {
-        auth.requireEdit(userId, tripId);
+        AuthorizedTrip at = auth.requireView(userId, tripId);
+        Trip trip = at.trip();
         FinanceSettlement s = settlementRepo.findByIdAndTripId(settlementId, tripId)
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "SETTLEMENT_NOT_FOUND", "Không tìm thấy giao dịch thanh toán."));
         if (!"PENDING".equals(s.getStatus())) {
             throw new BusinessException(HttpStatus.CONFLICT, "SETTLEMENT_NOT_PENDING", "Chỉ có thể từ chối giao dịch đang chờ xác nhận.");
         }
         Map<Long, TripMember> memberMap = loadTripMembersMap(tripId);
+        TripMember sender = memberMap.get(s.getFromMemberId());
         TripMember recipient = memberMap.get(s.getToMemberId());
-        if (recipient != null && recipient.getUserId() != null && !recipient.getUserId().equals(userId)) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "ONLY_RECIPIENT_CAN_REJECT",
-                "Chỉ người nhận tiền mới có quyền từ chối giao dịch này.");
+        if (sender != null && sender.getUserId() != null && sender.getUserId().equals(userId)) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "CANNOT_SELF_CONFIRM_SETTLEMENT",
+                "Người trả tiền không được tự từ chối khoản thanh toán của chính mình. Hãy dùng chức năng Hủy.");
+        }
+        if (isActionableMember(recipient, trip)) {
+            if (!recipient.getUserId().equals(userId)) {
+                throw new BusinessException(HttpStatus.FORBIDDEN, "ONLY_RECIPIENT_CAN_REJECT",
+                    "Chỉ người nhận tiền mới có quyền từ chối giao dịch này.");
+            }
+        } else if (!"OWNER".equals(at.role())) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "ONLY_OWNER_CAN_REJECT_FOR_GUEST",
+                "Chỉ chủ chuyến đi mới được từ chối thay cho thành viên khách.");
         }
         s.markRejected(userId);
         s = settlementRepo.save(s);
         auditRepo.save(new FinanceAuditLog(tripId, userId, "SETTLEMENT_REJECTED", "FINANCE_SETTLEMENT", String.valueOf(settlementId),
             "Từ chối giao dịch " + s.getAmountVnd() + " VND"));
+        if (sender != null && sender.getUserId() != null && !sender.getUserId().equals(userId)) {
+            String recName = recipient != null ? recipient.getName() : "Thành viên";
+            emitNotif(new DomainNotificationEvent(
+                sender.getUserId(), userId, "SETTLEMENT_REJECTED", "FINANCE", "NORMAL",
+                "Thanh toán bị từ chối",
+                recName + " đã từ chối yêu cầu thanh toán " + String.format("%,d", s.getAmountVnd()) + " ₫.",
+                "TRIP", String.valueOf(tripId), "/app/split?tripId=" + tripId,
+                "SET_REJ:" + settlementId, null
+            ));
+        }
         return toSettlementDto(s, memberMap, null);
     }
 
     @Transactional
     public SettlementDto cancelSettlement(Long userId, Long tripId, Long settlementId) {
-        auth.requireEdit(userId, tripId);
+        AuthorizedTrip at = auth.requireView(userId, tripId);
         FinanceSettlement s = settlementRepo.findByIdAndTripId(settlementId, tripId)
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "SETTLEMENT_NOT_FOUND", "Không tìm thấy giao dịch thanh toán."));
+        if (!userId.equals(s.getCreatedByUserId()) && !"OWNER".equals(at.role())) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "ONLY_CREATOR_OR_OWNER_CAN_CANCEL",
+                "Chỉ người tạo yêu cầu hoặc chủ chuyến đi mới có quyền hủy giao dịch thanh toán này.");
+        }
         if (!"PENDING".equals(s.getStatus())) {
             throw new BusinessException(HttpStatus.CONFLICT, "SETTLEMENT_NOT_PENDING", "Không thể hủy giao dịch đã xác nhận hoặc đã đóng.");
         }
@@ -762,6 +860,10 @@ public class TripFinanceService {
                     ));
             }
         });
+    }
+
+    private boolean isActionableMember(TripMember member, Trip trip) {
+        return member != null && member.getUserId() != null && auth.isActiveParticipant(trip, member.getUserId());
     }
 
     private Map<Long, TripMember> loadTripMembersMap(Long tripId) {
