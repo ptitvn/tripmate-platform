@@ -46,7 +46,7 @@ class Phase10PaymentAndPlaceSearchTest {
     void sandboxPaymentCheckoutEnforcesSignatureOwnershipAndIdempotentCreditGrant() {
         UserAccount buyer = ensureUser("buyer-p10@tripmate.test");
         UserAccount other = ensureUser("other-p10@tripmate.test");
-        int initialCredits = quotaRepository.findById(buyer.getId()).map(AiUserQuota::getCreditsRemaining).orElse(20);
+        int initialCredits = quotaRepository.findById(buyer.getId()).map(AiUserQuota::getCreditsRemaining).orElse(10);
 
         List<PaymentSandboxService.CreditPackageDto> packages = paymentSandboxService.listActivePackages();
         assertThat(packages).hasSize(3);

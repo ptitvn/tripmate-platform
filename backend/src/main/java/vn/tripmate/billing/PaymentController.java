@@ -36,6 +36,14 @@ public class PaymentController {
 
     public record TogglePackageRequest(boolean active) {}
 
+    @GetMapping("/api/billing/config")
+    public ApiResponse<PaymentSandboxService.BillingConfigDto> getBillingConfig() {
+        return ApiResponse.ok(
+            "Cấu hình thanh toán.",
+            new PaymentSandboxService.BillingConfigDto(paymentService.isSandboxEnabled(), paymentService.getMaxPaidOrdersPerDay())
+        );
+    }
+
     @GetMapping("/api/billing/packages")
     public ApiResponse<List<PaymentSandboxService.CreditPackageDto>> listActivePackages() {
         return ApiResponse.ok("Danh sách gói AI Credits.", paymentService.listActivePackages());

@@ -147,6 +147,7 @@ public class SecurityConfig {
                     "/api/destinations/**",
                     "/api/media/**",
                     "/api/places/**",
+                    "/api/billing/config",
                     "/api/billing/packages",
                     "/api/destination-categories",
                     "/api/regions",

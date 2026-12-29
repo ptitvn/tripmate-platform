@@ -58,3 +58,9 @@ services:
         sync: false
       - key: SPRING_MAIL_PASSWORD
         sync: false
+      - key: PAYMENT_SANDBOX_ENABLED
+        value: "false"
+      - key: PAYMENT_SANDBOX_SECRET
+        sync: false
+      - key: PAYMENT_SANDBOX_MAX_PAID_ORDERS_PER_DAY
+        value: "5"

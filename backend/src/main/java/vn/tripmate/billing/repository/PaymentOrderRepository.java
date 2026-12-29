@@ -1,5 +1,6 @@
 package vn.tripmate.billing.repository;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -10,4 +11,5 @@ public interface PaymentOrderRepository extends JpaRepository<PaymentOrder, Stri
     Optional<PaymentOrder> findByUserIdAndIdempotencyKey(Long userId, String idempotencyKey);
     List<PaymentOrder> findByUserIdOrderByCreatedAtDesc(Long userId);
     List<PaymentOrder> findAllByOrderByCreatedAtDesc();
+    long countByUserIdAndStatusAndPaidAtAfter(Long userId, String status, Instant after);
 }

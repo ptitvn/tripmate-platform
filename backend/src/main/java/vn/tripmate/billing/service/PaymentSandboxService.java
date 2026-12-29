@@ -3,6 +3,8 @@ package vn.tripmate.billing.service;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
@@ -11,13 +13,17 @@ import java.util.Set;
 import java.util.UUID;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import vn.tripmate.admin.entity.AdminAuditLog;
 import vn.tripmate.admin.repository.AdminAuditLogRepository;
+import vn.tripmate.ai.config.AiProperties;
 import vn.tripmate.ai.entity.AiCreditTransaction;
 import vn.tripmate.ai.entity.AiUserQuota;
 import vn.tripmate.ai.repository.AiCreditTransactionRepository;
@@ -34,6 +40,7 @@ import vn.tripmate.billing.repository.PaymentOrderRepository;
 @Service
 public class PaymentSandboxService {
 
+    private static final Logger log = LoggerFactory.getLogger(PaymentSandboxService.class);
     private static final Set<String> ALLOWED_METHODS = Set.of("SANDBOX_QR", "SANDBOX_CARD", "SANDBOX_WALLET");
 
     private final CreditPackageRepository packageRepository;
@@ -41,7 +48,9 @@ public class PaymentSandboxService {
     private final AiUserQuotaRepository quotaRepository;
     private final AiCreditTransactionRepository creditTxRepository;
     private final AdminAuditLogRepository auditLogRepository;
+    private final AiProperties aiProperties;
     private final boolean sandboxEnabled;
+    private final int maxPaidOrdersPerDay;
     private final String hmacSecret;
 
     public PaymentSandboxService(
@@ -50,7 +59,10 @@ public class PaymentSandboxService {
         AiUserQuotaRepository quotaRepository,
         AiCreditTransactionRepository creditTxRepository,
         AdminAuditLogRepository auditLogRepository,
+        AiProperties aiProperties,
+        Environment environment,
         @Value("${tripmate.payment.sandbox-enabled:false}") boolean sandboxEnabled,
+        @Value("${tripmate.payment.max-paid-orders-per-day:${PAYMENT_SANDBOX_MAX_PAID_ORDERS_PER_DAY:5}}") int maxPaidOrdersPerDay,
         @Value("${PAYMENT_SANDBOX_SECRET:}") String hmacSecret
     ) {
         this.packageRepository = packageRepository;
@@ -58,11 +70,41 @@ public class PaymentSandboxService {
         this.quotaRepository = quotaRepository;
         this.creditTxRepository = creditTxRepository;
         this.auditLogRepository = auditLogRepository;
+        this.aiProperties = aiProperties;
         this.sandboxEnabled = sandboxEnabled;
-        this.hmacSecret = (hmacSecret == null || hmacSecret.isBlank())
-            ? UUID.randomUUID().toString() + UUID.randomUUID()
-            : hmacSecret;
+        this.maxPaidOrdersPerDay = Math.max(1, maxPaidOrdersPerDay);
+
+        boolean isTestProfile = environment != null
+            && Arrays.stream(environment.getActiveProfiles()).anyMatch(p -> "test".equalsIgnoreCase(p));
+        if (sandboxEnabled) {
+            if (hmacSecret == null || hmacSecret.isBlank()) {
+                if (!isTestProfile) {
+                    throw new IllegalStateException(
+                        "PAYMENT_SANDBOX_SECRET is required when PAYMENT_SANDBOX_ENABLED=true outside test profile."
+                    );
+                }
+                this.hmacSecret = "test-only-sandbox-hmac-secret-do-not-use-in-production";
+            } else {
+                this.hmacSecret = hmacSecret;
+            }
+            log.warn("Payment sandbox mode is ENABLED (maxPaidOrdersPerDay={}) — orders do NOT process real money!", this.maxPaidOrdersPerDay);
+        } else {
+            this.hmacSecret = (hmacSecret == null) ? "" : hmacSecret;
+        }
     }
+
+    public boolean isSandboxEnabled() {
+        return sandboxEnabled;
+    }
+
+    public int getMaxPaidOrdersPerDay() {
+        return maxPaidOrdersPerDay;
+    }
+
+    public record BillingConfigDto(
+        boolean sandboxEnabled,
+        int maxPaidOrdersPerDay
+    ) {}
 
     public record CreditPackageDto(
         String code,
@@ -202,8 +244,26 @@ public class PaymentSandboxService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạng thái xác nhận không hợp lệ (SUCCESS | FAILED | CANCELLED).");
         }
 
+        long paidToday = orderRepository.countByUserIdAndStatusAndPaidAtAfter(
+            userId, "PAID", Instant.now().minus(24, ChronoUnit.HOURS)
+        );
+        if (paidToday >= maxPaidOrdersPerDay) {
+            throw new ResponseStatusException(
+                HttpStatus.TOO_MANY_REQUESTS,
+                "Bạn đã đạt giới hạn tối đa " + maxPaidOrdersPerDay + " đơn hàng Sandbox mỗi 24 giờ."
+            );
+        }
+
+        int defaultGrant = aiProperties != null ? aiProperties.getDefaultCredits() : 10;
         AiUserQuota quota = quotaRepository.findByUserIdForUpdate(userId)
-            .orElseGet(() -> quotaRepository.save(new AiUserQuota(userId, 20)));
+            .orElseGet(() -> {
+                AiUserQuota created = quotaRepository.saveAndFlush(new AiUserQuota(userId, defaultGrant));
+                creditTxRepository.save(new AiCreditTransaction(
+                    UUID.randomUUID().toString(), userId, null, "GRANT", defaultGrant,
+                    0, defaultGrant, "Cấp " + defaultGrant + " AI Credits dùng thử gói FREE (1 lần duy nhất)", "FREE_TRIAL"
+                ));
+                return created;
+            });
         int before = quota.getCreditsRemaining();
         quota.adjustCredits(order.getCredits());
         quotaRepository.save(quota);
