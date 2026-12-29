@@ -5,7 +5,7 @@
  *   client is initialized on `window.Sentry`.
  */
 
-const SENSITIVE_KEY_RE = /pass(word)?|token|secret|cookie|authorization|api[-_]?key|csrf|email|prompt|chat|message|content|body/i;
+const SENSITIVE_KEY_RE = /pass(word)?|token|secret|cookie|authorization|api[-_]?key|csrf|email|prompt|chat/i;
 
 export function scrubPii(input) {
   if (!input || typeof input !== 'object') return input;
