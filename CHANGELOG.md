@@ -1,5 +1,27 @@
 # CHANGELOG — TripMate AI
 
+## [1.2.0-reliability-round2] — 2026-12-29
+
+### Fixed (Round 1 & Round 2 Reliability / Business Logic)
+- **Round 1 (`V25`, `fix/finance-member-linking`):**
+  - Liên kết `TripMember.user_id` ở mọi luồng tạo chuyến đi, tạo mẫu, nhập file, nhân bản, áp dụng lịch trình AI và chấp nhận lời mời (hỗ trợ `linkMemberId`).
+  - Siết phân quyền settlement (`ONLY_PAYER_CAN_CREATE_SETTLEMENT`, `ONLY_RECIPIENT_CAN_CONFIRM`, cấm tự xác nhận, `SETTLEMENT_EXCEEDS_DEBT` tính cả `PENDING`).
+  - Khóa sửa đổi ảnh hưởng số dư và hủy khoản chi sau khi đã có settlement `CONFIRMED` (`EXPENSE_LOCKED_BY_SETTLEMENT`).
+  - Chặn rời chuyến khi còn công nợ (`LEAVE_BLOCKED_OUTSTANDING_BALANCE`), giữ `TripMember` dưới dạng khách khi xóa cộng tác viên.
+  - Đưa `PAYMENT_SANDBOX_ENABLED` vào `application.yml`, fail-fast khi thiếu secret ngoài `test`, giới hạn đơn/ngày và expose `GET /api/billing/config`.
+- **Round 2 (`fix/reliability-round2`):**
+  - **G1:** Atomic `AiUsageService.reserveCreditWithRecord` (ghi/reset bản ghi `PENDING` và trừ credit trong cùng transaction `REQUIRES_NEW`), trả `409 AI_REQUEST_IN_PROGRESS` cho khóa trùng đang chạy, hoàn credit idempotent theo `referenceId` trên toàn bộ 7 service gọi trừ credit.
+  - **G2:** Khóa `PESSIMISTIC_WRITE` ví người dùng TRƯỚC khi đếm hạn mức AI ngày cá nhân (đếm cả `PENDING`).
+  - **G3:** Khôi phục yêu cầu quyền `EDIT`/`OWNER` cho cả 4 thao tác ghi settlement (`VIEWER` bị `403 TRIP_EDIT_FORBIDDEN`).
+  - **G4:** Khóa `PESSIMISTIC_WRITE` trên hàng `trips` (`findByIdForUpdate`) cho mọi thao tác settlement để chống race vượt nợ khi xác nhận song song.
+  - **G5:** Tách `TripBalanceQueryService` dùng chung, tiêm bằng constructor vào `TripManagementService`, loại bỏ `@Autowired(required = false)`.
+  - **G6:** Gộp tạo ví & cấp `FREE_TRIAL` vào duy nhất `AiUsageService.ensureWalletAndLock`, xóa bản sao trong `PaymentSandboxService`.
+  - **G7:** Đếm `PAID`/24h SAU khi khóa quota người dùng và thêm giới hạn `PAYMENT_SANDBOX_MAX_PENDING_ORDERS` (mặc định 10, HTTP 429).
+  - **G8:** Loại bỏ `description`, `plannedBudgetVnd`, `currency`, `estimatedCostVnd` khỏi `PublicSharedTripDto`/`PublicSharedActivityDto` và trang `/share/[token]`.
+  - **G9:** Cảnh báo startup trên `prod`/`postgres` khi bật xác minh email mà chưa cấu hình SMTP, trả cờ `emailVerificationAvailable` ở `/api/auth/providers`, và hiển thị thông điệp trung thực tiếng Việt ở trang đăng ký & lỗi `EMAIL_NOT_VERIFIED`.
+  - **G10:** Bổ sung bộ test tách biệt cho từng mã lỗi settlement, cộng dồn `PENDING`, kiểm tra lại nợ sau khi sửa chi tiêu và phát thông báo.
+  - **G11:** Cập nhật `README.md`, `CHANGELOG.md`, `docs/DEPLOYMENT.md`, `docs/SMOKE_TEST.md`, mở rộng PII scrubber trong `frontend/src/lib/monitoring.js`.
+
 ## [1.1.0-hardening] — 2026-12-21
 
 ### Added & Changed (Production-Readiness Hardening)

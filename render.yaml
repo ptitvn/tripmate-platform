@@ -64,3 +64,5 @@ services:
         sync: false
       - key: PAYMENT_SANDBOX_MAX_PAID_ORDERS_PER_DAY
         value: "5"
+      - key: PAYMENT_SANDBOX_MAX_PENDING_ORDERS
+        value: "10"
