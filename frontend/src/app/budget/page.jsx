@@ -93,7 +93,7 @@ function BudgetPageInner() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const urlTripId = searchParams.get('tripId');
-  const { registerTripContext, unregisterTripContext } = useGlobalAiAssistant();
+  const { registerTripContext, unregisterTripContext, openAssistant } = useGlobalAiAssistant();
 
   const [trips, setTrips] = useState([]);
   const [tripsLoaded, setTripsLoaded] = useState(false);
@@ -317,11 +317,18 @@ function BudgetPageInner() {
   const visibleExpenses = payerFilter
     ? expenses.filter((e) => e.paidByMemberName === payerFilter)
     : expenses;
-  const totalBudgetVal = Number(summary?.totalBudgetVnd || 0);
-  const actualSpentVal = Number(summary?.actualExpensesVnd || 0);
-  const remainingVal = Number(summary?.remainingBudgetVnd || 0);
+  const totalBudgetVal = Math.round(Number(summary?.totalBudgetVnd || 0));
+  const aiBaselineVal = Math.round(Number(summary?.aiBaselineBudgetVnd || 0));
+  const actualSpentVal = Math.round(Number(summary?.actualExpensesVnd || 0));
+  const remainingVal = totalBudgetVal - actualSpentVal;
+  const aiDiffVal = aiBaselineVal > 0 ? actualSpentVal - aiBaselineVal : null;
   const isUnsetBudget = totalBudgetVal <= 0;
+  const isZeroBudgetWithSpend = isUnsetBudget && actualSpentVal > 0;
   const isOverBudget = totalBudgetVal > 0 && actualSpentVal > totalBudgetVal;
+  const isExactLimit = totalBudgetVal > 0 && actualSpentVal === totalBudgetVal;
+  const usagePctExact = totalBudgetVal > 0 ? Math.round((actualSpentVal * 10000) / totalBudgetVal) / 100 : null;
+  const isNearLimit = usagePctExact !== null && usagePctExact >= 80 && !isExactLimit && !isOverBudget;
+  const clampedBarPct = usagePctExact !== null ? Math.min(100, Math.max(0, usagePctExact)) : 0;
 
   const maxDailySpend = Math.max(
     1,
@@ -460,7 +467,7 @@ function BudgetPageInner() {
                 <p className="text-[11px] font-label uppercase tracking-wider text-[#0B253B]">Đã chi thực tế</p>
                 <p className="font-headline text-xl font-extrabold text-[#007F7B] tm-num mt-1">{formatVnd(actualSpentVal)}</p>
                 <p className="text-xs text-[#0B253B] tm-num mt-1">
-                  {isUnsetBudget ? 'Chưa có hạn mức' : <>Đã dùng: <strong>{summary.budgetUsagePercent}%</strong></>}
+                  {usagePctExact === null ? 'Chưa có hạn mức' : <>Đã dùng: <strong>{usagePctExact}%</strong></>}
                 </p>
               </div>
               <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
@@ -475,10 +482,22 @@ function BudgetPageInner() {
               <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
                 <p className="text-[11px] font-label uppercase tracking-wider text-[#007F7B]">Dự toán AI / Lịch trình</p>
                 <p className="font-headline text-xl font-extrabold text-[#102F43] tm-num mt-1">
-                  {formatVnd(summary.aiBaselineBudgetVnd || summary.estimatedTripCostVnd)}
+                  {formatVnd(aiBaselineVal || summary.estimatedTripCostVnd)}
                 </p>
-                <p className="text-xs text-[#64748B] tm-num mt-1">
-                  Ước tính hiện tại: {formatVnd(summary.estimatedTripCostVnd)}
+                <p className={`text-xs tm-num mt-1 ${
+                  aiDiffVal === null
+                    ? 'text-[#64748B]'
+                    : aiDiffVal > 0
+                      ? 'text-error font-semibold'
+                      : 'text-[#007F7B] font-semibold'
+                }`}>
+                  {aiDiffVal === null
+                    ? `Ước tính hiện tại: ${formatVnd(summary.estimatedTripCostVnd)}`
+                    : aiDiffVal === 0
+                      ? 'Khớp dự toán AI'
+                      : aiDiffVal > 0
+                        ? `Cao hơn AI: ${formatVnd(aiDiffVal)}`
+                        : `Thấp hơn AI: ${formatVnd(Math.abs(aiDiffVal))}`}
                 </p>
               </div>
               <div className="rounded-[20px] border border-[#E2E8F0] bg-white p-4 shadow-xs">
@@ -489,6 +508,72 @@ function BudgetPageInner() {
                 <p className="text-xs text-[#64748B] tm-num mt-1">
                   {expenseSummary?.activeExpenseCount || 0} khoản chi thực tế
                 </p>
+              </div>
+            </div>
+
+            {/* Budget Status Progress Bar (Task 17 & 18 — 6 safe states, clamped bar) */}
+            <div className={`rounded-[22px] border p-5 shadow-xs space-y-3 ${
+              isOverBudget
+                ? 'border-red-300 bg-red-50/70'
+                : isExactLimit || isNearLimit || isZeroBudgetWithSpend
+                  ? 'border-amber-300 bg-amber-50/70'
+                  : 'border-[#E2E8F0] bg-white'
+            }`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="text-[11px] font-label font-semibold uppercase tracking-[0.14em] text-[#526D7E]">
+                    Tiến độ sử dụng ngân sách
+                  </span>
+                  <h2 className="font-headline text-base font-bold text-[#102F43] mt-0.5">
+                    {isZeroBudgetWithSpend
+                      ? 'Ngân sách đang là 0 ₫ nhưng đã có chi tiêu'
+                      : isUnsetBudget
+                        ? 'Chưa thiết lập ngân sách'
+                        : isOverBudget
+                          ? `Vượt ngân sách ${formatVnd(actualSpentVal - totalBudgetVal)} (${usagePctExact}%)`
+                          : isExactLimit
+                            ? 'Đã sử dụng hết ngân sách (100%)'
+                            : isNearLimit
+                              ? `Sắp chạm hạn mức ngân sách (${usagePctExact}%)`
+                              : `Trong ngân sách — Còn lại ${formatVnd(remainingVal)}`}
+                  </h2>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {isUnsetBudget && (
+                    <a
+                      href="#budget-setup-form"
+                      className="px-4 py-1.5 rounded-full bg-[#007F7B] hover:bg-[#006D69] text-white text-xs font-label font-semibold"
+                    >
+                      Thiết lập ngân sách
+                    </a>
+                  )}
+                  {(isOverBudget || isExactLimit || isNearLimit) && (
+                    <button
+                      type="button"
+                      onClick={() => openAssistant?.('Hãy gợi ý cách điều chỉnh chi tiêu hoặc lịch trình để tối ưu ngân sách chuyến đi này.')}
+                      className="px-4 py-1.5 rounded-full bg-[#0B253B] hover:bg-[#007F7B] text-white text-xs font-label font-semibold transition-colors"
+                    >
+                      Hỏi AI cách điều chỉnh
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="h-3 w-full rounded-full bg-[#E2E8F0] overflow-hidden" role="progressbar" aria-valuenow={clampedBarPct} aria-valuemin={0} aria-valuemax={100}>
+                <div
+                  className={`h-full rounded-full transition-all duration-300 ${
+                    isOverBudget
+                      ? 'bg-red-600'
+                      : isExactLimit || isNearLimit || isZeroBudgetWithSpend
+                        ? 'bg-amber-500'
+                        : 'bg-[#007F7B]'
+                  }`}
+                  style={{ width: `${clampedBarPct}%` }}
+                />
+              </div>
+              <div className="flex flex-wrap justify-between gap-2 text-xs text-[#526D7E] tm-num">
+                <span>Đã chi: <strong className="text-[#102F43]">{formatVnd(actualSpentVal)}</strong></span>
+                <span>Dự toán AI: <strong className="text-[#102F43]">{aiBaselineVal > 0 ? formatVnd(aiBaselineVal) : 'Chưa có'}</strong></span>
+                <span>Ngân sách đặt: <strong className="text-[#102F43]">{isUnsetBudget ? '0 ₫ (Chưa đặt)' : formatVnd(totalBudgetVal)}</strong></span>
               </div>
             </div>
 
@@ -511,7 +596,7 @@ function BudgetPageInner() {
 
             {/* Budget Setup & Category Allocations */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <form onSubmit={handleSaveBudget} className="rounded-2xl border border-border bg-surface p-5 space-y-4">
+              <form id="budget-setup-form" onSubmit={handleSaveBudget} className="rounded-2xl border border-border bg-surface p-5 space-y-4">
                 <h2 className="text-base font-semibold text-on-surface">Thiết lập tổng ngân sách</h2>
                 <div>
                   <label className="block text-xs font-medium text-on-surface-muted mb-1">

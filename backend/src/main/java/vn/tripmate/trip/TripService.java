@@ -14,6 +14,9 @@ import vn.tripmate.settlement.SettlementCalculator;
 import vn.tripmate.settlement.SettlementSummaryDto;
 import vn.tripmate.stay.Stay;
 import vn.tripmate.stay.StayRepository;
+import vn.tripmate.finance.repository.FinanceExpenseRepository;
+import vn.tripmate.finance.repository.FinanceExpenseSplitRepository;
+import vn.tripmate.finance.repository.FinanceSettlementRepository;
 import vn.tripmate.finance.service.TripBudgetInitializer;
 import vn.tripmate.stay.StayRequest;
 
@@ -35,6 +38,9 @@ public class TripService {
     private final StayRepository stays;
     private final TripBudgetInitializer budgetInitializer;
     private final UserRepository users;
+    private final FinanceExpenseRepository financeExpenses;
+    private final FinanceExpenseSplitRepository financeSplits;
+    private final FinanceSettlementRepository financeSettlements;
 
     public TripService(
         TripRepository trips,
@@ -44,7 +50,10 @@ public class TripService {
         ChecklistRepository checklist,
         StayRepository stays,
         TripBudgetInitializer budgetInitializer,
-        UserRepository users
+        UserRepository users,
+        FinanceExpenseRepository financeExpenses,
+        FinanceExpenseSplitRepository financeSplits,
+        FinanceSettlementRepository financeSettlements
     ) {
         this.trips = trips;
         this.members = members;
@@ -54,6 +63,9 @@ public class TripService {
         this.stays = stays;
         this.budgetInitializer = budgetInitializer;
         this.users = users;
+        this.financeExpenses = financeExpenses;
+        this.financeSplits = financeSplits;
+        this.financeSettlements = financeSettlements;
     }
 
     private String resolveOwnerMemberName(Long ownerId) {
@@ -216,7 +228,24 @@ public class TripService {
         boolean linkedExpense = expenses.findAllByTripIdOrderByIdAsc(tripId).stream()
             .anyMatch(e -> Objects.equals(e.getPayerMemberId(), memberId) || e.getParticipantMemberIds().contains(memberId));
         if (linkedExpense) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thành viên có khoản chi liên quan. Hãy sửa hoặc xóa khoản chi trước.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Thành viên có khoản chi liên quan. Hãy sửa hoặc xóa khoản chi trước.");
+        }
+        var tripFinanceExpenses = financeExpenses.findByTripIdOrderByExpenseDateDescIdDesc(tripId);
+        boolean linkedFinancePayer = tripFinanceExpenses.stream()
+            .anyMatch(fe -> Objects.equals(fe.getPaidByMemberId(), memberId));
+        if (linkedFinancePayer) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Không thể xóa thành viên đã thanh toán khoản chi trong sổ tài chính. Vui lòng giữ nguyên để bảo toàn lịch sử.");
+        }
+        List<Long> feIds = tripFinanceExpenses.stream().map(fe -> fe.getId()).toList();
+        boolean linkedFinanceSplit = !feIds.isEmpty() && financeSplits.findByExpenseIdInOrderByExpenseIdAscMemberIdAsc(feIds).stream()
+            .anyMatch(sp -> Objects.equals(sp.getMemberId(), memberId));
+        if (linkedFinanceSplit) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Không thể xóa thành viên đang tham gia chia chi phí. Vui lòng tất toán hoặc giữ nguyên lịch sử.");
+        }
+        boolean linkedSettlement = financeSettlements.findByTripIdOrderByCreatedAtDescIdDesc(tripId).stream()
+            .anyMatch(s -> Objects.equals(s.getFromMemberId(), memberId) || Objects.equals(s.getToMemberId(), memberId));
+        if (linkedSettlement) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Không thể xóa thành viên đã có giao dịch đối soát công nợ.");
         }
         members.delete(m);
         return buildDetail(t);

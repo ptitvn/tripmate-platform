@@ -121,7 +121,7 @@ public class EmailVerificationService {
         if (rawToken == null || rawToken.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã xác minh email không hợp lệ.");
         }
-        EmailVerificationToken token = tokens.findByTokenHash(GoogleOAuthAccountService.sha256Hex(rawToken.strip()))
+        EmailVerificationToken token = tokens.findByTokenHashForUpdate(GoogleOAuthAccountService.sha256Hex(rawToken.strip()))
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Liên kết xác minh không hợp lệ hoặc đã hết hạn."));
         if (!token.isUsable(Instant.now())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Liên kết xác minh đã hết hạn hoặc đã được sử dụng.");

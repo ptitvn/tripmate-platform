@@ -202,8 +202,14 @@ public class TripFinanceService {
         double usagePct = totalBudget > 0 ? Math.round((actualTotal * 10000.0) / totalBudget) / 100.0 : 0.0;
 
         List<String> warnings = new ArrayList<>();
-        if (overbudget) {
-            warnings.add("Chi tiêu thực tế đã vượt tổng ngân sách " + overAmt + " VND.");
+        if (totalBudget == 0L && actualTotal > 0L) {
+            warnings.add("Chưa thiết lập ngân sách (0 VND) nhưng đã phát sinh chi tiêu thực tế " + actualTotal + " VND.");
+        } else if (overbudget) {
+            warnings.add("Chi tiêu thực tế đã vượt tổng ngân sách " + overAmt + " VND (" + usagePct + "%).");
+        } else if (totalBudget > 0L && actualTotal == totalBudget) {
+            warnings.add("Đã sử dụng hết 100% ngân sách chuyến đi.");
+        } else if (totalBudget > 0L && usagePct >= 80.0) {
+            warnings.add("Bạn đã sử dụng " + usagePct + "% ngân sách (sắp chạm hạn mức).");
         }
         if (allocExceeds) {
             warnings.add("Tổng ngân sách phân bổ + dự phòng đang vượt tổng ngân sách chuyến đi.");

@@ -17,12 +17,12 @@ function safePercent(spent, planned) {
   return Math.max(0, Math.round((s / p) * 100));
 }
 
-export function CircularProgressRing({ percent = 0, size = 56, strokeWidth = 5, overBudget = false, label }) {
+export function CircularProgressRing({ percent = 0, size = 56, strokeWidth = 5, overBudget = false, warning = false, label }) {
   const clamped = Math.min(100, Math.max(0, Number.isFinite(percent) ? percent : 0));
   const r = (size - strokeWidth) / 2;
   const c = 2 * Math.PI * r;
   const offset = c - (clamped / 100) * c;
-  const strokeColor = overBudget ? '#DC2626' : '#007F7B';
+  const strokeColor = overBudget ? '#DC2626' : warning ? '#D97706' : '#007F7B';
 
   return (
     <div className="relative inline-flex items-center justify-center shrink-0" data-progress style={{ width: size, height: size }}>
@@ -43,7 +43,7 @@ export function CircularProgressRing({ percent = 0, size = 56, strokeWidth = 5, 
       </svg>
       <span
         className={`absolute text-[11px] font-headline font-extrabold tm-num ${
-          overBudget ? 'text-error' : 'text-[#102F43]'
+          overBudget ? 'text-error' : warning ? 'text-amber-700' : 'text-[#102F43]'
         }`}
       >
         {label ?? `${Math.round(Number.isFinite(percent) ? percent : 0)}%`}
@@ -67,8 +67,9 @@ export default function BudgetProgressWidget({
   const planned = Math.max(0, Number(plannedBudgetVnd) || 0);
   const spent = Math.max(0, Number(spentVnd) || 0);
   const remaining = planned - spent;
-  const overBudget = planned > 0 ? spent > planned : spent > 0;
-  const rawPercent = safePercent(spent, planned);
+  const overBudget = planned > 0 && spent > planned;
+  const nearLimit = planned > 0 && !overBudget && safePercent(spent, planned) >= 80;
+  const rawPercent = planned > 0 ? Math.max(0, Math.round((spent / planned) * 100)) : 0;
   const barPercent = Math.min(100, rawPercent);
   const categoryTotal = categories.reduce((acc, item) => acc + Math.max(0, Number(item.amount) || 0), 0);
 
@@ -84,8 +85,10 @@ export default function BudgetProgressWidget({
           </p>
         </div>
         <CircularProgressRing
-          percent={planned > 0 ? rawPercent : spent > 0 ? 100 : 0}
+          percent={rawPercent}
           overBudget={overBudget}
+          warning={nearLimit}
+          label={planned <= 0 ? '—' : `${rawPercent}%`}
           size={compact ? 50 : 58}
         />
       </div>
@@ -95,7 +98,7 @@ export default function BudgetProgressWidget({
         <div className="h-2 w-full rounded-full bg-[#E2E8F0]/80 overflow-hidden" role="progressbar" aria-valuenow={barPercent} aria-valuemin={0} aria-valuemax={100}>
           <div
             className={`h-full rounded-full transition-all duration-300 ease-out motion-reduce:transition-none ${
-              overBudget ? 'bg-error' : rawPercent >= 80 ? 'bg-[#007F7B]' : 'bg-[#007F7B]'
+              overBudget ? 'bg-error' : nearLimit ? 'bg-amber-500' : 'bg-[#007F7B]'
             }`}
             style={{ width: `${barPercent}%` }}
           />

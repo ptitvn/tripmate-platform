@@ -133,6 +133,7 @@ public class SecurityConfig {
             .addFilterAfter(activeAccountStatusFilter, UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/community/posts/reports/my").authenticated()
                 .requestMatchers(
                     HttpMethod.GET,
                     "/api/v1/health",

@@ -6,6 +6,7 @@ import WorkspaceLayout from '@/components/layouts/WorkspaceLayout';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import TravelImage from '@/components/ui/TravelImage';
 import OceanPageHeader from '@/components/ui/OceanPageHeader';
+import TripImportModal from '@/components/trips/TripImportModal';
 import { VERIFIED_COVER_PRESETS } from '@/lib/travel-images';
 import { addDaysIso, errorText, money, viDate } from '@/lib/api';
 import {
@@ -83,6 +84,7 @@ function MyTripsContent() {
   });
   const [createMode, setCreateMode] = useState('manual'); // 'manual' | 'ai'
   const [showJoin, setShowJoin] = useState(false);
+  const [showImport, setShowImport] = useState(false);
   const [inviteToken, setInviteToken] = useState('');
   const [creating, setCreating] = useState(false);
 
@@ -295,6 +297,14 @@ function MyTripsContent() {
         description="Quản lý lịch trình, thành viên và ngân sách cho từng hành trình của bạn."
         actions={
           <>
+            <button
+              type="button"
+              onClick={() => setShowImport(true)}
+              className="ocean-btn-glass"
+            >
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
+              <span>Nhập chuyến đi</span>
+            </button>
             <button
               type="button"
               onClick={() => setShowJoin(true)}
@@ -834,6 +844,15 @@ function MyTripsContent() {
           </form>
         </div>
       )}
+
+      <TripImportModal
+        open={showImport}
+        onClose={() => setShowImport(false)}
+        onImported={(created) => {
+          setBanner(`Đã nhập chuyến đi "${created?.title || ''}" thành công.`);
+          refresh();
+        }}
+      />
     </main>
   );
 }

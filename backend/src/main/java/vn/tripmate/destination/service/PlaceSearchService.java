@@ -260,7 +260,7 @@ public class PlaceSearchService {
             }
             log.warn("Google Places API returned HTTP {}", resp.statusCode());
         } catch (Exception ex) {
-            log.warn("Google Places API error: {}", ex.getMessage());
+            log.warn("Google Places API error: {}: {}", ex.getClass().getSimpleName(), ex.getMessage());
         }
         return queryNominatim(query);
     }
@@ -334,7 +334,7 @@ public class PlaceSearchService {
             }
             log.warn("OpenStreetMap Nominatim returned HTTP {}", resp.statusCode());
         } catch (Exception ex) {
-            log.warn("OpenStreetMap Nominatim error: {}", ex.getMessage());
+            log.warn("OpenStreetMap Nominatim error: {}: {}", ex.getClass().getSimpleName(), ex.getMessage());
         }
 
         return new CachedSearch(

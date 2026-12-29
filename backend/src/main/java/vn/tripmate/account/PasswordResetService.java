@@ -96,6 +96,11 @@ public class PasswordResetService {
 
     @Transactional
     public String issueTokenForUser(Long userId) {
+        // Invalidate previous unused reset tokens so only the latest link works
+        resetTokens.findByUserIdAndUsedAtIsNull(userId).forEach(prev -> {
+            prev.markUsed();
+            resetTokens.save(prev);
+        });
         String rawToken = GoogleOAuthAccountService.generateSecureToken();
         PasswordResetToken entity = new PasswordResetToken(
             userId,
@@ -112,7 +117,7 @@ public class PasswordResetService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Liên kết đặt lại mật khẩu không hợp lệ.");
         }
 
-        PasswordResetToken token = resetTokens.findByTokenHash(GoogleOAuthAccountService.sha256Hex(rawToken.strip()))
+        PasswordResetToken token = resetTokens.findByTokenHashForUpdate(GoogleOAuthAccountService.sha256Hex(rawToken.strip()))
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn."));
 
         Instant now = Instant.now();
