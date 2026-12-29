@@ -222,8 +222,7 @@ public final class Phase04TripDtos {
         String endTime,
         String title,
         String category,
-        String placeName,
-        long estimatedCostVnd
+        String placeName
     ) {}
 
     public record PublicSharedDayDto(
@@ -235,15 +234,12 @@ public final class Phase04TripDtos {
 
     public record PublicSharedTripDto(
         String title,
-        String description,
         String destination,
         LocalDate startDate,
         LocalDate endDate,
         int durationDays,
         int travelerCount,
         String travelStyle,
-        long plannedBudgetVnd,
-        String currency,
         List<PublicSharedDayDto> days
     ) {}
 

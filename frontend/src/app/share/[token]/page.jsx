@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import PublicLayout from '@/components/layouts/PublicLayout';
-import { errorText, money, viDate } from '@/lib/api';
+import { errorText, viDate } from '@/lib/api';
 import { getPublicSharedTrip } from '@/services/trip-management.service';
 
 export default function SharedTripPublicPage() {
@@ -45,10 +45,9 @@ export default function SharedTripPublicPage() {
                 Bản xem trước chỉ đọc • TripMate AI
               </span>
               <h1 className="font-headline text-headline-md text-on-surface">{trip.title}</h1>
-              {trip.description && <p className="text-sm text-on-surface-muted">{trip.description}</p>}
               <p className="text-xs text-on-surface-muted">
                 {trip.destination} • {viDate(trip.startDate)} → {viDate(trip.endDate)} ({trip.durationDays} ngày) •{' '}
-                {trip.travelerCount} người • Dự toán {money(trip.plannedBudgetVnd)}
+                {trip.travelerCount} người
               </p>
             </section>
 
@@ -66,7 +65,6 @@ export default function SharedTripPublicPage() {
                           <strong className="text-on-surface">{a.title}</strong>
                           <span className="text-on-surface-muted ml-2">({a.placeName})</span>
                         </div>
-                        <span className="font-mono text-on-surface">{money(a.estimatedCostVnd)}</span>
                       </div>
                     ))}
                   </div>

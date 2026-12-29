@@ -802,16 +802,16 @@ public class TripManagementService {
             .map(d -> new PublicSharedDayDto(
                 d.dayNumber(), d.date(), d.title(),
                 d.activities().stream().map(a -> new PublicSharedActivityDto(
-                    a.startTime(), a.endTime(), a.title(), a.category(), a.placeName(), a.estimatedCostVnd()
+                    a.startTime(), a.endTime(), a.title(), a.category(), a.placeName()
                 )).toList()
             )).toList();
 
-        // ZERO private info: no ownerId, no emails, no phone numbers, no private notes!
+        // G8: Public read-only view omits ownerId, emails, phone numbers, descriptions, budgets, activity costs, and private notes.
         return new PublicSharedTripDto(
-            t.getTitle(), t.getDescription(), t.getDestination(),
+            t.getTitle(), t.getDestination(),
             t.getStartDate(), t.getEndDate(),
             (int) (ChronoUnit.DAYS.between(t.getStartDate(), t.getEndDate()) + 1),
-            t.getTravelerCount(), t.getTravelStyle(), t.getBudgetVnd(), t.getCurrency(),
+            t.getTravelerCount(), t.getTravelStyle(),
             publicDays
         );
     }
