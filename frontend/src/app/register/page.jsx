@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import AuthSplitShell from '@/components/auth/AuthSplitShell';
 import GoogleSignInButton from '@/components/auth/GoogleSignInButton';
 import { useAuth } from '@/context/AuthContext';
-import { errorText } from '@/lib/api';
+import { errorText, getAuthProviders } from '@/lib/api';
 import { trackEvent } from '@/lib/analytics';
 
 function evaluatePasswordStrength(pw) {
@@ -50,6 +50,19 @@ export default function RegisterPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [emailVerifyUnavailable, setEmailVerifyUnavailable] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getAuthProviders()
+      .then(p => {
+        if (active && p?.emailVerificationRequired && p?.emailVerificationAvailable === false) {
+          setEmailVerifyUnavailable(true);
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (user) {
@@ -128,6 +141,15 @@ export default function RegisterPage() {
         </div>
 
         <GoogleSignInButton mode="register" />
+
+        {emailVerifyUnavailable && (
+          <div role="note" className="p-3 rounded-md bg-warning/10 border border-warning/40 text-on-surface flex items-start gap-2.5 text-xs leading-relaxed">
+            <span className="material-symbols-outlined text-[18px] text-warning shrink-0 mt-0.5" aria-hidden="true">info</span>
+            <span>
+              Hệ thống hiện chưa gửi được email xác minh. Bạn vẫn đăng ký xem lịch trình bình thường, nhưng để dùng AI Credits hãy dùng đăng nhập Google hoặc liên hệ quản trị viên.
+            </span>
+          </div>
+        )}
 
         <div className="relative flex items-center justify-center">
           <span className="border-t border-border w-full" />

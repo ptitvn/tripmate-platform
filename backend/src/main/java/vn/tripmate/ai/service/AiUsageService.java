@@ -53,6 +53,7 @@ public class AiUsageService {
     private final AiProperties props;
     private final UserRepository userRepo;
     private final boolean requireEmailVerification;
+    private final boolean mailEnabled;
     private final TransactionTemplate requiresNewTx;
 
     @Autowired(required = false)
@@ -72,7 +73,8 @@ public class AiUsageService {
         AiProperties props,
         UserRepository userRepo,
         PlatformTransactionManager txManager,
-        @Value("${tripmate.auth.require-email-verification:true}") boolean requireEmailVerification
+        @Value("${tripmate.auth.require-email-verification:true}") boolean requireEmailVerification,
+        @Value("${tripmate.mail.enabled:false}") boolean mailEnabled
     ) {
         this.quotaRepo = quotaRepo;
         this.generationRepo = generationRepo;
@@ -83,6 +85,7 @@ public class AiUsageService {
         this.props = props;
         this.userRepo = userRepo;
         this.requireEmailVerification = requireEmailVerification;
+        this.mailEnabled = mailEnabled;
         this.requiresNewTx = new TransactionTemplate(txManager);
         this.requiresNewTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
@@ -94,10 +97,13 @@ public class AiUsageService {
 
     public void assertEmailVerifiedForAi(Long userId) {
         if (!isEmailVerifiedOrExempt(userId)) {
+            String message = mailEnabled
+                ? "Vui lòng xác minh địa chỉ email trước khi nhận và sử dụng AI Credits miễn phí."
+                : "Hệ thống chưa gửi được email xác minh (SMTP chưa bật). Vui lòng dùng đăng nhập Google hoặc liên hệ quản trị viên.";
             throw new BusinessException(
                 HttpStatus.FORBIDDEN,
                 "EMAIL_NOT_VERIFIED",
-                "Vui lòng xác minh địa chỉ email trước khi nhận và sử dụng AI Credits miễn phí."
+                message
             );
         }
     }

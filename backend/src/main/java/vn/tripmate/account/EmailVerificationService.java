@@ -1,9 +1,12 @@
 package vn.tripmate.account;
 
+import jakarta.annotation.PostConstruct;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -13,6 +16,7 @@ import vn.tripmate.ai.service.AiUsageService;
 
 @Service
 public class EmailVerificationService {
+    private static final Logger log = LoggerFactory.getLogger(EmailVerificationService.class);
     private static final long TOKEN_TTL_HOURS = 24;
     private static final int MAX_RESENDS_PER_HOUR = 3;
 
@@ -36,8 +40,20 @@ public class EmailVerificationService {
         this.requireEmailVerification = requireEmailVerification;
     }
 
+    @PostConstruct
+    void warnIfVerificationRequiredWithoutMail() {
+        if (requireEmailVerification && !mailDelivery.isConfigured()
+            && (mailDelivery.isProdProfile() || mailDelivery.isPostgresProfile())) {
+            log.warn("Email verification is REQUIRED (AUTH_REQUIRE_EMAIL_VERIFICATION=true) but SMTP is NOT configured (MAIL_ENABLED=false or missing JavaMailSender). Email-registered users cannot verify and will be blocked from AI Credits until SMTP is configured or Google OAuth is used.");
+        }
+    }
+
     public boolean isRequired() {
         return requireEmailVerification;
+    }
+
+    public boolean isEmailVerificationAvailable() {
+        return mailDelivery.isConfigured();
     }
 
     public record ResendVerificationResponse(

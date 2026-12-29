@@ -61,6 +61,10 @@ public class MailDeliveryService {
         return Arrays.stream(environment.getActiveProfiles()).anyMatch(p -> "prod".equalsIgnoreCase(p));
     }
 
+    public boolean isPostgresProfile() {
+        return Arrays.stream(environment.getActiveProfiles()).anyMatch(p -> "postgres".equalsIgnoreCase(p));
+    }
+
     public boolean isDevOrTestProfile() {
         if (isProdProfile()) return false;
         return Arrays.stream(environment.getActiveProfiles())

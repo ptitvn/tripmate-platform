@@ -75,7 +75,8 @@ public class AuthController {
             "authorizationUrl", "/oauth2/authorization/google",
             "callbackPath", "/login/oauth2/code/google",
             "mailConfigured", passwordReset.isMailConfigured(),
-            "emailVerificationRequired", emailVerification.isRequired()
+            "emailVerificationRequired", emailVerification.isRequired(),
+            "emailVerificationAvailable", emailVerification.isEmailVerificationAvailable()
         );
     }
 
