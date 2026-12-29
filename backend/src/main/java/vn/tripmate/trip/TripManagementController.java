@@ -192,8 +192,8 @@ public class TripManagementController {
         @PathVariable Long tripId,
         @PathVariable Long collaboratorId
     ) {
-        service.removeCollaborator(currentUser(p).getId(), tripId, collaboratorId);
-        return ApiResponse.ok("Đã xóa thành viên khỏi chuyến đi.", null);
+        String message = service.removeCollaboratorWithNotice(currentUser(p).getId(), tripId, collaboratorId);
+        return ApiResponse.ok(message, null);
     }
 
     @PostMapping("/api/trips/{tripId}/leave")
