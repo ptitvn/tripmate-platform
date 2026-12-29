@@ -67,6 +67,14 @@ public class TripAuthorizationService {
         return auth;
     }
 
+    /**
+     * Khóa PESSIMISTIC_WRITE hàng trips để tuần tự hóa các thao tác công nợ (G4) trong cùng giao dịch.
+     */
+    public Trip lockTripForUpdate(Long tripId) {
+        return tripRepo.findByIdForUpdate(tripId)
+            .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "TRIP_NOT_FOUND", "Không tìm thấy chuyến đi."));
+    }
+
     public String generateSecureToken() {
         byte[] bytes = new byte[32];
         SECURE_RANDOM.nextBytes(bytes);

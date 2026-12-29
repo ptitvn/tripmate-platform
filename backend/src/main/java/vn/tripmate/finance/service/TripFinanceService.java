@@ -610,8 +610,8 @@ public class TripFinanceService {
 
     @Transactional
     public SettlementDto createSettlement(Long userId, Long tripId, SettlementCreateRequest req) {
-        AuthorizedTrip at = auth.requireView(userId, tripId);
-        Trip trip = at.trip();
+        AuthorizedTrip at = auth.requireEdit(userId, tripId);
+        Trip trip = auth.lockTripForUpdate(tripId);
         validateCurrency(req.currency());
 
         String idem = sanitizeText(req.idempotencyKey(), 80);
@@ -712,8 +712,8 @@ public class TripFinanceService {
 
     @Transactional
     public SettlementDto confirmSettlement(Long userId, Long tripId, Long settlementId) {
-        AuthorizedTrip at = auth.requireView(userId, tripId);
-        Trip trip = at.trip();
+        AuthorizedTrip at = auth.requireEdit(userId, tripId);
+        Trip trip = auth.lockTripForUpdate(tripId);
         FinanceSettlement s = settlementRepo.findByIdAndTripId(settlementId, tripId)
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "SETTLEMENT_NOT_FOUND", "Không tìm thấy giao dịch thanh toán."));
 
@@ -780,8 +780,8 @@ public class TripFinanceService {
 
     @Transactional
     public SettlementDto rejectSettlement(Long userId, Long tripId, Long settlementId) {
-        AuthorizedTrip at = auth.requireView(userId, tripId);
-        Trip trip = at.trip();
+        AuthorizedTrip at = auth.requireEdit(userId, tripId);
+        Trip trip = auth.lockTripForUpdate(tripId);
         FinanceSettlement s = settlementRepo.findByIdAndTripId(settlementId, tripId)
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "SETTLEMENT_NOT_FOUND", "Không tìm thấy giao dịch thanh toán."));
         if (!"PENDING".equals(s.getStatus())) {
@@ -822,7 +822,8 @@ public class TripFinanceService {
 
     @Transactional
     public SettlementDto cancelSettlement(Long userId, Long tripId, Long settlementId) {
-        AuthorizedTrip at = auth.requireView(userId, tripId);
+        AuthorizedTrip at = auth.requireEdit(userId, tripId);
+        auth.lockTripForUpdate(tripId);
         FinanceSettlement s = settlementRepo.findByIdAndTripId(settlementId, tripId)
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "SETTLEMENT_NOT_FOUND", "Không tìm thấy giao dịch thanh toán."));
         if (!userId.equals(s.getCreatedByUserId()) && !"OWNER".equals(at.role())) {
