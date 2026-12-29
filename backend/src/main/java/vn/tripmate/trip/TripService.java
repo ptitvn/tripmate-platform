@@ -4,6 +4,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import vn.tripmate.account.UserAccount;
+import vn.tripmate.account.UserRepository;
 import vn.tripmate.checklist.*;
 import vn.tripmate.expense.*;
 import vn.tripmate.itinerary.*;
@@ -32,6 +34,7 @@ public class TripService {
     private final ChecklistRepository checklist;
     private final StayRepository stays;
     private final TripBudgetInitializer budgetInitializer;
+    private final UserRepository users;
 
     public TripService(
         TripRepository trips,
@@ -40,7 +43,8 @@ public class TripService {
         ExpenseRepository expenses,
         ChecklistRepository checklist,
         StayRepository stays,
-        TripBudgetInitializer budgetInitializer
+        TripBudgetInitializer budgetInitializer,
+        UserRepository users
     ) {
         this.trips = trips;
         this.members = members;
@@ -49,6 +53,16 @@ public class TripService {
         this.checklist = checklist;
         this.stays = stays;
         this.budgetInitializer = budgetInitializer;
+        this.users = users;
+    }
+
+    private String resolveOwnerMemberName(Long ownerId) {
+        String name = users.findById(ownerId)
+            .map(UserAccount::getName)
+            .filter(n -> n != null && !n.isBlank())
+            .map(String::strip)
+            .orElse("Bạn");
+        return name.length() > 60 ? name.substring(0, 60) : name;
     }
 
     public static void validateDates(TripRequest r) {
@@ -65,16 +79,16 @@ public class TripService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chuyến đi."));
     }
 
-    private List<TripMember> ensureMembers(Long tripId) {
+    private List<TripMember> ensureMembers(Long tripId, Long ownerId) {
         List<TripMember> list = members.findAllByTripIdOrderByIdAsc(tripId);
         if (list.isEmpty()) {
-            list = List.of(members.save(new TripMember(tripId, "Bạn")));
+            list = List.of(members.save(new TripMember(tripId, resolveOwnerMemberName(ownerId), ownerId)));
         }
         return list;
     }
 
     private TripDetailDto buildDetail(Trip t) {
-        List<MemberDto> memberDtos = ensureMembers(t.getId()).stream().map(MemberDto::from).toList();
+        List<MemberDto> memberDtos = ensureMembers(t.getId(), t.getOwnerId()).stream().map(MemberDto::from).toList();
         Map<Long, String> memberNames = new HashMap<>();
         for (MemberDto m : memberDtos) memberNames.put(m.id(), m.name());
 
@@ -117,7 +131,7 @@ public class TripService {
     public TripDto create(Long owner, TripRequest r) {
         validateDates(r);
         Trip saved = trips.save(new Trip(owner, r));
-        members.save(new TripMember(saved.getId(), "Bạn"));
+        members.save(new TripMember(saved.getId(), resolveOwnerMemberName(owner), owner));
         budgetInitializer.initializeInCurrentTx(saved.getId(), saved.getBudgetVnd(), 0L);
         return TripDto.from(saved, 0L, 1, 0, 0, 0);
     }
@@ -128,7 +142,7 @@ public class TripService {
         LocalDate end = start.plusDays(2);
         Trip saved = trips.save(new Trip(owner, new TripRequest("Đà Nẵng cùng bạn bè", "Đà Nẵng", start, end, 9_000_000L)));
         budgetInitializer.initializeInCurrentTx(saved.getId(), saved.getBudgetVnd(), 0L);
-        TripMember m1 = members.save(new TripMember(saved.getId(), "Bạn"));
+        TripMember m1 = members.save(new TripMember(saved.getId(), resolveOwnerMemberName(owner), owner));
         TripMember m2 = members.save(new TripMember(saved.getId(), "Minh"));
         TripMember m3 = members.save(new TripMember(saved.getId(), "Linh"));
 
@@ -193,7 +207,7 @@ public class TripService {
     @Transactional
     public TripDetailDto deleteMember(Long owner, Long tripId, Long memberId) {
         Trip t = findOwnedTrip(owner, tripId);
-        List<TripMember> list = ensureMembers(tripId);
+        List<TripMember> list = ensureMembers(tripId, owner);
         if (list.size() <= 1) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cần ít nhất một thành viên trong chuyến đi.");
         }
@@ -403,18 +417,26 @@ public class TripService {
         Trip saved = trips.save(new Trip(owner, req));
         budgetInitializer.initializeInCurrentTx(saved.getId(), saved.getBudgetVnd(), 0L);
         Map<String, Long> memberIdMap = new HashMap<>();
+        String ownerDisplayName = resolveOwnerMemberName(owner);
         if (rawMembers.isEmpty()) {
-            TripMember def = members.save(new TripMember(saved.getId(), "Bạn"));
+            TripMember def = members.save(new TripMember(saved.getId(), ownerDisplayName, owner));
             memberIdMap.put("default", def.getId());
         } else {
             Set<String> seenKeys = new HashSet<>();
+            boolean ownerLinked = false;
             for (TripPortablePayload.PortableMember pm : rawMembers) {
                 if (pm == null || pm.name() == null || pm.name().isBlank() || pm.name().length() > 60) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thành viên trong file không hợp lệ.");
                 }
                 String key = pm.id() == null ? UUID.randomUUID().toString() : String.valueOf(pm.id());
                 if (!seenKeys.add(key)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trùng mã thành viên trong file.");
-                TripMember created = members.save(new TripMember(saved.getId(), pm.name()));
+                String trimmedName = pm.name().strip();
+                Long linkedUid = null;
+                if (!ownerLinked && ("Bạn".equalsIgnoreCase(trimmedName) || ownerDisplayName.equalsIgnoreCase(trimmedName))) {
+                    linkedUid = owner;
+                    ownerLinked = true;
+                }
+                TripMember created = members.save(new TripMember(saved.getId(), trimmedName, linkedUid));
                 memberIdMap.put(key, created.getId());
             }
         }

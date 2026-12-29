@@ -116,10 +116,9 @@ class Phase11ContextAwareAssistantTest {
         );
         tripManagementService.acceptInvitation(friend.id(), friend.email(), new AcceptInvitationRequest(inv.inviteToken()));
 
-        TripMember friendMember = memberRepo.saveAndFlush(new TripMember(trip.getId(), "Friend", friend.id()));
         List<TripMember> members = memberRepo.findAllByTripIdOrderByIdAsc(trip.getId());
         Long ownerMemberId = members.stream().filter(m -> owner.id().equals(m.getUserId())).findFirst().orElseThrow().getId();
-        Long friendMemberId = friendMember.getId();
+        Long friendMemberId = members.stream().filter(m -> friend.id().equals(m.getUserId())).findFirst().orElseThrow().getId();
 
         // 1. Add 1,250,000 VND expense -> remaining MUST be 2,750,000 VND (0 LLM call!)
         tripFinanceService.createExpense(owner.id(), trip.getId(), new ExpenseUpsertRequest(

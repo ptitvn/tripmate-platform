@@ -38,6 +38,11 @@ public class TripAuthorizationService {
             .map(TripCollaborator::getRole);
     }
 
+    public boolean isActiveParticipant(Trip trip, Long userId) {
+        if (userId == null) return false;
+        return resolveRole(userId, trip).isPresent();
+    }
+
     public AuthorizedTrip requireView(Long userId, Long tripId) {
         Trip trip = tripRepo.findById(tripId)
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "TRIP_NOT_FOUND", "Không tìm thấy chuyến đi."));

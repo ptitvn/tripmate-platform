@@ -189,10 +189,10 @@ public class TripManagementService {
         );
         Trip savedTrip = tripRepo.saveAndFlush(trip);
 
-        // Create Owner collaborator + legacy member for backwards compatibility
+        // Create Owner collaborator + linked TripMember for account-based finance & AI
         collabRepo.save(new TripCollaborator(savedTrip.getId(), userId, "OWNER"));
-        if (legacyMemberRepo.countByTripId(savedTrip.getId()) == 0) {
-            legacyMemberRepo.save(new TripMember(savedTrip.getId(), "Bạn"));
+        if (legacyMemberRepo.findByTripIdAndUserId(savedTrip.getId(), userId).isEmpty()) {
+            legacyMemberRepo.save(new TripMember(savedTrip.getId(), resolveMemberName(userId), userId));
         }
         long aiBaseline = ai.getEstimatedTotalCostVnd();
         long initialTotal = savedTrip.getBudgetVnd() > 0 ? savedTrip.getBudgetVnd() : aiBaseline;
@@ -405,7 +405,7 @@ public class TripManagementService {
         );
         Trip saved = tripRepo.saveAndFlush(copy);
         collabRepo.save(new TripCollaborator(saved.getId(), userId, "OWNER"));
-        legacyMemberRepo.save(new TripMember(saved.getId(), "Bạn"));
+        legacyMemberRepo.save(new TripMember(saved.getId(), resolveMemberName(userId), userId));
 
         for (TripDay d : dayRepo.findAllByTripIdOrderByDayNumberAsc(src.getId())) {
             dayRepo.save(new TripDay(saved.getId(), d.getDayNumber(), d.getDate(), d.getTitle(), d.getDescription(), d.getDisplayOrder()));
@@ -571,9 +571,17 @@ public class TripManagementService {
         int days = req.expiresInDays() != null ? req.expiresInDays() : 7;
         Instant expiresAt = Instant.now().plus(days, ChronoUnit.DAYS);
         String targetEmail = hasText(req.targetEmail()) ? req.targetEmail().strip().toLowerCase(Locale.ROOT) : null;
+        Long linkMemberId = req.linkMemberId();
+        if (linkMemberId != null) {
+            TripMember targetMember = legacyMemberRepo.findByIdAndTripId(linkMemberId, tripId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_LINK_MEMBER", "Thành viên được chọn để liên kết không thuộc chuyến đi này."));
+            if (targetMember.getUserId() != null) {
+                throw new BusinessException(HttpStatus.CONFLICT, "MEMBER_ALREADY_LINKED", "Thành viên này đã được liên kết với một tài khoản khác.");
+            }
+        }
 
         TripInvitation inv = new TripInvitation(
-            UUID.randomUUID().toString(), tripId, userId, targetEmail, role, hash, expiresAt
+            UUID.randomUUID().toString(), tripId, userId, targetEmail, role, hash, expiresAt, linkMemberId
         );
         invitationRepo.save(inv);
         if (targetEmail != null) {
@@ -640,7 +648,23 @@ public class TripManagementService {
         invitationRepo.save(inv);
 
         UserAccount u = userRepo.findById(userId).orElse(null);
-        String memberName = u != null ? u.getName() : "Thành viên";
+        String memberName = truncateMemberName(u != null ? u.getName() : "Thành viên");
+
+        // Link or create TripMember (idempotent on re-invite; never duplicates for the same account)
+        Optional<TripMember> existingLinked = legacyMemberRepo.findByTripIdAndUserId(trip.getId(), userId);
+        if (existingLinked.isEmpty()) {
+            if (inv.getLinkMemberId() != null) {
+                TripMember toLink = legacyMemberRepo.findByIdAndTripId(inv.getLinkMemberId(), trip.getId())
+                    .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_LINK_MEMBER", "Thành viên được gán trong lời mời không còn tồn tại."));
+                if (toLink.getUserId() != null && !toLink.getUserId().equals(userId)) {
+                    throw new BusinessException(HttpStatus.CONFLICT, "MEMBER_ALREADY_LINKED", "Thành viên được gán đã liên kết với tài khoản khác.");
+                }
+                toLink.setUserId(userId);
+                legacyMemberRepo.save(toLink);
+            } else {
+                legacyMemberRepo.save(new TripMember(trip.getId(), memberName, userId));
+            }
+        }
         if (!trip.getOwnerId().equals(userId)) {
             emitNotif(new DomainNotificationEvent(
                 trip.getOwnerId(), userId, "INVITATION_ACCEPTED", "TRIP", "NORMAL",
@@ -881,6 +905,19 @@ public class TripManagementService {
         } catch (Exception e) {
             throw new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR, "AI_ITINERARY_CORRUPTED", "Không thể đọc dữ liệu lịch trình AI.");
         }
+    }
+
+    private String resolveMemberName(Long userId) {
+        String name = userRepo.findById(userId)
+            .map(UserAccount::getName)
+            .filter(TripManagementService::hasText)
+            .orElse("Bạn");
+        return truncateMemberName(name);
+    }
+
+    private static String truncateMemberName(String name) {
+        String clean = hasText(name) ? name.strip() : "Thành viên";
+        return clean.length() > 60 ? clean.substring(0, 60) : clean;
     }
 
     private static boolean hasText(String s) { return s != null && !s.isBlank(); }

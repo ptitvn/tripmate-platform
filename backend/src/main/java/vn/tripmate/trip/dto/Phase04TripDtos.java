@@ -173,8 +173,13 @@ public final class Phase04TripDtos {
     public record CreateInvitationRequest(
         @Email(message = "Email không hợp lệ.") @Size(max = 180) String targetEmail,
         @NotBlank String intendedRole, // EDITOR | VIEWER
-        @Min(1) @Max(30) Integer expiresInDays
-    ) {}
+        @Min(1) @Max(30) Integer expiresInDays,
+        Long linkMemberId
+    ) {
+        public CreateInvitationRequest(String targetEmail, String intendedRole, Integer expiresInDays) {
+            this(targetEmail, intendedRole, expiresInDays, null);
+        }
+    }
 
     public record InvitationCreatedResponse(
         String invitationId,

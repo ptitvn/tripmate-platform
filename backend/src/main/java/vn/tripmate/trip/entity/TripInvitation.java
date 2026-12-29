@@ -22,6 +22,9 @@ public class TripInvitation {
     @Column(name = "intended_role", nullable = false, length = 20)
     private String intendedRole; // EDITOR | VIEWER
 
+    @Column(name = "link_member_id")
+    private Long linkMemberId;
+
     @Column(name = "token_hash", nullable = false, unique = true, length = 64)
     private String tokenHash;
 
@@ -45,6 +48,19 @@ public class TripInvitation {
         String tokenHash,
         Instant expiresAt
     ) {
+        this(id, tripId, invitedByUserId, targetEmail, intendedRole, tokenHash, expiresAt, null);
+    }
+
+    public TripInvitation(
+        String id,
+        Long tripId,
+        Long invitedByUserId,
+        String targetEmail,
+        String intendedRole,
+        String tokenHash,
+        Instant expiresAt,
+        Long linkMemberId
+    ) {
         this.id = id;
         this.tripId = tripId;
         this.invitedByUserId = invitedByUserId;
@@ -52,6 +68,7 @@ public class TripInvitation {
         this.intendedRole = intendedRole;
         this.tokenHash = tokenHash;
         this.expiresAt = expiresAt;
+        this.linkMemberId = linkMemberId;
         this.status = "PENDING";
         this.createdAt = Instant.now();
     }
@@ -65,6 +82,7 @@ public class TripInvitation {
     public Long getInvitedByUserId() { return invitedByUserId; }
     public String getTargetEmail() { return targetEmail; }
     public String getIntendedRole() { return intendedRole; }
+    public Long getLinkMemberId() { return linkMemberId; }
     public String getTokenHash() { return tokenHash; }
     public Instant getExpiresAt() { return expiresAt; }
     public String getStatus() { return status; }
