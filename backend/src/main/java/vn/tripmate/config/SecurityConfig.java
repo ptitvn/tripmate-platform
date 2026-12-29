@@ -45,6 +45,7 @@ import vn.tripmate.account.GoogleOAuthAccountService.OAuthLoginOutcome;
 import vn.tripmate.account.LoginProtectionService;
 import vn.tripmate.account.UserAccount;
 import vn.tripmate.account.UserRepository;
+import vn.tripmate.security.RateLimitFilter;
 
 @Configuration
 public class SecurityConfig {
@@ -111,6 +112,7 @@ public class SecurityConfig {
         AuthenticationProvider timingSafeLockoutProvider,
         GoogleOAuthProperties oauthProps,
         ObjectProvider<GoogleOAuthAccountService> googleOAuthAccountServiceProvider,
+        ObjectProvider<RateLimitFilter> rateLimitFilterProvider,
         @Value("${tripmate.frontend.url:http://localhost:3000}") String frontendUrl
     ) throws Exception {
         String safeFrontendBase = normalizeFrontendBase(frontendUrl);
@@ -171,6 +173,10 @@ public class SecurityConfig {
                 .anyRequest().authenticated())
             .formLogin(form -> form.loginProcessingUrl("/api/auth/login")
                 .successHandler((req, res, auth) -> {
+                    RateLimitFilter rl = rateLimitFilterProvider.getIfAvailable();
+                    if (rl != null) {
+                        rl.resetLoginEmailCounter(auth.getName());
+                    }
                     HttpSession session = req.getSession(false);
                     if (session != null) {
                         if ("true".equalsIgnoreCase(req.getParameter("rememberMe"))) {

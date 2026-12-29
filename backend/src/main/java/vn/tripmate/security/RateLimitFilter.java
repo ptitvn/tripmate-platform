@@ -186,6 +186,14 @@ public class RateLimitFilter extends OncePerRequestFilter {
         return ipDec;
     }
 
+    /** Clears the per-email failed-login window after a verified successful login (keeps IP limit intact). */
+    public void resetLoginEmailCounter(String email) {
+        if (email != null && !email.isBlank()) {
+            String hashed = sha256Short(email.trim().toLowerCase(Locale.ROOT));
+            store.clear("login:em:" + hashed);
+        }
+    }
+
     private RateLimitStore.Decision checkOAuthLink(HttpServletRequest request, JsonNode jsonBody, String ip) {
         RateLimitStore.Decision ipDec = store.checkAndIncrement("ol:ip:" + ip, oauthLinkPerIpMax, Duration.ofMinutes(15));
         if (!ipDec.allowed()) return ipDec;

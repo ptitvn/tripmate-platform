@@ -56,6 +56,13 @@ public class InMemoryRateLimitStore implements RateLimitStore {
         return new Decision(true, Math.max(0, maxRequests - current), 0);
     }
 
+    @Override
+    public void clear(String key) {
+        if (key != null) {
+            buckets.remove(key);
+        }
+    }
+
     public void clearAll() {
         buckets.clear();
     }

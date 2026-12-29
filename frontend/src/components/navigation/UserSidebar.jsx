@@ -62,36 +62,63 @@ export default function UserSidebar() {
           collapsed ? 'justify-center px-2' : 'justify-between px-4'
         }`}
       >
-        <Link href="/app/dashboard" className="flex items-center gap-2.5 min-w-0 group">
-          <span className="w-9 h-9 rounded-xl bg-[#0B253B] text-white flex items-center justify-center shrink-0 shadow-xs group-hover:bg-[#007F7B] transition-colors">
-            <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
-              explore
-            </span>
-          </span>
-          {!collapsed && (
-            <div className="min-w-0 leading-none">
-              <span className="font-headline text-[16px] font-bold text-[#102F43] block truncate">
-                TripMate <span className="text-[#007F7B]">AI</span>
-              </span>
-              <span className="text-[10px] font-label uppercase tracking-[0.14em] text-[#64748B] block mt-0.5">
-                Workspace
-              </span>
-            </div>
-          )}
-        </Link>
-
-        {!collapsed && (
+        {collapsed ? (
           <button
             type="button"
             onClick={toggleCollapsed}
-            aria-label="Thu gọn thanh bên"
-            title="Thu gọn thanh bên"
-            className="w-8 h-8 rounded-lg text-[#64748B] hover:bg-[#F8F7F3] hover:text-[#102F43] inline-flex items-center justify-center shrink-0 transition-colors"
+            aria-label="Mở thanh bên"
+            className="relative w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center shrink-0 transition-all group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A7F3E8]"
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              left_panel_close
+            <span
+              className="material-symbols-outlined text-[20px] transition-all duration-150 group-hover:opacity-0 group-hover:scale-75 group-focus-visible:opacity-0 group-focus-visible:scale-75"
+              aria-hidden="true"
+            >
+              explore
+            </span>
+            <span
+              className="material-symbols-outlined text-[20px] absolute opacity-0 scale-75 transition-all duration-150 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100"
+              aria-hidden="true"
+            >
+              left_panel_open
+            </span>
+            <span
+              aria-hidden="true"
+              style={{ color: '#0B253B', backgroundColor: '#F0FDFA' }}
+              className="pointer-events-none fixed opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-all duration-150 left-[94px] z-[60] whitespace-nowrap rounded-xl border border-[#CBD5E1]/70 shadow-[0_8px_24px_rgba(11,37,59,0.2)] px-3.5 py-2 text-xs font-label font-semibold"
+            >
+              Mở thanh bên
             </span>
           </button>
+        ) : (
+          <>
+            <Link href="/app/dashboard" className="flex items-center gap-2.5 min-w-0 group">
+              <span className="w-9 h-9 rounded-xl bg-[#0B253B] text-white flex items-center justify-center shrink-0 shadow-xs group-hover:bg-[#007F7B] transition-colors">
+                <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
+                  explore
+                </span>
+              </span>
+              <div className="min-w-0 leading-none">
+                <span className="font-headline text-[16px] font-bold text-[#102F43] block truncate">
+                  TripMate <span className="text-[#007F7B]">AI</span>
+                </span>
+                <span className="text-[10px] font-label uppercase tracking-[0.14em] text-[#64748B] block mt-0.5">
+                  Workspace
+                </span>
+              </div>
+            </Link>
+
+            <button
+              type="button"
+              onClick={toggleCollapsed}
+              aria-label="Thu gọn thanh bên"
+              title="Thu gọn thanh bên"
+              className="w-8 h-8 rounded-lg text-[#64748B] hover:bg-[#EFF9FA] hover:text-[#102F43] inline-flex items-center justify-center shrink-0 transition-colors"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                left_panel_close
+              </span>
+            </button>
+          </>
         )}
       </div>
 

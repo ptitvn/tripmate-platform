@@ -12,4 +12,6 @@ public interface RateLimitStore {
     record Decision(boolean allowed, long remaining, long retryAfterSeconds) {}
 
     Decision checkAndIncrement(String key, int maxRequests, Duration window);
+
+    default void clear(String key) {}
 }

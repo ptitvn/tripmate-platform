@@ -17,47 +17,50 @@ function AdminSidebarInner() {
       className={`no-print ${styles.sidebar} ${collapsed ? styles.sidebarCollapsed : ''}`}
     >
       <div className={`${styles.brandRow} ${collapsed ? styles.brandRowCollapsed : ''}`}>
-        <Link href="/admin" className={styles.brandLink}>
-          <span className={styles.logoBadge}>
-            <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
-              admin_panel_settings
-            </span>
-          </span>
-          {!collapsed && (
-            <div className={styles.brandText}>
-              <span className={styles.brandTitle}>TripMate Admin</span>
-              <span className={styles.brandSubtitle}>Control Center</span>
-            </div>
-          )}
-        </Link>
-        {!collapsed && (
-          <button
-            type="button"
-            onClick={() => setCollapsed(true)}
-            aria-label="Thu gọn thanh bên quản trị"
-            className={styles.collapseBtn}
-          >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              left_panel_close
-            </span>
-          </button>
-        )}
-      </div>
-
-      {collapsed && (
-        <div className={styles.expandWrap}>
+        {collapsed ? (
           <button
             type="button"
             onClick={() => setCollapsed(false)}
-            aria-label="Mở rộng thanh bên quản trị"
-            className={styles.collapseBtn}
+            aria-label="Mở thanh bên quản trị"
+            className={styles.logoExpandBtn}
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            <span className={`material-symbols-outlined text-[19px] ${styles.logoIconDefault}`} aria-hidden="true">
+              admin_panel_settings
+            </span>
+            <span className={`material-symbols-outlined text-[20px] ${styles.logoIconHover}`} aria-hidden="true">
               left_panel_open
             </span>
+            <span className={styles.expandTooltip} aria-hidden="true">
+              Mở thanh bên
+            </span>
           </button>
-        </div>
-      )}
+        ) : (
+          <>
+            <Link href="/admin" className={styles.brandLink}>
+              <span className={styles.logoBadge}>
+                <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
+                  admin_panel_settings
+                </span>
+              </span>
+              <div className={styles.brandText}>
+                <span className={styles.brandTitle}>TripMate Admin</span>
+                <span className={styles.brandSubtitle}>Control Center</span>
+              </div>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setCollapsed(true)}
+              aria-label="Thu gọn thanh bên quản trị"
+              title="Thu gọn thanh bên"
+              className={styles.collapseBtn}
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                left_panel_close
+              </span>
+            </button>
+          </>
+        )}
+      </div>
 
       <nav aria-label="Menu quản trị" className={styles.nav}>
         {ADMIN_GROUPS.map((group) => (

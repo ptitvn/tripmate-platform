@@ -5,7 +5,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import { getWorkspaceBreadcrumb } from '@/config/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useGlobalAiAssistant } from '@/context/GlobalAiAssistantContext';
-import { useWorkspaceShell } from '@/components/layouts/WorkspaceLayout';
 import UserAvatar from '@/components/auth/UserAvatar';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import Breadcrumb from './Breadcrumb';
@@ -16,7 +15,6 @@ export default function WorkspaceTopbar({ title }) {
   const router = useRouter();
   const { user, logoutUser } = useAuth();
   const { openGeneralChat, chatAvailable, isHiddenRoute } = useGlobalAiAssistant();
-  const { collapsed, toggleCollapsed } = useWorkspaceShell();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -77,7 +75,7 @@ export default function WorkspaceTopbar({ title }) {
     <>
       <header className="no-print sticky top-0 z-20 h-16 bg-white/90 backdrop-blur-md border-b border-[#E2E8F0]/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          {/* Mobile Drawer Trigger */}
+          {/* Mobile Drawer Trigger (Desktop collapse/expand lives in Sidebar logo) */}
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
@@ -86,19 +84,6 @@ export default function WorkspaceTopbar({ title }) {
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               menu
-            </span>
-          </button>
-
-          {/* Desktop Sidebar Expand/Collapse Trigger */}
-          <button
-            type="button"
-            onClick={toggleCollapsed}
-            aria-label={collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
-            title={collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
-            className="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-xl text-[#64748B] hover:bg-[#F8F7F3] hover:text-[#102F43] shrink-0 transition-colors"
-          >
-            <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
-              {collapsed ? 'left_panel_open' : 'left_panel_close'}
             </span>
           </button>
 
