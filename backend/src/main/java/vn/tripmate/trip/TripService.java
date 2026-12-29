@@ -276,9 +276,9 @@ public class TripService {
     }
 
     // --- Expenses & Settlements ---
-    private List<Long> validateExpenseMembers(Long tripId, Long payerId, List<Long> participantIds) {
+    private List<Long> validateExpenseMembers(Long ownerId, Long tripId, Long payerId, List<Long> participantIds) {
         Set<Long> validIds = new HashSet<>();
-        for (TripMember m : ensureMembers(tripId)) validIds.add(m.getId());
+        for (TripMember m : ensureMembers(tripId, ownerId)) validIds.add(m.getId());
         if (!validIds.contains(payerId)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Người trả không thuộc chuyến đi này.");
         }
@@ -295,7 +295,7 @@ public class TripService {
         if (expenses.countByTripId(tripId) >= 500) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Đã đạt giới hạn 500 khoản chi.");
         }
-        List<Long> people = validateExpenseMembers(tripId, req.payerMemberId(), req.participantMemberIds());
+        List<Long> people = validateExpenseMembers(owner, tripId, req.payerMemberId(), req.participantMemberIds());
         expenses.save(new TripExpense(tripId, req.title(), req.amountVnd(), req.payerMemberId(), people));
         return buildDetail(t);
     }
@@ -305,7 +305,7 @@ public class TripService {
         Trip t = findOwnedTrip(owner, tripId);
         TripExpense e = expenses.findByIdAndTripId(expenseId, tripId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy khoản chi."));
-        List<Long> people = validateExpenseMembers(tripId, req.payerMemberId(), req.participantMemberIds());
+        List<Long> people = validateExpenseMembers(owner, tripId, req.payerMemberId(), req.participantMemberIds());
         e.update(req.title(), req.amountVnd(), req.payerMemberId(), people);
         return buildDetail(t);
     }
