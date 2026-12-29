@@ -11,7 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 import vn.tripmate.account.UserAccount;
 import vn.tripmate.account.UserRepository;
 import vn.tripmate.ai.config.AiProperties;
-import vn.tripmate.ai.repository.AiUserQuotaRepository;
+import vn.tripmate.ai.service.AiUsageService;
 import vn.tripmate.billing.service.PaymentSandboxService;
 
 import java.util.UUID;
@@ -29,7 +29,8 @@ class PaymentSandboxConfigTest {
     @Autowired private PaymentSandboxService paymentService;
     @Autowired private UserRepository userRepo;
     @Autowired private PasswordEncoder passwordEncoder;
-    @Autowired private AiUserQuotaRepository quotaRepo;
+    @Autowired private vn.tripmate.ai.repository.AiUserQuotaRepository quotaRepo;
+    @Autowired private AiUsageService aiUsageService;
     @Autowired private AiProperties aiProperties;
 
     private UserAccount createFreshUserWithoutQuota(String prefix) {
@@ -63,9 +64,30 @@ class PaymentSandboxConfigTest {
         MockEnvironment prodEnv = new MockEnvironment();
         prodEnv.setActiveProfiles("postgres");
         assertThatThrownBy(() -> new PaymentSandboxService(
-            null, null, null, null, null, aiProperties, prodEnv, true, 5, ""
+            null, null, null, null, null, aiUsageService, prodEnv, true, 5, 10, ""
         )).isInstanceOf(IllegalStateException.class)
           .hasMessageContaining("PAYMENT_SANDBOX_SECRET");
+    }
+
+    @Test
+    void freeTrialGrantIsCreatedOnceRegardlessOfOrderAiFirstOrBuyFirst() {
+        // (a) AI first, then buy
+        UserAccount uA = createFreshUserWithoutQuota("g6-ai-first");
+        int aiInit = aiUsageService.getQuotaStatus(uA.getId()).creditsRemaining();
+        var oA = paymentService.createOrder(uA.getId(), "PACK_SMALL", "SANDBOX_QR", "g6-a-" + UUID.randomUUID());
+        paymentService.confirmSandboxPayment(uA.getId(), oA.orderCode(), "SUCCESS", oA.signatureHash());
+        assertThat(quotaRepo.findById(uA.getId()).orElseThrow().getCreditsRemaining()).isEqualTo(aiInit + 15);
+        assertThat(aiUsageService.listTransactions(uA.getId()).stream()
+            .filter(t -> "FREE_TRIAL".equals(t.referenceId())).count()).isEqualTo(1);
+
+        // (b) Buy first, then AI
+        UserAccount uB = createFreshUserWithoutQuota("g6-buy-first");
+        var oB = paymentService.createOrder(uB.getId(), "PACK_SMALL", "SANDBOX_QR", "g6-b-" + UUID.randomUUID());
+        paymentService.confirmSandboxPayment(uB.getId(), oB.orderCode(), "SUCCESS", oB.signatureHash());
+        int afterBuy = aiUsageService.getQuotaStatus(uB.getId()).creditsRemaining();
+        assertThat(afterBuy).isEqualTo(aiProperties.getDefaultCredits() + 15);
+        assertThat(aiUsageService.listTransactions(uB.getId()).stream()
+            .filter(t -> "FREE_TRIAL".equals(t.referenceId())).count()).isEqualTo(1);
     }
 
     @Test

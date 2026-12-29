@@ -23,11 +23,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import vn.tripmate.admin.entity.AdminAuditLog;
 import vn.tripmate.admin.repository.AdminAuditLogRepository;
-import vn.tripmate.ai.config.AiProperties;
 import vn.tripmate.ai.entity.AiCreditTransaction;
 import vn.tripmate.ai.entity.AiUserQuota;
 import vn.tripmate.ai.repository.AiCreditTransactionRepository;
 import vn.tripmate.ai.repository.AiUserQuotaRepository;
+import vn.tripmate.ai.service.AiUsageService;
 import vn.tripmate.billing.entity.CreditPackage;
 import vn.tripmate.billing.entity.PaymentOrder;
 import vn.tripmate.billing.repository.CreditPackageRepository;
@@ -48,9 +48,10 @@ public class PaymentSandboxService {
     private final AiUserQuotaRepository quotaRepository;
     private final AiCreditTransactionRepository creditTxRepository;
     private final AdminAuditLogRepository auditLogRepository;
-    private final AiProperties aiProperties;
+    private final AiUsageService aiUsageService;
     private final boolean sandboxEnabled;
     private final int maxPaidOrdersPerDay;
+    private final int maxPendingOrders;
     private final String hmacSecret;
 
     public PaymentSandboxService(
@@ -59,10 +60,11 @@ public class PaymentSandboxService {
         AiUserQuotaRepository quotaRepository,
         AiCreditTransactionRepository creditTxRepository,
         AdminAuditLogRepository auditLogRepository,
-        AiProperties aiProperties,
+        AiUsageService aiUsageService,
         Environment environment,
         @Value("${tripmate.payment.sandbox-enabled:false}") boolean sandboxEnabled,
         @Value("${tripmate.payment.max-paid-orders-per-day:${PAYMENT_SANDBOX_MAX_PAID_ORDERS_PER_DAY:5}}") int maxPaidOrdersPerDay,
+        @Value("${tripmate.payment.max-pending-orders:${PAYMENT_SANDBOX_MAX_PENDING_ORDERS:10}}") int maxPendingOrders,
         @Value("${PAYMENT_SANDBOX_SECRET:}") String hmacSecret
     ) {
         this.packageRepository = packageRepository;
@@ -70,9 +72,10 @@ public class PaymentSandboxService {
         this.quotaRepository = quotaRepository;
         this.creditTxRepository = creditTxRepository;
         this.auditLogRepository = auditLogRepository;
-        this.aiProperties = aiProperties;
+        this.aiUsageService = aiUsageService;
         this.sandboxEnabled = sandboxEnabled;
         this.maxPaidOrdersPerDay = Math.max(1, maxPaidOrdersPerDay);
+        this.maxPendingOrders = Math.max(1, maxPendingOrders);
 
         boolean isTestProfile = environment != null
             && Arrays.stream(environment.getActiveProfiles()).anyMatch(p -> "test".equalsIgnoreCase(p));
@@ -184,6 +187,16 @@ public class PaymentSandboxService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Phương thức thanh toán Sandbox không hợp lệ.");
         }
 
+        // G7.2: Serialize per-user PENDING order cap check under user quota lock
+        aiUsageService.ensureWalletAndLock(userId);
+        long pendingCount = orderRepository.countByUserIdAndStatus(userId, "PENDING");
+        if (pendingCount >= maxPendingOrders) {
+            throw new ResponseStatusException(
+                HttpStatus.TOO_MANY_REQUESTS,
+                "Bạn đang có quá nhiều đơn hàng chờ xác nhận (tối đa " + maxPendingOrders + " đơn). Vui lòng hoàn tất hoặc hủy đơn cũ."
+            );
+        }
+
         String id = UUID.randomUUID().toString();
         String orderCode = "TM-SBX-" + id.substring(0, 8).toUpperCase(Locale.ROOT);
         // Giá tiền và số Credit luôn lấy từ CreditPackage trong DB, tuyệt đối không tin giá từ Client
@@ -244,6 +257,16 @@ public class PaymentSandboxService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạng thái xác nhận không hợp lệ (SUCCESS | FAILED | CANCELLED).");
         }
 
+        // G6 + G7.1: Acquire PESSIMISTIC_WRITE lock via single wallet creator BEFORE checking daily PAID limit
+        AiUserQuota quota = aiUsageService.ensureWalletAndLock(userId);
+
+        // Re-read order status inside lock to prevent concurrent double-confirm
+        order = orderRepository.findByOrderCode(orderCode)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng thanh toán."));
+        if (!"PENDING".equals(order.getStatus())) {
+            return toOrderDto(order);
+        }
+
         long paidToday = orderRepository.countByUserIdAndStatusAndPaidAtAfter(
             userId, "PAID", Instant.now().minus(24, ChronoUnit.HOURS)
         );
@@ -253,17 +276,6 @@ public class PaymentSandboxService {
                 "Bạn đã đạt giới hạn tối đa " + maxPaidOrdersPerDay + " đơn hàng Sandbox mỗi 24 giờ."
             );
         }
-
-        int defaultGrant = aiProperties != null ? aiProperties.getDefaultCredits() : 10;
-        AiUserQuota quota = quotaRepository.findByUserIdForUpdate(userId)
-            .orElseGet(() -> {
-                AiUserQuota created = quotaRepository.saveAndFlush(new AiUserQuota(userId, defaultGrant));
-                creditTxRepository.save(new AiCreditTransaction(
-                    UUID.randomUUID().toString(), userId, null, "GRANT", defaultGrant,
-                    0, defaultGrant, "Cấp " + defaultGrant + " AI Credits dùng thử gói FREE (1 lần duy nhất)", "FREE_TRIAL"
-                ));
-                return created;
-            });
         int before = quota.getCreditsRemaining();
         quota.adjustCredits(order.getCredits());
         quotaRepository.save(quota);

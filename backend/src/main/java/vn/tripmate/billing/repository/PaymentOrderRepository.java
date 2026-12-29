@@ -12,4 +12,5 @@ public interface PaymentOrderRepository extends JpaRepository<PaymentOrder, Stri
     List<PaymentOrder> findByUserIdOrderByCreatedAtDesc(Long userId);
     List<PaymentOrder> findAllByOrderByCreatedAtDesc();
     long countByUserIdAndStatusAndPaidAtAfter(Long userId, String status, Instant after);
+    long countByUserIdAndStatus(Long userId, String status);
 }
