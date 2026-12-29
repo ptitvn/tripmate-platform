@@ -125,6 +125,14 @@ public class AiItineraryProposal {
         this.creditCost = 0;
     }
 
+    public void resetForRetry(int baseVersion, String userInstruction, int creditCost) {
+        this.baseVersion = baseVersion;
+        this.userInstruction = userInstruction;
+        this.creditCost = creditCost;
+        this.status = "PENDING";
+        this.errorCode = null;
+    }
+
     public String getId() { return id; }
     public String getItineraryId() { return itineraryId; }
     public Long getUserId() { return userId; }

@@ -316,34 +316,65 @@ public class AiItineraryCustomizationService {
         String idem = normalizeIdem(req.idempotencyKey());
         if (idem != null) {
             Optional<AiItineraryProposal> existing = proposalRepo.findByUserIdAndIdempotencyKey(userId, idem);
-            if (existing.isPresent() && !"FAILED".equals(existing.get().getStatus())) {
-                return readSuggestionProposal(existing.get(), usageService.getQuotaStatus(userId).creditsRemaining());
+            if (existing.isPresent()) {
+                AiItineraryProposal ex = existing.get();
+                if ("PENDING".equals(ex.getStatus())) {
+                    throw new BusinessException(HttpStatus.CONFLICT, "AI_REQUEST_IN_PROGRESS",
+                        "Yêu cầu đề xuất thay thế này đang được xử lý. Vui lòng chờ trong giây lát.");
+                }
+                if (!"FAILED".equals(ex.getStatus())) {
+                    return readSuggestionProposal(ex, usageService.getQuotaStatus(userId).creditsRemaining());
+                }
             }
         }
 
         int creditCost = AiUsageService.CUSTOMIZATION_AI_CREDIT_COST;
-        int creditsAfter = usageService.reserveCreditOrThrow(userId, creditCost);
+        String instructionText = (req.reason() != null ? req.reason() : "") + " " + (req.customInstruction() != null ? req.customInstruction() : "");
+        java.util.concurrent.atomic.AtomicReference<AiItineraryProposal> proposalRef = new java.util.concurrent.atomic.AtomicReference<>();
+        AiUsageService.AtomicReservation reservation = usageService.reserveCreditWithRecord(
+            userId,
+            creditCost,
+            () -> {
+                AiItineraryProposal target;
+                if (idem != null) {
+                    Optional<AiItineraryProposal> existing = proposalRepo.findByUserIdAndIdempotencyKey(userId, idem);
+                    if (existing.isPresent()) {
+                        AiItineraryProposal ex = existing.get();
+                        if ("PENDING".equals(ex.getStatus())) {
+                            throw new BusinessException(HttpStatus.CONFLICT, "AI_REQUEST_IN_PROGRESS",
+                                "Yêu cầu đề xuất thay thế này đang được xử lý. Vui lòng chờ trong giây lát.");
+                        }
+                        if (!"FAILED".equals(ex.getStatus())) {
+                            throw new BusinessException(HttpStatus.CONFLICT, "AI_REQUEST_ALREADY_SUCCEEDED",
+                                "Yêu cầu này đã hoàn tất trước đó. Vui lòng tải lại để xem kết quả.");
+                        }
+                        ex.resetForRetry(entity.getVersionNumber(), instructionText, creditCost);
+                        target = proposalRepo.saveAndFlush(ex);
+                    } else {
+                        target = proposalRepo.saveAndFlush(new AiItineraryProposal(
+                            UUID.randomUUID().toString(), itineraryId, userId, "ACTIVITY_REPLACEMENT",
+                            located.dayNumber(), activityId, entity.getVersionNumber(), idem, instructionText,
+                            props.getProvider(), props.getModel(), PromptBuilder.ACTIVITY_REPLACEMENT_PROMPT_VERSION, creditCost
+                        ));
+                    }
+                } else {
+                    target = proposalRepo.saveAndFlush(new AiItineraryProposal(
+                        UUID.randomUUID().toString(), itineraryId, userId, "ACTIVITY_REPLACEMENT",
+                        located.dayNumber(), activityId, entity.getVersionNumber(), null, instructionText,
+                        props.getProvider(), props.getModel(), PromptBuilder.ACTIVITY_REPLACEMENT_PROMPT_VERSION, creditCost
+                    ));
+                }
+                proposalRef.set(target);
+                return target.getId();
+            }
+        );
+        AiItineraryProposal proposal = proposalRef.get();
+        int creditsAfter = reservation.creditsRemaining();
+        String proposalRefId = proposal.getId();
 
         AiItineraryDayDto day = current.days().get(located.dayIndex());
         AiItineraryActivityDto prev = located.index() > 0 ? day.activities().get(located.index() - 1) : null;
         AiItineraryActivityDto next = located.index() + 1 < day.activities().size() ? day.activities().get(located.index() + 1) : null;
-
-        AiItineraryProposal proposal = new AiItineraryProposal(
-            UUID.randomUUID().toString(),
-            itineraryId,
-            userId,
-            "ACTIVITY_REPLACEMENT",
-            located.dayNumber(),
-            activityId,
-            entity.getVersionNumber(),
-            idem,
-            (req.reason() != null ? req.reason() : "") + " " + (req.customInstruction() != null ? req.customInstruction() : ""),
-            props.getProvider(),
-            props.getModel(),
-            PromptBuilder.ACTIVITY_REPLACEMENT_PROMPT_VERSION,
-            creditCost
-        );
-        proposalRepo.saveAndFlush(proposal);
 
         long startMs = System.currentTimeMillis();
         try {
@@ -375,13 +406,13 @@ public class AiItineraryCustomizationService {
         } catch (BusinessException ex) {
             proposal.markFailed(ex.getCode(), System.currentTimeMillis() - startMs);
             proposalRepo.saveAndFlush(proposal);
-            usageService.refundCredit(userId, creditCost);
+            usageService.refundCredit(userId, creditCost, proposalRefId);
             throw ex;
         } catch (Exception ex) {
             log.warn("AI activity replacement failed: {}", ex.getMessage());
             proposal.markFailed("AI_SUGGESTION_INVALID", System.currentTimeMillis() - startMs);
             proposalRepo.saveAndFlush(proposal);
-            usageService.refundCredit(userId, creditCost);
+            usageService.refundCredit(userId, creditCost, proposalRefId);
             throw new BusinessException(
                 HttpStatus.BAD_GATEWAY,
                 "AI_SUGGESTION_INVALID",
@@ -472,33 +503,64 @@ public class AiItineraryCustomizationService {
         String idem = normalizeIdem(req.idempotencyKey());
         if (idem != null) {
             Optional<AiItineraryProposal> existing = proposalRepo.findByUserIdAndIdempotencyKey(userId, idem);
-            if (existing.isPresent() && !"FAILED".equals(existing.get().getStatus())) {
-                return readDayProposal(existing.get(), usageService.getQuotaStatus(userId).creditsRemaining());
+            if (existing.isPresent()) {
+                AiItineraryProposal ex = existing.get();
+                if ("PENDING".equals(ex.getStatus())) {
+                    throw new BusinessException(HttpStatus.CONFLICT, "AI_REQUEST_IN_PROGRESS",
+                        "Yêu cầu tạo lại ngày này đang được xử lý. Vui lòng chờ trong giây lát.");
+                }
+                if (!"FAILED".equals(ex.getStatus())) {
+                    return readDayProposal(ex, usageService.getQuotaStatus(userId).creditsRemaining());
+                }
             }
         }
 
         int creditCost = AiUsageService.CUSTOMIZATION_AI_CREDIT_COST;
-        int creditsAfter = usageService.reserveCreditOrThrow(userId, creditCost);
+        String instructionText = (req.goal() != null ? req.goal() : "") + " " + (req.customInstruction() != null ? req.customInstruction() : "");
+        java.util.concurrent.atomic.AtomicReference<AiItineraryProposal> proposalRef = new java.util.concurrent.atomic.AtomicReference<>();
+        AiUsageService.AtomicReservation reservation = usageService.reserveCreditWithRecord(
+            userId,
+            creditCost,
+            () -> {
+                AiItineraryProposal target;
+                if (idem != null) {
+                    Optional<AiItineraryProposal> existing = proposalRepo.findByUserIdAndIdempotencyKey(userId, idem);
+                    if (existing.isPresent()) {
+                        AiItineraryProposal ex = existing.get();
+                        if ("PENDING".equals(ex.getStatus())) {
+                            throw new BusinessException(HttpStatus.CONFLICT, "AI_REQUEST_IN_PROGRESS",
+                                "Yêu cầu tạo lại ngày này đang được xử lý. Vui lòng chờ trong giây lát.");
+                        }
+                        if (!"FAILED".equals(ex.getStatus())) {
+                            throw new BusinessException(HttpStatus.CONFLICT, "AI_REQUEST_ALREADY_SUCCEEDED",
+                                "Yêu cầu này đã hoàn tất trước đó. Vui lòng tải lại để xem kết quả.");
+                        }
+                        ex.resetForRetry(entity.getVersionNumber(), instructionText, creditCost);
+                        target = proposalRepo.saveAndFlush(ex);
+                    } else {
+                        target = proposalRepo.saveAndFlush(new AiItineraryProposal(
+                            UUID.randomUUID().toString(), itineraryId, userId, "DAY_REGENERATION",
+                            dayNumber, null, entity.getVersionNumber(), idem, instructionText,
+                            props.getProvider(), props.getModel(), PromptBuilder.DAY_REGENERATION_PROMPT_VERSION, creditCost
+                        ));
+                    }
+                } else {
+                    target = proposalRepo.saveAndFlush(new AiItineraryProposal(
+                        UUID.randomUUID().toString(), itineraryId, userId, "DAY_REGENERATION",
+                        dayNumber, null, entity.getVersionNumber(), null, instructionText,
+                        props.getProvider(), props.getModel(), PromptBuilder.DAY_REGENERATION_PROMPT_VERSION, creditCost
+                    ));
+                }
+                proposalRef.set(target);
+                return target.getId();
+            }
+        );
+        AiItineraryProposal proposal = proposalRef.get();
+        int creditsAfter = reservation.creditsRemaining();
+        String proposalRefId = proposal.getId();
 
         AiItineraryDayDto oldDay = current.days().get(dayNumber - 1);
         List<AiItineraryActivityDto> locked = oldDay.activities().stream().filter(AiItineraryActivityDto::isLocked).toList();
-
-        AiItineraryProposal proposal = new AiItineraryProposal(
-            UUID.randomUUID().toString(),
-            itineraryId,
-            userId,
-            "DAY_REGENERATION",
-            dayNumber,
-            null,
-            entity.getVersionNumber(),
-            idem,
-            (req.goal() != null ? req.goal() : "") + " " + (req.customInstruction() != null ? req.customInstruction() : ""),
-            props.getProvider(),
-            props.getModel(),
-            PromptBuilder.DAY_REGENERATION_PROMPT_VERSION,
-            creditCost
-        );
-        proposalRepo.saveAndFlush(proposal);
 
         long startMs = System.currentTimeMillis();
         try {
@@ -546,13 +608,13 @@ public class AiItineraryCustomizationService {
         } catch (BusinessException ex) {
             proposal.markFailed(ex.getCode(), System.currentTimeMillis() - startMs);
             proposalRepo.saveAndFlush(proposal);
-            usageService.refundCredit(userId, creditCost);
+            usageService.refundCredit(userId, creditCost, proposalRefId);
             throw ex;
         } catch (Exception ex) {
             log.warn("AI single-day regeneration failed: {}", ex.getMessage());
             proposal.markFailed("AI_DAY_REGEN_INVALID", System.currentTimeMillis() - startMs);
             proposalRepo.saveAndFlush(proposal);
-            usageService.refundCredit(userId, creditCost);
+            usageService.refundCredit(userId, creditCost, proposalRefId);
             throw new BusinessException(
                 HttpStatus.BAD_GATEWAY,
                 "AI_DAY_REGEN_INVALID",
@@ -603,30 +665,61 @@ public class AiItineraryCustomizationService {
         String idem = normalizeIdem(req.idempotencyKey());
         if (idem != null) {
             Optional<AiItineraryProposal> existing = proposalRepo.findByUserIdAndIdempotencyKey(userId, idem);
-            if (existing.isPresent() && !"FAILED".equals(existing.get().getStatus())) {
-                return readAdjustmentProposal(existing.get(), usageService.getQuotaStatus(userId).creditsRemaining());
+            if (existing.isPresent()) {
+                AiItineraryProposal ex = existing.get();
+                if ("PENDING".equals(ex.getStatus())) {
+                    throw new BusinessException(HttpStatus.CONFLICT, "AI_REQUEST_IN_PROGRESS",
+                        "Yêu cầu điều chỉnh lịch trình này đang được xử lý. Vui lòng chờ trong giây lát.");
+                }
+                if (!"FAILED".equals(ex.getStatus())) {
+                    return readAdjustmentProposal(ex, usageService.getQuotaStatus(userId).creditsRemaining());
+                }
             }
         }
 
         int creditCost = AiUsageService.CUSTOMIZATION_AI_CREDIT_COST;
-        int creditsAfter = usageService.reserveCreditOrThrow(userId, creditCost);
-
-        AiItineraryProposal proposal = new AiItineraryProposal(
-            UUID.randomUUID().toString(),
-            itineraryId,
+        String instructionText = req.instruction().strip();
+        java.util.concurrent.atomic.AtomicReference<AiItineraryProposal> proposalRef = new java.util.concurrent.atomic.AtomicReference<>();
+        AiUsageService.AtomicReservation reservation = usageService.reserveCreditWithRecord(
             userId,
-            "AI_ADJUSTMENT",
-            scopedDay,
-            null,
-            entity.getVersionNumber(),
-            idem,
-            req.instruction().strip(),
-            props.getProvider(),
-            props.getModel(),
-            PromptBuilder.NL_ADJUSTMENT_PROMPT_VERSION,
-            creditCost
+            creditCost,
+            () -> {
+                AiItineraryProposal target;
+                if (idem != null) {
+                    Optional<AiItineraryProposal> existing = proposalRepo.findByUserIdAndIdempotencyKey(userId, idem);
+                    if (existing.isPresent()) {
+                        AiItineraryProposal ex = existing.get();
+                        if ("PENDING".equals(ex.getStatus())) {
+                            throw new BusinessException(HttpStatus.CONFLICT, "AI_REQUEST_IN_PROGRESS",
+                                "Yêu cầu điều chỉnh lịch trình này đang được xử lý. Vui lòng chờ trong giây lát.");
+                        }
+                        if (!"FAILED".equals(ex.getStatus())) {
+                            throw new BusinessException(HttpStatus.CONFLICT, "AI_REQUEST_ALREADY_SUCCEEDED",
+                                "Yêu cầu này đã hoàn tất trước đó. Vui lòng tải lại để xem kết quả.");
+                        }
+                        ex.resetForRetry(entity.getVersionNumber(), instructionText, creditCost);
+                        target = proposalRepo.saveAndFlush(ex);
+                    } else {
+                        target = proposalRepo.saveAndFlush(new AiItineraryProposal(
+                            UUID.randomUUID().toString(), itineraryId, userId, "AI_ADJUSTMENT",
+                            scopedDay, null, entity.getVersionNumber(), idem, instructionText,
+                            props.getProvider(), props.getModel(), PromptBuilder.NL_ADJUSTMENT_PROMPT_VERSION, creditCost
+                        ));
+                    }
+                } else {
+                    target = proposalRepo.saveAndFlush(new AiItineraryProposal(
+                        UUID.randomUUID().toString(), itineraryId, userId, "AI_ADJUSTMENT",
+                        scopedDay, null, entity.getVersionNumber(), null, instructionText,
+                        props.getProvider(), props.getModel(), PromptBuilder.NL_ADJUSTMENT_PROMPT_VERSION, creditCost
+                    ));
+                }
+                proposalRef.set(target);
+                return target.getId();
+            }
         );
-        proposalRepo.saveAndFlush(proposal);
+        AiItineraryProposal proposal = proposalRef.get();
+        int creditsAfter = reservation.creditsRemaining();
+        String proposalRefId = proposal.getId();
 
         long startMs = System.currentTimeMillis();
         try {
@@ -669,13 +762,13 @@ public class AiItineraryCustomizationService {
         } catch (BusinessException ex) {
             proposal.markFailed(ex.getCode(), System.currentTimeMillis() - startMs);
             proposalRepo.saveAndFlush(proposal);
-            usageService.refundCredit(userId, creditCost);
+            usageService.refundCredit(userId, creditCost, proposalRefId);
             throw ex;
         } catch (Exception ex) {
             log.warn("AI natural language adjustment failed: {}", ex.getMessage());
             proposal.markFailed("AI_ADJUSTMENT_INVALID", System.currentTimeMillis() - startMs);
             proposalRepo.saveAndFlush(proposal);
-            usageService.refundCredit(userId, creditCost);
+            usageService.refundCredit(userId, creditCost, proposalRefId);
             throw new BusinessException(
                 HttpStatus.BAD_GATEWAY,
                 "AI_ADJUSTMENT_INVALID",

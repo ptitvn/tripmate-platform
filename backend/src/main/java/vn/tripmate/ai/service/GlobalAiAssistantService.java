@@ -356,30 +356,36 @@ public class GlobalAiAssistantService {
         }
 
         int chatCost = props.getChatCreditCost();
-        int creditsRemaining = chatCost > 0
-            ? usageService.reserveCreditOrThrow(userId, chatCost)
-            : usageService.getQuotaStatus(userId).creditsRemaining();
-
-        // 4. Build minimal token-optimized context (use summary + smaller 4-turn window when summary exists)
-        List<AiAssistantMessage> allMsgs = messageRepo.findByConversationIdOrderByCreatedAtAsc(conv.getId());
-        int window = (conv.getSummaryText() != null && !conv.getSummaryText().isBlank())
-            ? RECENT_TURNS_WINDOW_WITH_SUMMARY
-            : RECENT_TURNS_WINDOW_NO_SUMMARY;
-        List<String> recentTurns = new ArrayList<>();
-        int startIdx = Math.max(0, allMsgs.size() - window);
-        for (int i = startIdx; i < allMsgs.size(); i++) {
-            AiAssistantMessage m = allMsgs.get(i);
-            recentTurns.add(("user".equals(m.getRole()) ? "Người dùng: " : "Trợ lý: ") + truncate(m.getContent(), 260));
-        }
-
-        String systemPrompt = promptBuilder.buildGlobalAssistantSystemInstructions();
-        String userPrompt = promptBuilder.buildGlobalAssistantUserPrompt(
-            effectiveScopeType, pagePath, activeConstraints, conv.getSummaryText(), recentTurns, userText,
-            isTripAnalysis ? dataRes.geminiContextBlock() : null
-        );
-
+        String chargeRef = "gchat:" + conv.getId() + ":" + requestId;
+        int creditsRemaining;
+        boolean creditReserved = false;
         long startMs = System.currentTimeMillis();
         try {
+            if (chatCost > 0) {
+                creditsRemaining = usageService.reserveCreditOrThrow(userId, chatCost, chargeRef);
+                creditReserved = true;
+            } else {
+                creditsRemaining = usageService.getQuotaStatus(userId).creditsRemaining();
+            }
+
+            // 4. Build minimal token-optimized context (use summary + smaller 4-turn window when summary exists)
+            List<AiAssistantMessage> allMsgs = messageRepo.findByConversationIdOrderByCreatedAtAsc(conv.getId());
+            int window = (conv.getSummaryText() != null && !conv.getSummaryText().isBlank())
+                ? RECENT_TURNS_WINDOW_WITH_SUMMARY
+                : RECENT_TURNS_WINDOW_NO_SUMMARY;
+            List<String> recentTurns = new ArrayList<>();
+            int startIdx = Math.max(0, allMsgs.size() - window);
+            for (int i = startIdx; i < allMsgs.size(); i++) {
+                AiAssistantMessage m = allMsgs.get(i);
+                recentTurns.add(("user".equals(m.getRole()) ? "Người dùng: " : "Trợ lý: ") + truncate(m.getContent(), 260));
+            }
+
+            String systemPrompt = promptBuilder.buildGlobalAssistantSystemInstructions();
+            String userPrompt = promptBuilder.buildGlobalAssistantUserPrompt(
+                effectiveScopeType, pagePath, activeConstraints, conv.getSummaryText(), recentTurns, userText,
+                isTripAnalysis ? dataRes.geminiContextBlock() : null
+            );
+
             LlmCompletionResult llmResult = llmClient.generateJson(systemPrompt, userPrompt);
             ParsedGlobalTurn parsed;
             try {
@@ -445,7 +451,7 @@ public class GlobalAiAssistantService {
                 List.of()
             );
         } catch (BusinessException ex) {
-            if (chatCost > 0) usageService.refundCredit(userId, chatCost);
+            if (creditReserved) usageService.refundCredit(userId, chatCost, chargeRef);
             usageService.recordUsageLog(
                 userId, requestId, "GLOBAL_CHAT_MESSAGE",
                 props.getProvider(), props.getModel(), PromptBuilder.GLOBAL_CHAT_PROMPT_VERSION,
@@ -455,7 +461,7 @@ public class GlobalAiAssistantService {
             throw ex;
         } catch (Exception ex) {
             log.warn("Global AI assistant failed for user {} conv {}: {}", userId, conv.getId(), ex.getMessage());
-            if (chatCost > 0) usageService.refundCredit(userId, chatCost);
+            if (creditReserved) usageService.refundCredit(userId, chatCost, chargeRef);
             usageService.recordUsageLog(
                 userId, requestId, "GLOBAL_CHAT_MESSAGE",
                 props.getProvider(), props.getModel(), PromptBuilder.GLOBAL_CHAT_PROMPT_VERSION,

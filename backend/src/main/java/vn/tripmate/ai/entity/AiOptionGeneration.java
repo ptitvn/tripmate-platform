@@ -156,6 +156,27 @@ public class AiOptionGeneration {
         this.updatedAt = Instant.now();
     }
 
+    public void resetForRetry(
+        String destination, LocalDate startDate, LocalDate endDate, int durationDays,
+        int travelerCount, long requestedBudgetVnd, String preferencesJson,
+        String promptVersion, String provider, String model, int creditsCharged
+    ) {
+        this.destination = destination;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.durationDays = durationDays;
+        this.travelerCount = travelerCount;
+        this.requestedBudgetVnd = requestedBudgetVnd;
+        this.preferencesJson = preferencesJson;
+        this.promptVersion = promptVersion;
+        this.provider = provider;
+        this.model = model;
+        this.creditsCharged = creditsCharged;
+        this.status = "PENDING";
+        this.errorCode = null;
+        this.updatedAt = Instant.now();
+    }
+
     public void selectOption(String optionId) {
         this.selectedOptionId = optionId;
         this.updatedAt = Instant.now();

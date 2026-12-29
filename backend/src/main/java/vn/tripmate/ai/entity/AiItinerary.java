@@ -214,6 +214,14 @@ public class AiItinerary {
         this.updatedAt = Instant.now();
     }
 
+    public void resetForRetry(int optionVersion, int creditCost) {
+        this.optionVersion = Math.max(1, optionVersion);
+        this.creditCost = creditCost;
+        this.status = "PENDING";
+        this.errorCode = null;
+        this.updatedAt = Instant.now();
+    }
+
     public String getId() { return id; }
     public String getGenerationId() { return generationId; }
     public String getSelectedOptionId() { return selectedOptionId; }

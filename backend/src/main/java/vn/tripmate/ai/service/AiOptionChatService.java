@@ -225,54 +225,57 @@ public class AiOptionChatService {
         }
 
         int chatCost = props.getChatCreditCost();
+        String chargeRef = "optchat:" + thread.getId() + ":" + requestId;
         int creditsRemaining;
-        if (chatCost > 0) {
-            creditsRemaining = usageService.reserveCreditOrThrow(userId, chatCost);
-        } else {
-            creditsRemaining = usageService.getQuotaStatus(userId).creditsRemaining();
-        }
-
-        // 4. Load real server-side context (survey, pending draft, constraints, last 6 turns)
-        TravelPreferencesRequest prefs = readPreferences(gen);
-        TravelOptionDto pendingDraftOption = null;
-        String activePendingId = req.pendingProposalId() != null && !req.pendingProposalId().isBlank()
-            ? req.pendingProposalId().strip()
-            : thread.getPendingProposalId();
-        if (activePendingId != null) {
-            pendingDraftOption = proposalRepo.findByIdAndUserId(activePendingId, userId)
-                .filter(p -> "PENDING".equals(p.getStatus()) && thread.getId().equals(p.getThreadId()))
-                .map(p -> fromJson(p.getProposedOptionJson(), TravelOptionDto.class))
-                .orElse(null);
-        }
-
-        List<String> activeConstraints = readStringList(thread.getConstraintsJson());
-        List<AiChatMessage> allMsgs = messageRepo.findByThreadIdOrderByCreatedAtAsc(thread.getId());
-        List<String> recentTurns = new ArrayList<>();
-        int startIdx = Math.max(0, allMsgs.size() - RECENT_TURNS_WINDOW);
-        for (int i = startIdx; i < allMsgs.size(); i++) {
-            AiChatMessage m = allMsgs.get(i);
-            recentTurns.add(("user".equals(m.getRole()) ? "Người dùng: " : "Trợ lý: ") + truncate(m.getContent(), 350));
-        }
-
-        String systemPrompt = promptBuilder.buildOptionChatSystemInstructions();
-        String userPrompt = promptBuilder.buildOptionChatUserPrompt(
-            gen.getDestination(),
-            gen.getDurationDays(),
-            gen.getTravelerCount(),
-            gen.getRequestedBudgetVnd(),
-            prefs,
-            scope,
-            allOptions,
-            targetOption,
-            pendingDraftOption,
-            activeConstraints,
-            thread.getSummaryText(),
-            recentTurns,
-            userText
-        );
-
+        boolean creditReserved = false;
         long startMs = System.currentTimeMillis();
         try {
+            if (chatCost > 0) {
+                creditsRemaining = usageService.reserveCreditOrThrow(userId, chatCost, chargeRef);
+                creditReserved = true;
+            } else {
+                creditsRemaining = usageService.getQuotaStatus(userId).creditsRemaining();
+            }
+
+            // 4. Load real server-side context (survey, pending draft, constraints, last 6 turns)
+            TravelPreferencesRequest prefs = readPreferences(gen);
+            TravelOptionDto pendingDraftOption = null;
+            String activePendingId = req.pendingProposalId() != null && !req.pendingProposalId().isBlank()
+                ? req.pendingProposalId().strip()
+                : thread.getPendingProposalId();
+            if (activePendingId != null) {
+                pendingDraftOption = proposalRepo.findByIdAndUserId(activePendingId, userId)
+                    .filter(p -> "PENDING".equals(p.getStatus()) && thread.getId().equals(p.getThreadId()))
+                    .map(p -> fromJson(p.getProposedOptionJson(), TravelOptionDto.class))
+                    .orElse(null);
+            }
+
+            List<String> activeConstraints = readStringList(thread.getConstraintsJson());
+            List<AiChatMessage> allMsgs = messageRepo.findByThreadIdOrderByCreatedAtAsc(thread.getId());
+            List<String> recentTurns = new ArrayList<>();
+            int startIdx = Math.max(0, allMsgs.size() - RECENT_TURNS_WINDOW);
+            for (int i = startIdx; i < allMsgs.size(); i++) {
+                AiChatMessage m = allMsgs.get(i);
+                recentTurns.add(("user".equals(m.getRole()) ? "Người dùng: " : "Trợ lý: ") + truncate(m.getContent(), 350));
+            }
+
+            String systemPrompt = promptBuilder.buildOptionChatSystemInstructions();
+            String userPrompt = promptBuilder.buildOptionChatUserPrompt(
+                gen.getDestination(),
+                gen.getDurationDays(),
+                gen.getTravelerCount(),
+                gen.getRequestedBudgetVnd(),
+                prefs,
+                scope,
+                allOptions,
+                targetOption,
+                pendingDraftOption,
+                activeConstraints,
+                thread.getSummaryText(),
+                recentTurns,
+                userText
+            );
+
             LlmCompletionResult llmResult = llmClient.generateJson(systemPrompt, userPrompt);
             ParsedChatTurn parsed;
             try {
@@ -371,7 +374,7 @@ public class AiOptionChatService {
                 false
             );
         } catch (BusinessException ex) {
-            if (chatCost > 0) usageService.refundCredit(userId, chatCost);
+            if (creditReserved) usageService.refundCredit(userId, chatCost, chargeRef);
             usageService.recordUsageLog(
                 userId, requestId, "OPTION_CHAT_MESSAGE",
                 props.getProvider(), props.getModel(), PromptBuilder.OPTION_CHAT_PROMPT_VERSION,
@@ -381,7 +384,7 @@ public class AiOptionChatService {
             throw ex;
         } catch (Exception ex) {
             log.warn("AI option chat failed for user {} gen {} scope {}: {}", userId, generationId, scope, ex.getMessage());
-            if (chatCost > 0) usageService.refundCredit(userId, chatCost);
+            if (creditReserved) usageService.refundCredit(userId, chatCost, chargeRef);
             usageService.recordUsageLog(
                 userId, requestId, "OPTION_CHAT_MESSAGE",
                 props.getProvider(), props.getModel(), PromptBuilder.OPTION_CHAT_PROMPT_VERSION,

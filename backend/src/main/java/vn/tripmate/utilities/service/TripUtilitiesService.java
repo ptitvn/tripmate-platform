@@ -208,8 +208,11 @@ public class TripUtilitiesService {
         AuthorizedTrip at = auth.requireEdit(userId, tripId);
         Trip trip = at.trip();
 
-        int remainingAfterReserve = aiUsageService.reserveCreditOrThrow(userId, AI_CHECKLIST_CREDIT_COST);
+        String chargeRef = "chkai:" + tripId + ":" + UUID.randomUUID();
+        boolean creditReserved = false;
         try {
+            int remainingAfterReserve = aiUsageService.reserveCreditOrThrow(userId, AI_CHECKLIST_CREDIT_COST, chargeRef);
+            creditReserved = true;
             List<TripActivity> activities = activityRepo.findAllByTripIdOrderByActivityDateAscStartTimeAscIdAsc(tripId);
             List<ChecklistItem> existing = checklistRepo.findAllByTripIdOrderByIdAsc(tripId).stream()
                 .filter(i -> isChecklistItemVisibleTo(i, userId))
@@ -252,7 +255,7 @@ public class TripUtilitiesService {
             }
             return new AiChecklistSuggestResponse(tripId, AI_CHECKLIST_CREDIT_COST, remainingAfterReserve, WEATHER_DISCLAIMER, parsed);
         } catch (RuntimeException ex) {
-            aiUsageService.refundCredit(userId, AI_CHECKLIST_CREDIT_COST);
+            if (creditReserved) aiUsageService.refundCredit(userId, AI_CHECKLIST_CREDIT_COST, chargeRef);
             throw ex;
         }
     }

@@ -103,8 +103,18 @@ public class AiDetailedItineraryService {
         String idemKey = normalizeIdempotencyKey(req.idempotencyKey());
         if (idemKey != null) {
             Optional<AiItinerary> byIdem = itineraryRepo.findByUserIdAndIdempotencyKey(userId, idemKey);
-            if (byIdem.isPresent() && "SUCCEEDED".equals(byIdem.get().getStatus())) {
-                return toResponse(byIdem.get(), usageService.getQuotaStatus(userId).creditsRemaining(), true);
+            if (byIdem.isPresent()) {
+                AiItinerary ex = byIdem.get();
+                if ("SUCCEEDED".equals(ex.getStatus())) {
+                    return toResponse(ex, usageService.getQuotaStatus(userId).creditsRemaining(), true);
+                }
+                if ("PENDING".equals(ex.getStatus())) {
+                    throw new BusinessException(
+                        HttpStatus.CONFLICT,
+                        "AI_REQUEST_IN_PROGRESS",
+                        "Yêu cầu tạo lịch trình chi tiết này đang được xử lý. Vui lòng chờ trong giây lát."
+                    );
+                }
             }
         }
 
@@ -125,40 +135,68 @@ public class AiDetailedItineraryService {
             generationRepo.save(generation);
         }
 
-        // 6. Kiểm tra quota & trừ 2 AI Credits an toàn đồng thời (PESSIMISTIC_WRITE)
+        // 6. Ghi/reset bản ghi PENDING và trừ 2 AI Credits NGUYÊN TỬ dưới cùng khóa PESSIMISTIC_WRITE (G1 + G2)
         int creditCost = AiUsageService.DETAILED_ITINERARY_CREDIT_COST;
-        int creditsAfter = usageService.reserveCreditOrThrow(userId, creditCost);
-
         int durationDays = (int) (ChronoUnit.DAYS.between(prefs.startDate(), prefs.endDate()) + 1);
         String resolvedDestination = generation.getDestination() != null && !generation.getDestination().isBlank()
             ? generation.getDestination()
             : (prefs.destination() != null ? prefs.destination() : "Việt Nam");
 
-        String itineraryId = UUID.randomUUID().toString();
-        AiItinerary entity = new AiItinerary(
-            itineraryId,
-            generationId,
-            optionId,
+        java.util.concurrent.atomic.AtomicReference<AiItinerary> entityRef = new java.util.concurrent.atomic.AtomicReference<>();
+        AiUsageService.AtomicReservation reservation = usageService.reserveCreditWithRecord(
             userId,
-            idemKey,
-            "Lịch trình " + resolvedDestination + " – " + selectedOption.title(),
-            prefs.origin(),
-            resolvedDestination,
-            prefs.startDate(),
-            prefs.endDate(),
-            durationDays,
-            prefs.travelerCount(),
-            prefs.resolveEffectiveTotalBudget(),
-            selectedOption.estimatedTotalCost(),
-            selectedOption.pace() != null ? selectedOption.pace() : prefs.pace(),
-            selectedOption.travelStyle(),
-            PromptBuilder.DETAILED_ITINERARY_PROMPT_VERSION,
-            props.getProvider(),
-            props.getModel(),
-            creditCost
+            creditCost,
+            () -> {
+                AiItinerary target;
+                if (idemKey != null) {
+                    Optional<AiItinerary> byIdem = itineraryRepo.findByUserIdAndIdempotencyKey(userId, idemKey);
+                    if (byIdem.isPresent()) {
+                        AiItinerary ex = byIdem.get();
+                        if ("PENDING".equals(ex.getStatus())) {
+                            throw new BusinessException(HttpStatus.CONFLICT, "AI_REQUEST_IN_PROGRESS",
+                                "Yêu cầu tạo lịch trình chi tiết này đang được xử lý. Vui lòng chờ trong giây lát.");
+                        }
+                        if ("SUCCEEDED".equals(ex.getStatus())) {
+                            throw new BusinessException(HttpStatus.CONFLICT, "AI_REQUEST_ALREADY_SUCCEEDED",
+                                "Yêu cầu này đã hoàn tất trước đó. Vui lòng tải lại để xem kết quả.");
+                        }
+                        ex.resetForRetry(currentOptionVersion, creditCost);
+                        target = itineraryRepo.saveAndFlush(ex);
+                    } else {
+                        target = new AiItinerary(
+                            UUID.randomUUID().toString(), generationId, optionId, userId, idemKey,
+                            "Lịch trình " + resolvedDestination + " – " + selectedOption.title(),
+                            prefs.origin(), resolvedDestination, prefs.startDate(), prefs.endDate(),
+                            durationDays, prefs.travelerCount(), prefs.resolveEffectiveTotalBudget(),
+                            selectedOption.estimatedTotalCost(),
+                            selectedOption.pace() != null ? selectedOption.pace() : prefs.pace(),
+                            selectedOption.travelStyle(), PromptBuilder.DETAILED_ITINERARY_PROMPT_VERSION,
+                            props.getProvider(), props.getModel(), creditCost
+                        );
+                        target.setOptionVersion(currentOptionVersion);
+                        target = itineraryRepo.saveAndFlush(target);
+                    }
+                } else {
+                    target = new AiItinerary(
+                        UUID.randomUUID().toString(), generationId, optionId, userId, null,
+                        "Lịch trình " + resolvedDestination + " – " + selectedOption.title(),
+                        prefs.origin(), resolvedDestination, prefs.startDate(), prefs.endDate(),
+                        durationDays, prefs.travelerCount(), prefs.resolveEffectiveTotalBudget(),
+                        selectedOption.estimatedTotalCost(),
+                        selectedOption.pace() != null ? selectedOption.pace() : prefs.pace(),
+                        selectedOption.travelStyle(), PromptBuilder.DETAILED_ITINERARY_PROMPT_VERSION,
+                        props.getProvider(), props.getModel(), creditCost
+                    );
+                    target.setOptionVersion(currentOptionVersion);
+                    target = itineraryRepo.saveAndFlush(target);
+                }
+                entityRef.set(target);
+                return target.getId();
+            }
         );
-        entity.setOptionVersion(currentOptionVersion);
-        itineraryRepo.saveAndFlush(entity);
+        AiItinerary entity = entityRef.get();
+        int creditsAfter = reservation.creditsRemaining();
+        String itineraryId = entity.getId();
 
         long startMs = System.currentTimeMillis();
         try {
@@ -197,13 +235,13 @@ public class AiDetailedItineraryService {
         } catch (BusinessException ex) {
             entity.markFailed(ex.getCode(), System.currentTimeMillis() - startMs);
             itineraryRepo.saveAndFlush(entity);
-            usageService.refundCredit(userId, creditCost);
+            usageService.refundCredit(userId, creditCost, itineraryId);
             throw ex;
         } catch (Exception ex) {
             log.warn("AI detailed itinerary generation failed for user {} gen {}: {}", userId, generationId, ex.getMessage());
             entity.markFailed("AI_ITINERARY_INVALID_RESPONSE", System.currentTimeMillis() - startMs);
             itineraryRepo.saveAndFlush(entity);
-            usageService.refundCredit(userId, creditCost);
+            usageService.refundCredit(userId, creditCost, itineraryId);
             throw new BusinessException(
                 HttpStatus.BAD_GATEWAY,
                 "AI_ITINERARY_INVALID_RESPONSE",

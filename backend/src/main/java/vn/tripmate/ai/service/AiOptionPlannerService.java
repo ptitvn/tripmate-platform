@@ -66,42 +66,89 @@ public class AiOptionPlannerService {
         // 1. Validate toàn bộ ràng buộc nghiệp vụ TRƯỚC khi trừ quota (0 credit nếu input lỗi)
         int durationDays = validateBusinessRules(req);
 
-        // 2. Kiểm tra Idempotency Key (tránh trừ 2 lần hoặc gọi LLM trùng khi người dùng bấm lặp)
+        // 2. Kiểm tra Idempotency Key (0 credit nếu SUCCEEDED hoặc PENDING)
         String idemKey = (req.idempotencyKey() != null && !req.idempotencyKey().isBlank())
             ? req.idempotencyKey().strip()
             : null;
         if (idemKey != null) {
             Optional<AiOptionGeneration> existing = generationRepo.findByUserIdAndIdempotencyKey(userId, idemKey);
-            if (existing.isPresent() && "SUCCEEDED".equals(existing.get().getStatus())) {
-                return toResponse(existing.get(), usageService.getQuotaStatus(userId).creditsRemaining());
+            if (existing.isPresent()) {
+                AiOptionGeneration ex = existing.get();
+                if ("SUCCEEDED".equals(ex.getStatus())) {
+                    return toResponse(ex, usageService.getQuotaStatus(userId).creditsRemaining());
+                }
+                if ("PENDING".equals(ex.getStatus())) {
+                    throw new BusinessException(
+                        HttpStatus.CONFLICT,
+                        "AI_REQUEST_IN_PROGRESS",
+                        "Yêu cầu tạo phương án AI này đang được xử lý. Vui lòng chờ trong giây lát."
+                    );
+                }
             }
         }
 
-        // 3. Kiểm tra quota & đặt giữ chỗ 1 credit (atomic PESSIMISTIC_WRITE)
-        int creditsRemaining = usageService.reserveCreditOrThrow(userId);
-
-        String generationId = UUID.randomUUID().toString();
         String initialDest = (req.undecidedDestination() || req.destination() == null || req.destination().isBlank())
             ? "Đề xuất theo sở thích"
             : req.destination().strip();
+        String prefsJson = toJson(req);
 
-        AiOptionGeneration record = new AiOptionGeneration(
-            generationId,
+        // 3. Ghi/reset bản ghi PENDING và trừ 1 credit NGUYÊN TỬ dưới cùng khóa PESSIMISTIC_WRITE (G1 + G2)
+        java.util.concurrent.atomic.AtomicReference<AiOptionGeneration> recordRef = new java.util.concurrent.atomic.AtomicReference<>();
+        AiUsageService.AtomicReservation reservation = usageService.reserveCreditWithRecord(
             userId,
-            idemKey,
-            initialDest,
-            req.startDate(),
-            req.endDate(),
-            durationDays,
-            req.travelerCount(),
-            req.resolveEffectiveTotalBudget(),
-            toJson(req),
-            PromptBuilder.PROMPT_VERSION,
-            props.getProvider(),
-            props.getModel(),
-            AiUsageService.GENERATION_CREDIT_COST
+            AiUsageService.GENERATION_CREDIT_COST,
+            () -> {
+                AiOptionGeneration target;
+                if (idemKey != null) {
+                    Optional<AiOptionGeneration> existing = generationRepo.findByUserIdAndIdempotencyKey(userId, idemKey);
+                    if (existing.isPresent()) {
+                        AiOptionGeneration ex = existing.get();
+                        if ("PENDING".equals(ex.getStatus())) {
+                            throw new BusinessException(
+                                HttpStatus.CONFLICT,
+                                "AI_REQUEST_IN_PROGRESS",
+                                "Yêu cầu tạo phương án AI này đang được xử lý. Vui lòng chờ trong giây lát."
+                            );
+                        }
+                        if ("SUCCEEDED".equals(ex.getStatus())) {
+                            throw new BusinessException(
+                                HttpStatus.CONFLICT,
+                                "AI_REQUEST_ALREADY_SUCCEEDED",
+                                "Yêu cầu này đã hoàn tất trước đó. Vui lòng tải lại để xem kết quả."
+                            );
+                        }
+                        ex.resetForRetry(
+                            initialDest, req.startDate(), req.endDate(), durationDays,
+                            req.travelerCount(), req.resolveEffectiveTotalBudget(), prefsJson,
+                            PromptBuilder.PROMPT_VERSION, props.getProvider(), props.getModel(),
+                            AiUsageService.GENERATION_CREDIT_COST
+                        );
+                        target = generationRepo.saveAndFlush(ex);
+                    } else {
+                        target = generationRepo.saveAndFlush(new AiOptionGeneration(
+                            UUID.randomUUID().toString(), userId, idemKey, initialDest,
+                            req.startDate(), req.endDate(), durationDays, req.travelerCount(),
+                            req.resolveEffectiveTotalBudget(), prefsJson,
+                            PromptBuilder.PROMPT_VERSION, props.getProvider(), props.getModel(),
+                            AiUsageService.GENERATION_CREDIT_COST
+                        ));
+                    }
+                } else {
+                    target = generationRepo.saveAndFlush(new AiOptionGeneration(
+                        UUID.randomUUID().toString(), userId, null, initialDest,
+                        req.startDate(), req.endDate(), durationDays, req.travelerCount(),
+                        req.resolveEffectiveTotalBudget(), prefsJson,
+                        PromptBuilder.PROMPT_VERSION, props.getProvider(), props.getModel(),
+                        AiUsageService.GENERATION_CREDIT_COST
+                    ));
+                }
+                recordRef.set(target);
+                return target.getId();
+            }
         );
-        generationRepo.saveAndFlush(record);
+        AiOptionGeneration record = recordRef.get();
+        int creditsRemaining = reservation.creditsRemaining();
+        String generationId = record.getId();
 
         long startMs = System.currentTimeMillis();
         try {
@@ -145,13 +192,13 @@ public class AiOptionPlannerService {
         } catch (BusinessException ex) {
             record.markFailed(ex.getCode(), System.currentTimeMillis() - startMs);
             generationRepo.saveAndFlush(record);
-            usageService.refundCredit(userId);
+            usageService.refundCredit(userId, AiUsageService.GENERATION_CREDIT_COST, generationId);
             throw ex;
         } catch (Exception ex) {
             log.error("Unexpected error during AI 3-option generation", ex);
             record.markFailed("AI_INTERNAL_ERROR", System.currentTimeMillis() - startMs);
             generationRepo.saveAndFlush(record);
-            usageService.refundCredit(userId);
+            usageService.refundCredit(userId, AiUsageService.GENERATION_CREDIT_COST, generationId);
             throw new BusinessException(
                 HttpStatus.BAD_GATEWAY,
                 "AI_UNAVAILABLE",

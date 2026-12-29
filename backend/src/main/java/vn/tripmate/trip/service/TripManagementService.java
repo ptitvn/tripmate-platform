@@ -846,9 +846,11 @@ public class TripManagementService {
 
         // Trừ 1 AI Credit của CHÍNH người gọi (không trừ Credit của Owner cho Editor!)
         int creditCost = AiUsageService.CUSTOMIZATION_AI_CREDIT_COST;
-        int creditsAfter = aiUsageService.reserveCreditOrThrow(userId, creditCost);
-
+        String chargeRef = "tripsug:" + tripId + ":" + req.activityId() + ":" + UUID.randomUUID();
+        boolean creditReserved = false;
         try {
+            int creditsAfter = aiUsageService.reserveCreditOrThrow(userId, creditCost, chargeRef);
+            creditReserved = true;
             int dayNum = (int) (ChronoUnit.DAYS.between(t.getStartDate(), target.getActivityDate()) + 1);
             AiItineraryActivityDto currentDto = new AiItineraryActivityDto(
                 String.valueOf(target.getId()), target.getTitle(), target.getCategory(), target.getNote(),
@@ -869,10 +871,10 @@ public class TripManagementService {
             List<ActivitySuggestionItem> suggestions = itineraryValidator.parseActivitySuggestions(llm.rawContent(), currentDto);
             return new ActiveTripAiSuggestResponse(tripId, target.getId(), t.getVersionNumber(), suggestions, creditsAfter);
         } catch (BusinessException ex) {
-            aiUsageService.refundCredit(userId, creditCost);
+            if (creditReserved) aiUsageService.refundCredit(userId, creditCost, chargeRef);
             throw ex;
         } catch (Exception ex) {
-            aiUsageService.refundCredit(userId, creditCost);
+            if (creditReserved) aiUsageService.refundCredit(userId, creditCost, chargeRef);
             throw new BusinessException(HttpStatus.BAD_GATEWAY, "AI_SUGGESTION_INVALID", "AI chưa tạo được đề xuất hợp lệ. Đã hoàn lại 1 AI Credit.");
         }
     }
