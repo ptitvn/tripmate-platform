@@ -22,4 +22,17 @@ backend/.env
 
 backend/uploads/
 uploads/
-docs/
+
+# Keep technical documentation in docs/ tracked, while excluding logs, DB dumps, and test screenshots
+*.dump
+*.bak
+*.sql.gz
+playwright-report/
+test-results/
+frontend/playwright-report/
+frontend/test-results/
+docs/**/*.png
+docs/**/*.jpg
+docs/**/*.jpeg
+docs/**/*.webp
+docs/**/*.log
