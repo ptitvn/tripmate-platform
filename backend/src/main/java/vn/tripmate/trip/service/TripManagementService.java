@@ -59,15 +59,10 @@ public class TripManagementService {
     private final ItineraryValidationService itineraryValidator;
     private final ObjectMapper objectMapper;
     private final TripBudgetInitializer budgetInitializer;
+    private final vn.tripmate.finance.service.TripBalanceQueryService balanceQueryService;
 
     @Autowired(required = false)
     private ApplicationEventPublisher eventPublisher;
-
-    @Autowired(required = false)
-    private vn.tripmate.finance.service.TripFinanceService financeService;
-
-    @Autowired(required = false)
-    private vn.tripmate.finance.repository.FinanceExpenseRepository financeExpenseRepo;
 
     private void emitNotif(DomainNotificationEvent ev) {
         if (eventPublisher != null) eventPublisher.publishEvent(ev);
@@ -89,7 +84,8 @@ public class TripManagementService {
         LlmClient llmClient,
         ItineraryValidationService itineraryValidator,
         ObjectMapper objectMapper,
-        TripBudgetInitializer budgetInitializer
+        TripBudgetInitializer budgetInitializer,
+        vn.tripmate.finance.service.TripBalanceQueryService balanceQueryService
     ) {
         this.tripRepo = tripRepo;
         this.dayRepo = dayRepo;
@@ -107,6 +103,7 @@ public class TripManagementService {
         this.itineraryValidator = itineraryValidator;
         this.objectMapper = objectMapper;
         this.budgetInitializer = budgetInitializer;
+        this.balanceQueryService = balanceQueryService;
     }
 
     // ==================== AI-T033: CONVERT AI ITINERARY TO ACTIVE TRIP (0 Credit) ====================
@@ -725,7 +722,7 @@ public class TripManagementService {
         if (c.getUserId().equals(t.getOwnerId())) {
             throw new BusinessException(HttpStatus.CONFLICT, "CANNOT_REMOVE_OWNER", "Không thể xóa chủ sở hữu khiến chuyến đi không còn chủ.");
         }
-        long remainingBalance = lookupNetBalanceIfHasExpenses(userId, tripId, c.getUserId());
+        long remainingBalance = balanceQueryService.getMemberNetBalanceIfActiveExpenses(tripId, c.getUserId());
         collabRepo.delete(c);
         // Note: TripMember row is intentionally preserved so financial history stays intact;
         // finance auth treats this member as a guest while collaborator is absent, and re-inviting re-attaches them.
@@ -751,7 +748,7 @@ public class TripManagementService {
         if ("OWNER".equals(auth.role())) {
             throw new BusinessException(HttpStatus.CONFLICT, "OWNER_CANNOT_LEAVE", "Chủ sở hữu không thể rời chuyến đi. Hãy lưu trữ (Archive) hoặc xóa chuyến đi.");
         }
-        long remainingBalance = lookupNetBalanceIfHasExpenses(userId, tripId, userId);
+        long remainingBalance = balanceQueryService.getMemberNetBalanceIfActiveExpenses(tripId, userId);
         if (remainingBalance != 0L) {
             throw new BusinessException(
                 HttpStatus.CONFLICT,
@@ -761,20 +758,6 @@ public class TripManagementService {
             );
         }
         collabRepo.findByTripIdAndUserId(tripId, userId).ifPresent(collabRepo::delete);
-    }
-
-    private long lookupNetBalanceIfHasExpenses(Long actorUserId, Long tripId, Long targetUserId) {
-        if (financeService == null || financeExpenseRepo == null) return 0L;
-        if (legacyMemberRepo.findByTripIdAndUserId(tripId, targetUserId).isEmpty()) return 0L;
-        boolean hasActiveExpenses = !financeExpenseRepo
-            .findByTripIdAndStatusOrderByExpenseDateDescIdDesc(tripId, "ACTIVE").isEmpty();
-        if (!hasActiveExpenses) return 0L;
-        var balances = financeService.getBalances(actorUserId, tripId);
-        return balances.members().stream()
-            .filter(m -> targetUserId.equals(m.linkedUserId()))
-            .findFirst()
-            .map(vn.tripmate.finance.dto.Phase06bFinanceDtos.MemberFinanceBalanceDto::netBalanceVnd)
-            .orElse(0L);
     }
 
     // ==================== AI-T038: READ-ONLY SHARING (0 Credit) ====================
