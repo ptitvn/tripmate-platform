@@ -404,7 +404,7 @@ public class TripFinanceService {
 
     @Transactional
     public FinanceExpenseDto updateExpense(Long userId, Long tripId, Long expenseId, ExpenseUpsertRequest req) {
-        auth.requireEdit(userId, tripId);
+        AuthorizedTrip at = auth.requireEdit(userId, tripId);
         validateCurrency(req.currency());
         validateReceiptUrl(req.receiptUrl());
 
@@ -415,6 +415,10 @@ public class TripFinanceService {
         }
 
         Map<Long, TripMember> memberMap = loadTripMembersMap(tripId);
+        if (!canModifyExpense(userId, at.role(), exp, memberMap)) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "EXPENSE_EDIT_FORBIDDEN",
+                "Chỉ chủ chuyến đi, người tạo khoản chi hoặc người đã thanh toán mới được chỉnh sửa khoản chi này.");
+        }
         if (!memberMap.containsKey(req.paidByMemberId())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "PAYER_NOT_IN_TRIP", "Người thanh toán không thuộc chuyến đi này.");
         }
@@ -424,6 +428,21 @@ public class TripFinanceService {
         List<ExpenseSplitEngine.ComputedSplit> computed = splitEngine.compute(
             req.amountVnd(), splitMethod, req.participants(), memberMap.keySet()
         );
+
+        List<FinanceExpenseSplit> existingSplits = splitRepo.findByExpenseIdOrderByMemberIdAsc(exp.getId());
+        boolean balanceAffected = exp.getAmountVnd() != req.amountVnd()
+            || !exp.getPaidByMemberId().equals(req.paidByMemberId())
+            || !exp.getSplitMethod().equalsIgnoreCase(splitMethod)
+            || splitsDiffer(existingSplits, computed);
+
+        boolean hasConfirmedSettlements = settlementRepo.existsByTripIdAndStatus(tripId, "CONFIRMED");
+        if (hasConfirmedSettlements && balanceAffected) {
+            throw new BusinessException(
+                HttpStatus.CONFLICT,
+                "EXPENSE_LOCKED_BY_SETTLEMENT",
+                "Chuyến đi đã có giao dịch thanh toán công nợ được xác nhận. Không thể thay đổi số tiền, người trả hoặc cách chia của khoản chi cũ; bạn vẫn có thể sửa tiêu đề, mô tả, danh mục hoặc thêm khoản chi mới."
+            );
+        }
 
         LocalDate date = req.expenseDate() != null ? req.expenseDate() : exp.getExpenseDate();
         exp.updateFields(
@@ -438,15 +457,16 @@ public class TripFinanceService {
         );
         exp = expenseRepo.save(exp);
 
-        splitRepo.deleteByExpenseId(exp.getId());
-        splitRepo.flush();
-        for (ExpenseSplitEngine.ComputedSplit c : computed) {
-            splitRepo.save(new FinanceExpenseSplit(exp.getId(), c.memberId(), c.owedAmountVnd(), c.percentageBps(), c.shares()));
+        if (balanceAffected) {
+            splitRepo.deleteByExpenseId(exp.getId());
+            splitRepo.flush();
+            for (ExpenseSplitEngine.ComputedSplit c : computed) {
+                splitRepo.save(new FinanceExpenseSplit(exp.getId(), c.memberId(), c.owedAmountVnd(), c.percentageBps(), c.shares()));
+            }
         }
 
-        boolean hasConfirmedSettlements = settlementRepo.existsByTripIdAndStatus(tripId, "CONFIRMED");
         String warning = hasConfirmedSettlements
-            ? "Lưu ý: Chuyến đi đã có giao dịch thanh toán công nợ được xác nhận trước đó. Các giao dịch đã xác nhận vẫn được giữ nguyên và số dư công nợ đã được tính lại."
+            ? "Chuyến đi đã có giao dịch thanh toán công nợ được xác nhận. Chỉ thông tin mô tả khoản chi được cập nhật; số dư công nợ được giữ nguyên."
             : null;
 
         auditRepo.save(new FinanceAuditLog(tripId, userId, "EXPENSE_UPDATED", "FINANCE_EXPENSE", String.valueOf(exp.getId()),
@@ -457,24 +477,31 @@ public class TripFinanceService {
 
     @Transactional
     public FinanceExpenseDto cancelExpense(Long userId, Long tripId, Long expenseId) {
-        auth.requireEdit(userId, tripId);
+        AuthorizedTrip at = auth.requireEdit(userId, tripId);
         FinanceExpense exp = expenseRepo.findByIdAndTripId(expenseId, tripId)
             .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "EXPENSE_NOT_FOUND", "Không tìm thấy khoản chi."));
         if ("CANCELLED".equals(exp.getStatus())) {
             return toExpenseDto(exp, loadTripMembersMap(tripId), null);
         }
+        Map<Long, TripMember> memberMap = loadTripMembersMap(tripId);
+        if (!canModifyExpense(userId, at.role(), exp, memberMap)) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "EXPENSE_CANCEL_FORBIDDEN",
+                "Chỉ chủ chuyến đi, người tạo khoản chi hoặc người đã thanh toán mới được hủy khoản chi này.");
+        }
+        if (settlementRepo.existsByTripIdAndStatus(tripId, "CONFIRMED")) {
+            throw new BusinessException(
+                HttpStatus.CONFLICT,
+                "EXPENSE_LOCKED_BY_SETTLEMENT",
+                "Chuyến đi đã có giao dịch thanh toán công nợ được xác nhận nên không thể hủy khoản chi này."
+            );
+        }
         exp.cancel();
         exp = expenseRepo.save(exp);
-
-        boolean hasConfirmedSettlements = settlementRepo.existsByTripIdAndStatus(tripId, "CONFIRMED");
-        String warning = hasConfirmedSettlements
-            ? "Khoản chi đã được hủy. Các giao dịch thanh toán công nợ đã xác nhận trước đó vẫn được bảo toàn và số dư công nợ đã được cập nhật."
-            : null;
 
         auditRepo.save(new FinanceAuditLog(tripId, userId, "EXPENSE_CANCELLED", "FINANCE_EXPENSE", String.valueOf(exp.getId()),
             "Hủy khoản chi: " + exp.getTitle()));
 
-        return toExpenseDto(exp, loadTripMembersMap(tripId), warning);
+        return toExpenseDto(exp, memberMap, null);
     }
 
     @Transactional(readOnly = true)
@@ -860,6 +887,28 @@ public class TripFinanceService {
                     ));
             }
         });
+    }
+
+    private boolean canModifyExpense(Long userId, String role, FinanceExpense exp, Map<Long, TripMember> memberMap) {
+        if ("OWNER".equals(role)) return true;
+        if (userId.equals(exp.getCreatedByUserId())) return true;
+        TripMember payer = memberMap.get(exp.getPaidByMemberId());
+        return payer != null && userId.equals(payer.getUserId());
+    }
+
+    private boolean splitsDiffer(List<FinanceExpenseSplit> existing, List<ExpenseSplitEngine.ComputedSplit> next) {
+        if (existing.size() != next.size()) return true;
+        Map<Long, Long> oldMap = new HashMap<>();
+        for (FinanceExpenseSplit s : existing) {
+            oldMap.put(s.getMemberId(), s.getOwedAmountVnd());
+        }
+        for (ExpenseSplitEngine.ComputedSplit c : next) {
+            Long oldAmt = oldMap.get(c.memberId());
+            if (oldAmt == null || oldAmt.longValue() != c.owedAmountVnd()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean isActionableMember(TripMember member, Trip trip) {

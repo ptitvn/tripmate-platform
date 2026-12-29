@@ -122,12 +122,22 @@ class Phase06bFinanceIntegrationTest {
         assertEquals(-500_000L, afterConfirm.members().stream().filter(m -> m.memberId().equals(mD.getId())).findFirst().orElseThrow().netBalanceVnd());
         assertEquals(1_100_000L, afterConfirm.members().stream().filter(m -> m.memberId().equals(mA.getId())).findFirst().orElseThrow().netBalanceVnd());
 
-        // Case 8: Modifying expense after confirmed settlement preserves settlement, returns warning & keeps net sum == 0
-        FinanceExpenseDto updatedExp = finance.updateExpense(owner.getId(), trip.getId(), expA.id(), new ExpenseUpsertRequest(
-            "Khách sạn 3 đêm (điều chỉnh)", "Cập nhật giá", "ACCOMMODATION", 2_000_000L, "VND",
+        // Case 8 (F3): After confirmed settlement, balance-affecting edits are locked (409 EXPENSE_LOCKED_BY_SETTLEMENT)
+        // while metadata-only edits remain allowed and keep net balance sum == 0
+        BusinessException locked = assertThrows(BusinessException.class, () -> finance.updateExpense(
+            owner.getId(), trip.getId(), expA.id(), new ExpenseUpsertRequest(
+                "Khách sạn 3 đêm (điều chỉnh)", "Cập nhật giá", "ACCOMMODATION", 2_000_000L, "VND",
+                mA.getId(), LocalDate.now(), "EQUAL", all4, null, null, null, null
+            )
+        ));
+        assertEquals(HttpStatus.CONFLICT, locked.getStatus());
+        assertEquals("EXPENSE_LOCKED_BY_SETTLEMENT", locked.getCode());
+
+        FinanceExpenseDto updatedMeta = finance.updateExpense(owner.getId(), trip.getId(), expA.id(), new ExpenseUpsertRequest(
+            "Khách sạn 3 đêm (cập nhật ghi chú)", "Cập nhật mô tả", "ACCOMMODATION", 2_400_000L, "VND",
             mA.getId(), LocalDate.now(), "EQUAL", all4, null, null, null, null
         ));
-        assertNotNull(updatedExp.settlementAdjustmentWarning());
+        assertNotNull(updatedMeta.settlementAdjustmentWarning());
         assertEquals(0L, finance.getBalances(owner.getId(), trip.getId()).netBalanceCheckSumVnd());
 
         // CSV Export sanitizes CSV Injection (=SUM(A1) -> '=SUM(A1))
@@ -149,8 +159,8 @@ class Phase06bFinanceIntegrationTest {
         // AI Financial Context (0 Credit, aggregate only)
         AiFinancialContextDto aiCtx = finance.getAiFinancialContext(owner.getId(), trip.getId());
         assertEquals(5_000_000L, aiCtx.totalBudgetVnd());
-        assertEquals(3_200_000L, aiCtx.actualExpensesVnd());
-        assertEquals(1_800_000L, aiCtx.availableBudgetVnd());
+        assertEquals(3_600_000L, aiCtx.actualExpensesVnd());
+        assertEquals(1_400_000L, aiCtx.availableBudgetVnd());
     }
 
     @Test
