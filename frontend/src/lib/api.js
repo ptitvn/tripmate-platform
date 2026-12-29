@@ -1,10 +1,11 @@
 import { fetchCsrfHeader, isMutatingMethod, isSameOriginApiRequest } from '@/lib/csrf';
 
 export class ApiError extends Error {
-  constructor(status, message, retryAfterSeconds = null) {
+  constructor(status, message, retryAfterSeconds = null, code = null) {
     super(message);
     this.status = status;
     this.retryAfterSeconds = retryAfterSeconds;
+    this.code = code;
   }
 }
 
@@ -50,7 +51,8 @@ export async function api(path, init = {}) {
           : response.status === 403
           ? 'Phiên xác thực CSRF đã hết hạn hoặc bạn không có quyền thực hiện thao tác này. Vui lòng tải lại trang và thử lại.'
           : `Yêu cầu thất bại (${response.status}).`),
-      retryAfterSeconds
+      retryAfterSeconds,
+      body.code || null
     );
   }
   if (response.status === 204) return null;

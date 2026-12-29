@@ -1,5 +1,10 @@
 import { api } from '@/lib/api';
 
+export async function getBillingConfig() {
+  const res = await api('/billing/config');
+  return res?.data ?? { sandboxEnabled: false, maxPaidOrdersPerDay: 5 };
+}
+
 export async function listCreditPackages() {
   const res = await api('/billing/packages');
   return res?.data ?? [];

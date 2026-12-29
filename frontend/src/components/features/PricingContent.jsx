@@ -1,10 +1,11 @@
-﻿'use client';
+'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { RevealSection } from '@/components/ui/MotionPrimitives';
 import { money } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { getCreditPolicy } from '@/services/ai-phase05.service';
+import { getBillingConfig } from '@/services/billing.service';
 
 const DEFAULT_POLICY = {
   generateThreeOptions: 1,
@@ -92,6 +93,7 @@ const PRICING_FAQS = [
 export default function PricingContent({ inWorkspace = false } = {}) {
   const { user } = useAuth();
   const [policy, setPolicy] = useState(DEFAULT_POLICY);
+  const [sandboxEnabled, setSandboxEnabled] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -100,6 +102,13 @@ export default function PricingContent({ inWorkspace = false } = {}) {
         if (active && p) setPolicy(prev => ({ ...prev, ...p }));
       })
       .catch(() => {});
+    getBillingConfig()
+      .then(cfg => {
+        if (active && cfg) setSandboxEnabled(Boolean(cfg.sandboxEnabled));
+      })
+      .catch(() => {
+        if (active) setSandboxEnabled(false);
+      });
     return () => {
       active = false;
     };
@@ -201,7 +210,9 @@ export default function PricingContent({ inWorkspace = false } = {}) {
                       Chọn {pkg.name}
                     </Link>
                     <p className="text-[11px] text-center text-on-surface-muted">
-                      Chế độ thử nghiệm — chưa thu tiền thật
+                      {sandboxEnabled === false
+                        ? 'Cổng thanh toán hiện đang tạm đóng'
+                        : 'Chế độ thử nghiệm — chưa thu tiền thật'}
                     </p>
                   </div>
                 </article>

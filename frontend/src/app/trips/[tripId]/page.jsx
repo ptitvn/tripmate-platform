@@ -30,6 +30,7 @@ import {
 } from '@/services/trip-management.service';
 import { listTripAccommodations } from '@/services/explore.service';
 import { utilitiesService } from '@/services/utilities.service';
+import { financeService } from '@/services/finance.service';
 import { useGlobalAiAssistant } from '@/context/GlobalAiAssistantContext';
 
 const STATUS_LABELS = {
@@ -107,6 +108,8 @@ function TripWorkspaceContent({ tripId }) {
   // Invite & Settings Forms
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState('EDITOR');
+  const [inviteLinkMemberId, setInviteLinkMemberId] = useState('');
+  const [guestSplitMembers, setGuestSplitMembers] = useState([]);
   const [metaForm, setMetaForm] = useState({ title: '', description: '', plannedBudgetVnd: 0, status: 'PLANNED' });
 
   const loadUtilities = useCallback(async () => {
@@ -136,8 +139,13 @@ function TripWorkspaceContent({ tripId }) {
       const collabs = await listCollaborators(tripId).catch(() => []);
       setCollaborators(Array.isArray(collabs) ? collabs : []);
       if (view.trip.myRole === 'OWNER') {
-        const invs = await listInvitations(tripId).catch(() => []);
+        const [invs, balRes] = await Promise.all([
+          listInvitations(tripId).catch(() => []),
+          financeService.getBalances(tripId).catch(() => null),
+        ]);
         setInvitations(Array.isArray(invs) ? invs : []);
+        const mems = balRes?.data?.members || [];
+        setGuestSplitMembers(mems.filter(m => m.linkedUserId == null));
       }
       await loadUtilities();
     } catch (e) {
@@ -892,14 +900,21 @@ function TripWorkspaceContent({ tripId }) {
               <form
                 onSubmit={async e => {
                   e.preventDefault();
-                  const created = await createInvitation(trip.id, {
-                    targetEmail: inviteEmail.trim() || null,
-                    intendedRole: inviteRole,
-                    expiresInDays: 7,
-                  });
-                  setLastInviteToken(created.inviteToken);
-                  setInviteEmail('');
-                  loadAll();
+                  setError('');
+                  try {
+                    const created = await createInvitation(trip.id, {
+                      targetEmail: inviteEmail.trim() || null,
+                      intendedRole: inviteRole,
+                      expiresInDays: 7,
+                      linkMemberId: inviteLinkMemberId ? Number(inviteLinkMemberId) : null,
+                    });
+                    setLastInviteToken(created.inviteToken);
+                    setInviteEmail('');
+                    setInviteLinkMemberId('');
+                    loadAll();
+                  } catch (err) {
+                    setError(errorText(err));
+                  }
                 }}
                 className="flex flex-wrap gap-2.5 text-xs"
               >
@@ -914,6 +929,21 @@ function TripWorkspaceContent({ tripId }) {
                   <option value="EDITOR">Người chỉnh sửa</option>
                   <option value="VIEWER">Người xem</option>
                 </select>
+                {guestSplitMembers.length > 0 && (
+                  <select
+                    value={inviteLinkMemberId}
+                    onChange={e => setInviteLinkMemberId(e.target.value)}
+                    aria-label="Gán vào thành viên đã có"
+                    className="rounded-xl border border-[#E2E8F0] bg-[#F8F7F3] px-3.5 py-2.5 text-xs font-semibold"
+                  >
+                    <option value="">Tạo hồ sơ chia tiền mới</option>
+                    {guestSplitMembers.map(gm => (
+                      <option key={gm.memberId} value={gm.memberId}>
+                        Gán vào: {gm.memberName} (Khách)
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <button type="submit" className="px-5 py-2.5 rounded-full bg-[#0B253B] hover:bg-[#007F7B] text-white font-label font-semibold">
                   Tạo mã mời
                 </button>

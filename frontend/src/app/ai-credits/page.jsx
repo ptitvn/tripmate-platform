@@ -14,6 +14,7 @@ import {
 import {
   confirmSandboxOrder,
   createSandboxOrder,
+  getBillingConfig,
   listCreditPackages,
   listMyOrders,
 } from '@/services/billing.service';
@@ -83,6 +84,7 @@ function AiCreditsHub() {
   const [transactions, setTransactions] = useState([]);
   const [packages, setPackages] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [sandboxEnabled, setSandboxEnabled] = useState(null);
 
   const [selectedPkgCode, setSelectedPkgCode] = useState(() => {
     const p = searchParams.get('package');
@@ -108,18 +110,20 @@ function AiCreditsHub() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [w, pol, txs, pkgs, ords] = await Promise.all([
+      const [w, pol, txs, pkgs, ords, cfg] = await Promise.all([
         getCreditWallet(),
         getCreditPolicy(),
         listCreditTransactions(),
         listCreditPackages(),
         listMyOrders(),
+        getBillingConfig().catch(() => ({ sandboxEnabled: false })),
       ]);
       setWallet(w);
       setPolicy(pol);
       setTransactions(Array.isArray(txs) ? txs : []);
       setPackages(Array.isArray(pkgs) ? pkgs : []);
       setOrders(Array.isArray(ords) ? ords : []);
+      setSandboxEnabled(Boolean(cfg?.sandboxEnabled));
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -418,10 +422,21 @@ function AiCreditsHub() {
               <div className="rounded-xl border border-warning/35 bg-warning/10 p-4 flex items-start gap-3 text-xs text-on-surface">
                 <span className="material-symbols-outlined text-[20px] text-warning shrink-0 mt-0.5" aria-hidden="true">info</span>
                 <div className="leading-relaxed">
-                  <strong className="font-label text-sm block mb-0.5">Chế độ thanh toán thử nghiệm (Không thu tiền thật)</strong>
-                  <span>
-                    Cổng thanh toán trực tuyến bằng tiền thật đang tạm hoãn. Bạn có thể trải nghiệm luồng chọn gói và nạp Credit thử nghiệm để kiểm tra AI Travel Planner.
-                  </span>
+                  {sandboxEnabled === false ? (
+                    <>
+                      <strong className="font-label text-sm block mb-0.5">Cổng thanh toán hiện đang tạm đóng</strong>
+                      <span>
+                        Tính năng nạp thêm Credits đang tạm tắt trên môi trường này. Bạn vẫn có thể sử dụng AI Credits hiện có và quản lý chuyến đi miễn phí.
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <strong className="font-label text-sm block mb-0.5">Chế độ thanh toán thử nghiệm (Không thu tiền thật)</strong>
+                      <span>
+                        Cổng thanh toán trực tuyến bằng tiền thật đang tạm hoãn. Bạn có thể trải nghiệm luồng chọn gói và nạp Credit thử nghiệm để kiểm tra AI Travel Planner.
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -514,11 +529,15 @@ function AiCreditsHub() {
                     </div>
                     <button
                       type="button"
-                      disabled={checkoutBusy}
+                      disabled={checkoutBusy || sandboxEnabled === false}
                       onClick={handleCreateOrder}
                       className="px-6 py-3 rounded-xl bg-primary text-on-primary font-label text-sm font-semibold hover:bg-primary-hover disabled:opacity-50 transition-colors shadow-sm"
                     >
-                      {checkoutBusy ? 'Đang tạo đơn…' : 'Tiếp tục thanh toán thử nghiệm'}
+                      {sandboxEnabled === false
+                        ? 'Thanh toán đang tạm đóng'
+                        : checkoutBusy
+                          ? 'Đang tạo đơn…'
+                          : 'Tiếp tục thanh toán thử nghiệm'}
                     </button>
                   </div>
 

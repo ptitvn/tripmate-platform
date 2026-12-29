@@ -213,15 +213,47 @@ function SplitBillInner() {
     return () => { active = false; };
   }, [selectedTripId]);
 
+  const activeTrip = useMemo(
+    () => trips.find((t) => String(t.id) === String(selectedTripId)) || null,
+    [trips, selectedTripId]
+  );
+  const isTripOwner = activeTrip?.myRole === 'OWNER';
+
   const myMember = useMemo(
     () =>
       user?.id
-        ? members.find((m) => m.linkedUserId != null && String(m.linkedUserId) === String(user.id)) ||
-          members.find((m) => m.memberName === 'Bạn') ||
-          null
+        ? members.find((m) => m.linkedUserId != null && String(m.linkedUserId) === String(user.id)) || null
         : null,
     [members, user]
   );
+
+  const memberById = useMemo(() => {
+    const map = new Map();
+    members.forEach((m) => map.set(String(m.memberId), m));
+    return map;
+  }, [members]);
+
+  function displayMemberLabel(m) {
+    if (!m) return '';
+    const isMe = user?.id && m.linkedUserId != null && String(m.linkedUserId) === String(user.id);
+    return isMe ? `${m.memberName} (Bạn)` : m.memberName;
+  }
+
+  function canConfirmOrRejectSettlement(s) {
+    if (!user?.id || s.status !== 'PENDING') return false;
+    const fromM = memberById.get(String(s.fromMemberId));
+    const toM = memberById.get(String(s.toMemberId));
+    if (fromM?.linkedUserId != null && String(fromM.linkedUserId) === String(user.id)) return false;
+    if (toM?.linkedUserId != null) {
+      return String(toM.linkedUserId) === String(user.id);
+    }
+    return isTripOwner;
+  }
+
+  function canCancelSettlement(s) {
+    if (!user?.id || s.status !== 'PENDING') return false;
+    return isTripOwner || (s.createdByUserId != null && String(s.createdByUserId) === String(user.id));
+  }
   const myNet = Number(myMember?.netBalanceVnd || 0);
   const youOwe = myNet < 0 ? Math.abs(myNet) : 0;
   const owedToYou = myNet > 0 ? myNet : 0;
@@ -476,8 +508,11 @@ function SplitBillInner() {
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {members.map((m) => (
-                  <span key={m.memberId} className="rounded-full bg-surface-muted px-2.5 py-1 text-xs text-on-surface">
-                    {m.memberName}
+                  <span key={m.memberId} className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2.5 py-1 text-xs text-on-surface">
+                    <span>{displayMemberLabel(m)}</span>
+                    <span className={`text-[10px] font-medium ${m.linkedUserId != null ? 'text-[#007F7B]' : 'text-[#64748B]'}`}>
+                      • {m.linkedUserId != null ? 'Đã liên kết' : 'Khách'}
+                    </span>
                   </span>
                 ))}
               </div>
@@ -671,7 +706,12 @@ function SplitBillInner() {
                                 <span className="w-7 h-7 rounded-full bg-[#0B253B] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
                                   {initialsOf(m.memberName)}
                                 </span>
-                                <span>{m.memberName}</span>
+                                <span className="flex flex-col">
+                                  <span>{displayMemberLabel(m)}</span>
+                                  <span className={`text-[10px] font-normal ${m.linkedUserId != null ? 'text-[#007F7B]' : 'text-[#64748B]'}`}>
+                                    {m.linkedUserId != null ? 'Đã liên kết tài khoản' : 'Khách'}
+                                  </span>
+                                </span>
                               </span>
                             </td>
                             <td className="py-2.5 pr-2 text-right tm-num">{formatVnd(m.totalPaidVnd)}</td>
@@ -696,7 +736,12 @@ function SplitBillInner() {
                             {initialsOf(m.memberName)}
                           </span>
                           <div className="min-w-0">
-                            <p className="font-semibold text-[#102F43] truncate">{m.memberName}</p>
+                            <p className="font-semibold text-[#102F43] truncate">
+                              {displayMemberLabel(m)}{' '}
+                              <span className={`text-[10px] font-normal ${m.linkedUserId != null ? 'text-[#007F7B]' : 'text-[#64748B]'}`}>
+                                ({m.linkedUserId != null ? 'Đã liên kết' : 'Khách'})
+                              </span>
+                            </p>
                             <p className="text-[11px] text-[#64748B] tm-num">Trả {formatVnd(m.totalPaidVnd)} · Chịu {formatVnd(m.totalOwedVnd)}</p>
                           </div>
                         </div>
@@ -808,30 +853,36 @@ function SplitBillInner() {
                           </span>
                           {s.status === 'PENDING' && (
                             <>
-                              <button
-                                type="button"
-                                disabled={busySettlementId === s.id}
-                                onClick={() => handleSettlementAction(s.id, 'confirm')}
-                                className="rounded-full bg-[#007F7B] hover:bg-[#006C69] px-3 py-1 text-[11px] font-semibold text-white disabled:opacity-50"
-                              >
-                                Xác nhận
-                              </button>
-                              <button
-                                type="button"
-                                disabled={busySettlementId === s.id}
-                                onClick={() => handleSettlementAction(s.id, 'reject')}
-                                className="rounded-md border border-red-200 px-2 py-1 text-[11px] font-medium text-red-600 disabled:opacity-50"
-                              >
-                                Từ chối
-                              </button>
-                              <button
-                                type="button"
-                                disabled={busySettlementId === s.id}
-                                onClick={() => handleSettlementAction(s.id, 'cancel')}
-                                className="rounded-md border border-border px-2 py-1 text-[11px] text-on-surface-muted disabled:opacity-50"
-                              >
-                                Hủy
-                              </button>
+                              {canConfirmOrRejectSettlement(s) && (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={busySettlementId === s.id}
+                                    onClick={() => handleSettlementAction(s.id, 'confirm')}
+                                    className="rounded-full bg-[#007F7B] hover:bg-[#006C69] px-3 py-1 text-[11px] font-semibold text-white disabled:opacity-50"
+                                  >
+                                    Xác nhận
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={busySettlementId === s.id}
+                                    onClick={() => handleSettlementAction(s.id, 'reject')}
+                                    className="rounded-md border border-red-200 px-2 py-1 text-[11px] font-medium text-red-600 disabled:opacity-50"
+                                  >
+                                    Từ chối
+                                  </button>
+                                </>
+                              )}
+                              {canCancelSettlement(s) && (
+                                <button
+                                  type="button"
+                                  disabled={busySettlementId === s.id}
+                                  onClick={() => handleSettlementAction(s.id, 'cancel')}
+                                  className="rounded-md border border-border px-2 py-1 text-[11px] text-on-surface-muted disabled:opacity-50"
+                                >
+                                  Hủy
+                                </button>
+                              )}
                             </>
                           )}
                         </div>
